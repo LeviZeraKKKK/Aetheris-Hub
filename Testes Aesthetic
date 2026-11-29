@@ -78,6 +78,133 @@ do
 	screenGui.DescendantAdded:Connect(noAutoLocalize)
 end
 
+-- ===== HUD de funções ativas: mini-painel no canto da tela com o estado de cada função ligada =====
+-- API (global): AetherisHud.set(nome, texto) mostra/atualiza a linha; AetherisHud.clear(nome) remove;
+-- AetherisHud.watch(nome, ativoFn, textoFn) acompanha uma função sozinha (a cada 0.4s).
+do
+	pcall(function()
+		local old = playerGui:FindFirstChild("AetherisHUD")
+		if old then old:Destroy() end
+	end)
+	local H = {rows = {}, order = 0, watchers = {}, enabled = true, corner = "TR", gui = nil, frame = nil}
+	AetherisHud = H
+	local CORNERS = {
+		TR = {Vector2.new(1, 0), UDim2.new(1, -6, 0, 48)},
+		TL = {Vector2.new(0, 0), UDim2.new(0, 6, 0, 48)},
+		BR = {Vector2.new(1, 1), UDim2.new(1, -6, 1, -70)},
+		BL = {Vector2.new(0, 1), UDim2.new(0, 6, 1, -70)},
+	}
+	local function esc(t)
+		return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub("\n", " · "))
+	end
+	local function refresh()
+		if not H.frame then return end
+		local any = false
+		for _ in pairs(H.rows) do any = true break end
+		H.frame.Visible = H.enabled and any
+	end
+	local function build()
+		if H.gui and H.gui.Parent then return end
+		local g = Instance.new("ScreenGui")
+		g.Name = "AetherisHUD"
+		g.ResetOnSpawn = false
+		g.IgnoreGuiInset = true
+		g.DisplayOrder = 999990
+		pcall(function() g.AutoLocalize = false end)
+		g.Parent = playerGui
+		local f = Instance.new("Frame")
+		f.AutomaticSize = Enum.AutomaticSize.Y
+		f.Size = UDim2.new(0, 168, 0, 0)
+		f.BackgroundColor3 = Color3.fromRGB(14, 15, 20)
+		f.BackgroundTransparency = 0.2
+		f.BorderSizePixel = 0
+		f.Active = false
+		f.Visible = false
+		f.Parent = g
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 6)
+		c.Parent = f
+		local st = Instance.new("UIStroke")
+		st.Color = Color3.fromRGB(52, 54, 70)
+		st.Thickness = 1
+		st.Parent = f
+		local pad = Instance.new("UIPadding")
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+		pad.Parent = f
+		local l = Instance.new("UIListLayout")
+		l.Padding = UDim.new(0, 2)
+		l.SortOrder = Enum.SortOrder.LayoutOrder
+		l.Parent = f
+		H.gui, H.frame = g, f
+		H.place()
+		refresh()
+	end
+	function H.place()
+		if not H.frame then return end
+		local cfg = CORNERS[H.corner] or CORNERS.TR
+		H.frame.AnchorPoint = cfg[1]
+		H.frame.Position = cfg[2]
+	end
+	function H.set(name, text)
+		if not H.enabled and not H.frame then return end
+		build()
+		local r = H.rows[name]
+		if not r then
+			H.order = H.order + 1
+			r = Instance.new("TextLabel")
+			r.Size = UDim2.new(1, 0, 0, 11)
+			r.BackgroundTransparency = 1
+			r.Font = Enum.Font.GothamMedium
+			r.TextSize = 8
+			r.TextColor3 = Color3.fromRGB(196, 200, 216)
+			r.RichText = true
+			r.TextXAlignment = Enum.TextXAlignment.Left
+			r.TextTruncate = Enum.TextTruncate.AtEnd
+			r.LayoutOrder = H.order
+			pcall(function() r.AutoLocalize = false end)
+			r.Parent = H.frame
+			H.rows[name] = r
+		end
+		local body = "<font color=\"#8ab4ff\"><b>" .. esc(name) .. "</b></font>  " .. esc(text or "ligado")
+		if r.Text ~= body then r.Text = body end
+		refresh()
+	end
+	function H.clear(name)
+		local r = H.rows[name]
+		if r then r:Destroy() H.rows[name] = nil end
+		refresh()
+	end
+	function H.watch(name, activeFn, textFn)
+		H.watchers[name] = {activeFn, textFn}
+	end
+	function H.setEnabled(v)
+		H.enabled = v
+		refresh()
+	end
+	function H.setCorner(c)
+		H.corner = CORNERS[c] and c or "TR"
+		H.place()
+	end
+	task.spawn(function()
+		while screenGui.Parent do
+			for name, w in pairs(H.watchers) do
+				local okA, active = pcall(w[1])
+				if okA and active then
+					local okT, txt = pcall(w[2])
+					H.set(name, okT and txt or "ligado")
+				elseif H.rows[name] then
+					H.clear(name)
+				end
+			end
+			task.wait(0.4)
+		end
+	end)
+	screenGui.Destroying:Connect(function()
+		if H.gui then pcall(function() H.gui:Destroy() end) end
+	end)
+end
+
 -----------------------------------------------------------------
 -- IDIOMA DO PAINEL (English padrão / Português)
 -- Os textos do hub são escritos em português; o tradutor troca os textos visíveis (TextLabel,
@@ -11495,6 +11622,7 @@ function showMainPanel()
 			end
 			Q.levelLabel = makeTinyInfo("Lv --", Color3.fromRGB(150, 190, 230))
 			Q.statusLabel = makeTinyInfo("💤 Desligado", Color3.fromRGB(150, 150, 180))
+			AetherisHud.watch("Farm Level", function() return Q.enabled end, function() return Q.statusLabel and Q.statusLabel.Text end)
 			pcall(Q.updateLevelInfo)
 		end
 
@@ -11578,6 +11706,7 @@ function showMainPanel()
 			bossStatusPad.PaddingLeft = UDim.new(0, 4)
 			bossStatusPad.PaddingRight = UDim.new(0, 4)
 			bossStatusPad.Parent = bossStatus
+			AetherisHud.watch("Kill Boss", function() return BossLogic.enabled end, function() return bossStatus.Text end)
 			BossLogic.setStatusHandler(function(text, color)
 				bossStatus.Text = (tostring(text):gsub("\n", " · "))
 				bossStatus.TextColor3 = color or Color3.fromRGB(150, 150, 180)
@@ -11704,15 +11833,18 @@ function showMainPanel()
 					if eliteRows then setVis(eliteRows, state) end
 					EL.token = EL.token + 1
 					local my = EL.token
-					if not state then eliteRelease() return end
+					if not state then eliteRelease() AetherisHud.clear("Elite") return end
+					AetherisHud.set("Elite", "procurando Elite")
 					task.spawn(function()
 						local goneSince
 						while EL.on and EL.token == my and screenGui.Parent do
 							local m = liveElite()
 							if m then
 								goneSince = nil
+								AetherisHud.set("Elite", "atacando " .. m.Name)
 								if not BossLogic.enabled then eliteEngage(m) end
 							else
+								AetherisHud.set("Elite", "pedindo quest / procurando")
 								goneSince = goneSince or tick()
 								if EL.turnedOn and tick() - goneSince > 4 then eliteRelease() end
 								if not EL.turnedOn and tick() - EL.lastAsk > 10 then
@@ -11770,7 +11902,8 @@ function showMainPanel()
 					if beastRows then setVis(beastRows, state) end
 					SB.token = SB.token + 1
 					local my = SB.token
-					if not state then sbRelease() return end
+					if not state then sbRelease() AetherisHud.clear("Sea Beast") return end
+					AetherisHud.set("Sea Beast", "procurando monstro")
 					task.spawn(function()
 						local VIM = game:GetService("VirtualInputManager")
 						while SB.on and SB.token == my and screenGui.Parent do
@@ -11778,6 +11911,7 @@ function showMainPanel()
 							local char = player.Character
 							local hrp = char and char:FindFirstChild("HumanoidRootPart")
 							if m and part and hrp and BossLogic.init() then
+								AetherisHud.set("Sea Beast", "atacando " .. m.Name)
 								if not SB.bv or SB.bv.Parent ~= hrp then
 									sbRelease()
 									SB.bv = Instance.new("BodyVelocity")
@@ -11800,6 +11934,7 @@ function showMainPanel()
 									end
 								end
 							else
+								AetherisHud.set("Sea Beast", "procurando monstro")
 								sbRelease()
 							end
 							task.wait(0.12)
@@ -11864,7 +11999,9 @@ function showMainPanel()
 						if rows then setVis(rows, state) end
 						H.token = H.token + 1
 						local my = H.token
-						if not state then release() return end
+						local hudKey = (title:gsub("^Auto ", ""))
+						if not state then release() AetherisHud.clear(hudKey) return end
+						AetherisHud.set(hudKey, "procurando")
 						task.spawn(function()
 							local VIM = game:GetService("VirtualInputManager")
 							while H.on and H.token == my and screenGui.Parent do
@@ -11873,6 +12010,7 @@ function showMainPanel()
 								local m, part
 								if hrp then m, part = nearest(hrp) end
 								if m and part and BossLogic.init() then
+									AetherisHud.set(hudKey, "atacando " .. m.Name)
 									if not H.bv or H.bv.Parent ~= hrp then
 										release()
 										H.bv = Instance.new("BodyVelocity")
@@ -11895,6 +12033,7 @@ function showMainPanel()
 										end
 									end
 								else
+									AetherisHud.set(hudKey, "procurando")
 									release()
 								end
 								task.wait(0.12)
@@ -12667,7 +12806,9 @@ function showMainPanel()
 				pad.Parent = l
 				return l
 			end
+			local HUD_NAMES = {material = "Farm Material", mastery = "Auto Mastery", raid = "Auto Raid", travel = "Viajar"}
 			local function bindStatus(mode, label)
+				AetherisHud.watch(HUD_NAMES[mode] or mode, function() return E.enabled and E.mode == mode end, function() return label.Text end)
 				say[mode] = function(text, color)
 					label.Text = text
 					label.TextColor3 = color or Color3.fromRGB(150, 150, 180)
@@ -12916,6 +13057,7 @@ function showMainPanel()
 					bv = nil, lastHit = 0, combo = 1, lastEquip = 0, lastSkill = 0, told = false, status = nil}
 				local function ckStatus(text)
 					if CK.status then pcall(function() CK.status.Text = text end) end
+					if CK.on then AetherisHud.set("Cake Prince", text) end
 				end
 				local function alive(m)
 					local h = m:FindFirstChildOfClass("Humanoid")
@@ -13120,6 +13262,7 @@ function showMainPanel()
 					local my = CK.token
 					CK.spawned, CK.told = false, false
 					if not state then
+						AetherisHud.clear("Cake Prince")
 						release()
 						if CK.farmOn then
 							CK.farmOn = false
@@ -13415,13 +13558,15 @@ function showMainPanel()
 					if riRows then for _, x in ipairs(riRows) do x.Visible = state end end
 					RI.token = RI.token + 1
 					local my = RI.token
-					if not state then stopBoss() helpersOff() RI.mode = nil RI.told = {} return end
+					if not state then stopBoss() helpersOff() RI.mode = nil RI.told = {} AetherisHud.clear("Rip Indra") return end
+					AetherisHud.set("Rip Indra", "esperando itens / altar")
 					task.spawn(function()
 						local gone
 						while RI.on and RI.token == my and screenGui.Parent do
 							local m = liveIndra()
 							if m then
 								gone = nil
+								AetherisHud.set("Rip Indra", "atacando " .. m.Name)
 								if RI.mode ~= "boss" then
 									RI.savedBoss = RI.savedBoss or {target = BossLogic.target, weapon = BossLogic.weapon, fly = BossLogic.flySpeed, height = BossLogic.height}
 									BossLogic.weapon, BossLogic.flySpeed, BossLogic.height = RI.weapon, RI.fly, RI.height
@@ -13443,6 +13588,7 @@ function showMainPanel()
 									local fist = hasItem("fist of darkness") or hasItem("darkness")
 									if chalice then helpersOff() elseif RI.getChalice then helpersOn() end
 									if chalice and fist then
+										AetherisHud.set("Rip Indra", "invocando no altar")
 										tryAltar()
 									else
 										local falta = {}
@@ -16499,6 +16645,30 @@ function showMainPanel()
 	-----------------------------------------------------------------
 	local configPage = pages["Config"]
 	local secConfig = createSection(configPage, "Design", sectionIcons.Theme)
+
+	-- HUD de funções ativas
+	do
+		local secHud = createSection(configPage, "HUD", sectionIcons.Theme)
+		addToggle(secHud, "HUD de funções ativas", function(state) AetherisHud.setEnabled(state) end, true)
+		local CORNER_LABELS = {TR = "Superior direito", TL = "Superior esquerdo", BR = "Inferior direito", BL = "Inferior esquerdo"}
+		local hudDD
+		hudDD = AetherisDropdown(secHud, {
+			prefix = "Canto: ",
+			label = CORNER_LABELS.TR,
+			value = "TR",
+			maxRows = 4,
+			boxWidth = 130,
+			getOptions = function()
+				local o = {}
+				for _, k in ipairs({"TR", "TL", "BR", "BL"}) do table.insert(o, {label = CORNER_LABELS[k], value = k}) end
+				return o
+			end,
+			onSelect = function(v) AetherisHud.setCorner(v) end,
+		})
+		registerConfigBinding(secHud, "HUD canto", function() return AetherisHud.corner end, function(v)
+			if CORNER_LABELS[v] then AetherisHud.setCorner(v); hudDD.setValue(v, CORNER_LABELS[v]) end
+		end)
+	end
 	
 	-- Opacidade: desligada = painel opaco (padrão); ligada = translúcido
 	addToggle(secConfig, "Opacidade", function(state)
