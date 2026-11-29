@@ -154,9 +154,8 @@ do
 	end
 	function H.restyle()
 		if not H.frame then return end
-		H.frame.BackgroundTransparency = math.clamp(H.opacity * 0.5, 0, 0.6)
-		if H.paper then H.paper.BackgroundTransparency = math.clamp(H.opacity * 0.6, 0, 0.7) end
-		if H.stroke then H.stroke.Color = Color3.fromRGB(40, 28, 20) end
+		H.frame.BackgroundTransparency = math.clamp(H.opacity * 0.6, 0, 0.7)
+		if H.paper then H.paper.BackgroundTransparency = math.clamp(H.opacity * 0.8, 0, 0.8) end
 		if H.dot then H.dot.BackgroundColor3 = H.accent end
 		if H.title then H.title.TextColor3 = H.accent end
 		if H.scaleObj then H.scaleObj.Scale = H.scale end
@@ -222,7 +221,7 @@ do
 		local f = Instance.new("Frame")
 		f.AutomaticSize = Enum.AutomaticSize.Y
 		f.Size = UDim2.new(0, H.width, 0, 0)
-		f.BackgroundColor3 = Color3.fromRGB(104, 74, 50)
+		f.BackgroundColor3 = Color3.fromRGB(12, 16, 26)
 		f.BackgroundTransparency = 0.05
 		f.BorderSizePixel = 0
 		f.Active = true
@@ -232,9 +231,11 @@ do
 		c.CornerRadius = UDim.new(0, 6)
 		c.Parent = f
 		local st = Instance.new("UIStroke")
-		st.Color = Color3.fromRGB(40, 28, 20)
-		st.Thickness = 1
+		st.Color = Color3.new(1, 1, 1)
+		st.Thickness = 1.5
+		st.Transparency = 0.15
 		st.Parent = f
+		pcall(function() AetherisBlueGradient(st, 135) end)
 		local sc = Instance.new("UIScale")
 		sc.Scale = H.scale
 		sc.Parent = f
@@ -245,7 +246,7 @@ do
 		local paper = Instance.new("Frame")
 		paper.AutomaticSize = Enum.AutomaticSize.Y
 		paper.Size = UDim2.new(1, 0, 0, 0)
-		paper.BackgroundColor3 = Color3.fromRGB(246, 241, 226)
+		paper.BackgroundColor3 = Color3.fromRGB(19, 25, 40)
 		paper.BackgroundTransparency = 0.05
 		paper.BorderSizePixel = 0
 		paper.Parent = f
@@ -264,7 +265,7 @@ do
 		local clip = Instance.new("Frame")
 		clip.Size = UDim2.new(0, 34, 0, 13)
 		clip.Position = UDim2.new(0.5, -17, 0, -9)
-		clip.BackgroundColor3 = Color3.fromRGB(176, 180, 192)
+		clip.BackgroundColor3 = Color3.new(1, 1, 1)
 		clip.BorderSizePixel = 0
 		clip.ZIndex = 5
 		clip.Parent = f
@@ -272,13 +273,14 @@ do
 		cc.CornerRadius = UDim.new(0, 3)
 		cc.Parent = clip
 		local cs = Instance.new("UIStroke")
-		cs.Color = Color3.fromRGB(70, 74, 88)
-		cs.Thickness = 1
+		cs.Color = Color3.fromRGB(12, 16, 26)
+		cs.Thickness = 1.5
 		cs.Parent = clip
+		pcall(function() AetherisBlueGradient(clip, 0) end)
 		local hole = Instance.new("Frame")
 		hole.Size = UDim2.new(0, 14, 0, 4)
 		hole.Position = UDim2.new(0.5, -7, 0, 4)
-		hole.BackgroundColor3 = Color3.fromRGB(104, 74, 50)
+		hole.BackgroundColor3 = Color3.fromRGB(12, 16, 26)
 		hole.BorderSizePixel = 0
 		hole.ZIndex = 6
 		hole.Parent = clip
@@ -319,17 +321,21 @@ do
 		cnt.Font = Enum.Font.GothamBold
 		cnt.Text = "0"
 		cnt.TextSize = 8
-		cnt.TextColor3 = Color3.fromRGB(110, 98, 84)
+		cnt.TextColor3 = Color3.fromRGB(110, 120, 145)
 		cnt.TextXAlignment = Enum.TextXAlignment.Right
 		pcall(function() cnt.AutoLocalize = false end)
 		cnt.Parent = hd
 		local line = Instance.new("Frame")
 		line.Size = UDim2.new(1, 0, 0, 1)
 		line.Position = UDim2.new(0, 0, 1, -1)
-		line.BackgroundColor3 = Color3.fromRGB(196, 66, 66)
-		line.BackgroundTransparency = 0.35
+		line.BackgroundColor3 = Color3.new(1, 1, 1)
+		line.BackgroundTransparency = 0.2
 		line.BorderSizePixel = 0
 		line.Parent = hd
+		pcall(function()
+			local lg = AetherisBlueGradient(line, 0)
+			lg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 0.9)})
+		end)
 		H.gui, H.frame, H.stroke, H.dot, H.title, H.scaleObj, H.header, H.countLbl, H.paper = g, f, st, dot, ttl, sc, hd, cnt, paper
 		attachDrag(f)
 		-- alça de redimensionar: o mesmo arco do painel principal, no canto inferior direito da prancheta
@@ -432,7 +438,7 @@ do
 			pcall(function() box.AutoLocalize = false end)
 			box.Parent = row
 			local bs = Instance.new("UIStroke")
-			bs.Color = Color3.fromRGB(110, 98, 84)
+			bs.Color = Color3.fromRGB(70, 82, 112)
 			bs.Thickness = 1
 			bs.Parent = box
 			local lb = Instance.new("TextLabel")
@@ -441,7 +447,7 @@ do
 			lb.BackgroundTransparency = 1
 			lb.Font = Enum.Font.GothamMedium
 			lb.TextSize = 8
-			lb.TextColor3 = Color3.fromRGB(40, 36, 30)
+			lb.TextColor3 = Color3.fromRGB(235, 240, 252)
 			lb.RichText = true
 			lb.TextXAlignment = Enum.TextXAlignment.Left
 			lb.TextTruncate = Enum.TextTruncate.AtEnd
@@ -450,13 +456,13 @@ do
 			local ln = Instance.new("Frame")
 			ln.Size = UDim2.new(1, 0, 0, 1)
 			ln.Position = UDim2.new(0, 0, 1, -1)
-			ln.BackgroundColor3 = Color3.fromRGB(196, 204, 214)
+			ln.BackgroundColor3 = Color3.fromRGB(36, 44, 66)
 			ln.BorderSizePixel = 0
 			ln.Parent = row
 			r = {frame = row, check = box, lbl = lb}
 			H.rows[name] = r
 		end
-		local body = "<font color=\"#2a241c\"><b>" .. esc(name) .. "</b></font>  <font color=\"#6e6254\">" .. esc(text or "ligado") .. "</font>"
+		local body = "<font color=\"#f2f5ff\"><b>" .. esc(name) .. "</b></font>  <font color=\"#8f9bb8\">" .. esc(text or "ligado") .. "</font>"
 		if r.lbl.Text ~= body then r.lbl.Text = body end
 		refresh()
 	end
@@ -12465,10 +12471,10 @@ function showMainPanel()
 					local function ownBoat()
 						local boats = workspace:FindFirstChild("Boats")
 						if not boats then return nil end
-						if M.boat and M.boat.Parent == boats then return M.boat end
+						if M.boat and M.boat.Parent == boats and M.boat ~= M.ignoreBoat then return M.boat end
 						for _, b in ipairs(boats:GetChildren()) do
 							local o = b:FindFirstChild("Owner")
-							if o and (o.Value == player or o.Value == player.Name) then M.boat = b return b end
+							if b ~= M.ignoreBoat and o and (o.Value == player or o.Value == player.Name) then M.boat = b return b end
 						end
 						return nil
 					end
@@ -12669,7 +12675,7 @@ function showMainPanel()
 						else
 							mTell("dock", "Auto Marítimo: Tiki Outpost/vendedor de barco não encontrado (vá até o Tiki Outpost no 3º mar).")
 						end
-						M.dock = target or hrp.Position
+						M.dock = M.tikiPos or target or hrp.Position
 						local comm = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("CommF_")
 						if comm then
 							local ok, res = pcall(function() return comm:InvokeServer("BuyBoat", M.boatName) end)
@@ -12708,6 +12714,7 @@ function showMainPanel()
 							return
 						end
 						M.heading, M.fightingType, M.fightSince = nil, nil, nil
+						M.atTiki, M.tikiPos, M.dealerPos, M.dock, M.ignoreBoat, M.boatChecked = false, nil, nil, nil, nil, false
 						if AetherisBoat then
 							pcall(function()
 								local st = AetherisBoat.getStatus()
@@ -12739,10 +12746,40 @@ function showMainPanel()
 											unwanted = unwanted and ((e.part.Position - ref).Magnitude < (unwanted.part.Position - ref).Magnitude and e or unwanted) or e
 										end
 									end
-									if not boat then
+									if not M.atTiki then
+										-- obrigatório: primeiro vai voando até o Tiki Outpost
 										setTargets(false)
-										status("indo ao Tiki Outpost comprar barco")
+										stopBoat()
+										status("indo ao Tiki Outpost")
+										if hum.SeatPart then leaveSeat(hum) end
+										local tiki = dockSpot()
+										if tiki then
+											pcall(function() player:RequestStreamAroundAsync(tiki) end)
+											flyTo(hrp, tiki + Vector3.new(0, 30, 0), 300, 40, 60)
+											if (hrp.Position - tiki).Magnitude < 400 then
+												M.atTiki, M.tikiPos = true, tiki
+												M.dealerPos = findDealer(tiki)
+											end
+										else
+											mTell("tiki", "Auto Marítimo: Tiki Outpost não encontrado (precisa estar no 3º mar). Usando o vendedor de barco mais próximo.")
+											M.atTiki = true
+											M.dealerPos = findDealer(nil)
+											M.tikiPos = M.dealerPos
+										end
+									elseif boat and not M.boatChecked then
+										M.boatChecked = true
+										local hl = hullOf(boat)
+										if M.tikiPos and hl and (hl.Position - (M.dealerPos or M.tikiPos)).Magnitude > 900 then
+											-- barco antigo longe do Tiki: pega outro na parte de trás do Tiki
+											M.ignoreBoat = boat
+											M.boat = nil
+											status("barco longe do Tiki: pegando outro")
+										end
+									elseif not boat then
+										setTargets(false)
+										status("pegando o barco atrás do Tiki Outpost")
 										buyBoat(hrp)
+										M.boatChecked = true
 									elseif unwanted then
 										-- monstro não selecionado: sai de perto
 										setTargets(false)
@@ -12784,6 +12821,11 @@ function showMainPanel()
 														status("navegando: nível " .. lvl .. " (" .. M.lvlSrc .. ") → " .. (goal == 99 and "∞" or goal))
 														if not M.heading then
 															local out = Vector3.new(hull.Position.X - M.dock.X, 0, hull.Position.Z - M.dock.Z)
+															-- rumo: do centro do Tiki em direção à parte de trás (onde fica o vendedor/spawn do barco)
+															if M.tikiPos and M.dealerPos then
+																local back = Vector3.new(M.dealerPos.X - M.tikiPos.X, 0, M.dealerPos.Z - M.tikiPos.Z)
+																if back.Magnitude > 20 then out = back end
+															end
 															M.heading = out.Magnitude > 50 and out.Unit or hull.CFrame.LookVector * Vector3.new(1, 0, 1)
 															if M.heading.Magnitude < 0.1 then M.heading = Vector3.new(0, 0, -1) end
 															M.heading = M.heading.Unit
