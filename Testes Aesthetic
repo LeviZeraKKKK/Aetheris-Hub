@@ -78,44 +78,6 @@ do
 	screenGui.DescendantAdded:Connect(noAutoLocalize)
 end
 
--- ===== Detecção do mar (global): PlaceId -> nomes em Map/Locations/Lighting; só guarda o resultado quando acha =====
-do
-	local IDS = {[2753915549] = 1, [4442272183] = 2, [7449423635] = 3}
-	local MARKS = {
-		[1] = {"pirate village", "jungle", "desert", "frozen village", "marine fortress", "skypiea", "prison", "colosseum", "magma village", "fountain city", "middle town", "marine starter", "underwater city", "sky island"},
-		[2] = {"kingdom of rose", "green zone", "graveyard", "snow mountain", "hot and cold", "cursed ship", "ice castle", "forgotten island", "dark arena", "usoapp", "usoap"},
-		[3] = {"port town", "hydra", "great tree", "castle on the sea", "haunted castle", "floating turtle", "tiki outpost", "sea of treats", "mansion", "boat castle", "circleisland"},
-	}
-	local cache
-	AetherisSea = function()
-		if cache then return cache end
-		if IDS[game.PlaceId] then cache = IDS[game.PlaceId] return cache end
-		local scores = {0, 0, 0}
-		local function scan(folder)
-			if not folder then return end
-			for _, m in ipairs(folder:GetChildren()) do
-				local ln = m.Name:lower()
-				for i = 1, 3 do
-					for _, key in ipairs(MARKS[i]) do
-						if ln:find(key, 1, true) then scores[i] = scores[i] + 1 break end
-					end
-				end
-			end
-		end
-		pcall(function() scan(workspace:FindFirstChild("Map")) end)
-		pcall(function()
-			local o = workspace:FindFirstChild("_WorldOrigin")
-			scan(o and o:FindFirstChild("Locations"))
-		end)
-		local best, bs = nil, 0
-		for i = 1, 3 do
-			if scores[i] > bs then best, bs = i, scores[i] end
-		end
-		if best and bs >= 2 then cache = best end
-		return cache
-	end
-end
-
 -- ===== HUD de funções ativas: mini-painel no canto da tela com o estado de cada função ligada =====
 -- API (global): AetherisHud.set(nome, texto) mostra/atualiza a linha; AetherisHud.clear(nome) remove;
 -- AetherisHud.watch(nome, ativoFn, textoFn) acompanha uma função sozinha (a cada 0.4s).
@@ -124,89 +86,22 @@ do
 		local old = playerGui:FindFirstChild("AetherisHUD")
 		if old then old:Destroy() end
 	end)
-	local H = {rows = {}, order = 0, watchers = {}, enabled = true, corner = "TR", gui = nil, frame = nil,
-		scale = 1, opacity = 0.12, accent = Color3.fromRGB(110, 168, 255), accentName = "Azul", locked = false,
-		compact = false, custom = nil}
+	local H = {rows = {}, order = 0, watchers = {}, enabled = true, corner = "TR", gui = nil, frame = nil}
 	AetherisHud = H
-	local UIS = game:GetService("UserInputService")
 	local CORNERS = {
-		TR = {Vector2.new(1, 0), UDim2.new(1, -8, 0, 52)},
-		TL = {Vector2.new(0, 0), UDim2.new(0, 8, 0, 52)},
-		BR = {Vector2.new(1, 1), UDim2.new(1, -8, 1, -74)},
-		BL = {Vector2.new(0, 1), UDim2.new(0, 8, 1, -74)},
+		TR = {Vector2.new(1, 0), UDim2.new(1, -6, 0, 48)},
+		TL = {Vector2.new(0, 0), UDim2.new(0, 6, 0, 48)},
+		BR = {Vector2.new(1, 1), UDim2.new(1, -6, 1, -70)},
+		BL = {Vector2.new(0, 1), UDim2.new(0, 6, 1, -70)},
 	}
 	local function esc(t)
 		return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub("\n", " · "))
 	end
-	local function hex(c)
-		return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
-	end
-	local function count()
-		local n = 0
-		for _ in pairs(H.rows) do n = n + 1 end
-		return n
-	end
 	local function refresh()
 		if not H.frame then return end
-		local n = count()
-		H.frame.Visible = H.enabled and n > 0
-		if H.countLbl then H.countLbl.Text = tostring(n) end
-	end
-	function H.restyle()
-		if not H.frame then return end
-		H.frame.BackgroundTransparency = H.opacity
-		if H.stroke then H.stroke.Color = H.accent end
-		if H.dot then H.dot.BackgroundColor3 = H.accent end
-		if H.title then H.title.TextColor3 = H.accent end
-		if H.scaleObj then H.scaleObj.Scale = H.scale end
-		if H.header then H.header.Visible = not H.compact end
-		for name, r in pairs(H.rows) do
-			if r.dot then r.dot.BackgroundColor3 = H.accent end
-		end
-	end
-	function H.place()
-		if not H.frame then return end
-		if H.custom then
-			H.frame.AnchorPoint = Vector2.new(0, 0)
-			H.frame.Position = UDim2.new(0, H.custom[1], 0, H.custom[2])
-		else
-			local cfg = CORNERS[H.corner] or CORNERS.TR
-			H.frame.AnchorPoint = cfg[1]
-			H.frame.Position = cfg[2]
-		end
-	end
-	local function clampPos()
-		if not (H.custom and H.frame and H.gui) then return end
-		local vp = H.gui.AbsoluteSize
-		local sz = H.frame.AbsoluteSize
-		H.custom = {math.clamp(H.custom[1], 0, math.max(0, vp.X - sz.X)), math.clamp(H.custom[2], 0, math.max(0, vp.Y - sz.Y))}
-	end
-	local function attachDrag(handle)
-		local dragging, startIn, startPos = false, nil, nil
-		handle.InputBegan:Connect(function(inp)
-			if H.locked then return end
-			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-				dragging = true
-				startIn = inp.Position
-				local ap = H.frame.AbsolutePosition
-				startPos = {ap.X, ap.Y}
-				-- AbsolutePosition já considera o AnchorPoint; converte para canto superior esquerdo
-				H.custom = {ap.X, ap.Y + (H.gui.IgnoreGuiInset and 0 or 0)}
-				H.place()
-				inp.Changed:Connect(function()
-					if inp.UserInputState == Enum.UserInputState.End then dragging = false end
-				end)
-			end
-		end)
-		UIS.InputChanged:Connect(function(inp)
-			if not dragging then return end
-			if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
-				local d = inp.Position - startIn
-				H.custom = {startPos[1] + d.X, startPos[2] + d.Y}
-				clampPos()
-				H.place()
-			end
-		end)
+		local any = false
+		for _ in pairs(H.rows) do any = true break end
+		H.frame.Visible = H.enabled and any
 	end
 	local function build()
 		if H.gui and H.gui.Parent then return end
@@ -218,85 +113,38 @@ do
 		pcall(function() g.AutoLocalize = false end)
 		g.Parent = playerGui
 		local f = Instance.new("Frame")
-		f.AutomaticSize = Enum.AutomaticSize.XY
-		f.Size = UDim2.new(0, 150, 0, 0)
-		f.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
-		f.BackgroundTransparency = H.opacity
+		f.AutomaticSize = Enum.AutomaticSize.Y
+		f.Size = UDim2.new(0, 168, 0, 0)
+		f.BackgroundColor3 = Color3.fromRGB(14, 15, 20)
+		f.BackgroundTransparency = 0.2
 		f.BorderSizePixel = 0
-		f.Active = true
+		f.Active = false
 		f.Visible = false
 		f.Parent = g
 		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 9)
+		c.CornerRadius = UDim.new(0, 6)
 		c.Parent = f
 		local st = Instance.new("UIStroke")
-		st.Color = H.accent
-		st.Transparency = 0.55
+		st.Color = Color3.fromRGB(52, 54, 70)
 		st.Thickness = 1
 		st.Parent = f
-		local grad = Instance.new("UIGradient")
-		grad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 204, 220))
-		grad.Rotation = 90
-		grad.Parent = f
-		local sc = Instance.new("UIScale")
-		sc.Scale = H.scale
-		sc.Parent = f
 		local pad = Instance.new("UIPadding")
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 5), UDim.new(0, 6)
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
 		pad.Parent = f
 		local l = Instance.new("UIListLayout")
-		l.Padding = UDim.new(0, 3)
+		l.Padding = UDim.new(0, 2)
 		l.SortOrder = Enum.SortOrder.LayoutOrder
 		l.Parent = f
-		-- cabeçalho: ponto + título + contagem (também serve de alça de arrastar)
-		local hd = Instance.new("Frame")
-		hd.Size = UDim2.new(1, 0, 0, 12)
-		hd.BackgroundTransparency = 1
-		hd.LayoutOrder = 0
-		hd.Parent = f
-		local dot = Instance.new("Frame")
-		dot.Size = UDim2.new(0, 5, 0, 5)
-		dot.Position = UDim2.new(0, 0, 0.5, -2)
-		dot.BackgroundColor3 = H.accent
-		dot.BorderSizePixel = 0
-		dot.Parent = hd
-		local dc = Instance.new("UICorner")
-		dc.CornerRadius = UDim.new(1, 0)
-		dc.Parent = dot
-		local ttl = Instance.new("TextLabel")
-		ttl.Size = UDim2.new(1, -30, 1, 0)
-		ttl.Position = UDim2.new(0, 10, 0, 0)
-		ttl.BackgroundTransparency = 1
-		ttl.Font = Enum.Font.GothamBold
-		ttl.Text = "AETHERIS"
-		ttl.TextSize = 8
-		ttl.TextColor3 = H.accent
-		ttl.TextXAlignment = Enum.TextXAlignment.Left
-		pcall(function() ttl.AutoLocalize = false end)
-		ttl.Parent = hd
-		local cnt = Instance.new("TextLabel")
-		cnt.Size = UDim2.new(0, 18, 1, 0)
-		cnt.Position = UDim2.new(1, -18, 0, 0)
-		cnt.BackgroundTransparency = 1
-		cnt.Font = Enum.Font.GothamBold
-		cnt.Text = "0"
-		cnt.TextSize = 8
-		cnt.TextColor3 = Color3.fromRGB(150, 154, 176)
-		cnt.TextXAlignment = Enum.TextXAlignment.Right
-		pcall(function() cnt.AutoLocalize = false end)
-		cnt.Parent = hd
-		local line = Instance.new("Frame")
-		line.Size = UDim2.new(1, 0, 0, 1)
-		line.Position = UDim2.new(0, 0, 1, 1)
-		line.BackgroundColor3 = Color3.fromRGB(46, 48, 64)
-		line.BorderSizePixel = 0
-		line.Parent = hd
-		H.gui, H.frame, H.stroke, H.dot, H.title, H.scaleObj, H.header, H.countLbl = g, f, st, dot, ttl, sc, hd, cnt
-		attachDrag(f)
+		H.gui, H.frame = g, f
 		H.place()
-		H.restyle()
 		refresh()
+	end
+	function H.place()
+		if not H.frame then return end
+		local cfg = CORNERS[H.corner] or CORNERS.TR
+		H.frame.AnchorPoint = cfg[1]
+		H.frame.Position = cfg[2]
 	end
 	function H.set(name, text)
 		if not H.enabled and not H.frame then return end
@@ -304,38 +152,22 @@ do
 		local r = H.rows[name]
 		if not r then
 			H.order = H.order + 1
-			local row = Instance.new("Frame")
-			row.Size = UDim2.new(1, 0, 0, 12)
-			row.BackgroundTransparency = 1
-			row.LayoutOrder = H.order
-			row.Parent = H.frame
-			local d = Instance.new("Frame")
-			d.Size = UDim2.new(0, 3, 0, 9)
-			d.Position = UDim2.new(0, 0, 0.5, -4)
-			d.BackgroundColor3 = H.accent
-			d.BorderSizePixel = 0
-			d.Parent = row
-			local dcr = Instance.new("UICorner")
-			dcr.CornerRadius = UDim.new(1, 0)
-			dcr.Parent = d
-			local lb = Instance.new("TextLabel")
-			lb.Size = UDim2.new(1, -8, 1, 0)
-			lb.Position = UDim2.new(0, 8, 0, 0)
-			lb.BackgroundTransparency = 1
-			lb.Font = Enum.Font.GothamMedium
-			lb.TextSize = 8
-			lb.TextColor3 = Color3.fromRGB(190, 194, 212)
-			lb.RichText = true
-			lb.TextXAlignment = Enum.TextXAlignment.Left
-			lb.TextTruncate = Enum.TextTruncate.AtEnd
-			pcall(function() lb.AutoLocalize = false end)
-			lb.Parent = row
-			r = row
-			r.dot, r.lbl = d, lb
+			r = Instance.new("TextLabel")
+			r.Size = UDim2.new(1, 0, 0, 11)
+			r.BackgroundTransparency = 1
+			r.Font = Enum.Font.GothamMedium
+			r.TextSize = 8
+			r.TextColor3 = Color3.fromRGB(196, 200, 216)
+			r.RichText = true
+			r.TextXAlignment = Enum.TextXAlignment.Left
+			r.TextTruncate = Enum.TextTruncate.AtEnd
+			r.LayoutOrder = H.order
+			pcall(function() r.AutoLocalize = false end)
+			r.Parent = H.frame
 			H.rows[name] = r
 		end
-		local body = "<font color=\"#ffffff\"><b>" .. esc(name) .. "</b></font>  <font color=\"#9ea3bd\">" .. esc(text or "ligado") .. "</font>"
-		if r.lbl.Text ~= body then r.lbl.Text = body end
+		local body = "<font color=\"#8ab4ff\"><b>" .. esc(name) .. "</b></font>  " .. esc(text or "ligado")
+		if r.Text ~= body then r.Text = body end
 		refresh()
 	end
 	function H.clear(name)
@@ -352,22 +184,7 @@ do
 	end
 	function H.setCorner(c)
 		H.corner = CORNERS[c] and c or "TR"
-		H.custom = nil
 		H.place()
-	end
-	function H.resetPos()
-		H.custom = nil
-		H.place()
-	end
-	function H.setScale(v) H.scale = v H.restyle() end
-	function H.setOpacity(v) H.opacity = v H.restyle() end
-	function H.setAccent(name, c) H.accent, H.accentName = c, name H.restyle() end
-	function H.setCompact(v) H.compact = v H.restyle() end
-	function H.setLocked(v) H.locked = v end
-	function H.getPos() return H.custom and (math.floor(H.custom[1]) .. "," .. math.floor(H.custom[2])) or "" end
-	function H.setPos(str)
-		local a, b = tostring(str or ""):match("^(%-?%d+),(%-?%d+)$")
-		if a then H.custom = {tonumber(a), tonumber(b)} H.place() end
 	end
 	task.spawn(function()
 		while screenGui.Parent do
@@ -499,7 +316,7 @@ do
 		{"indisponível", "unavailable"}, {"não encontrado", "not found"}, {" de ", " of "},
 		{"Velocidade máx", "Max speed"}, {"Aceleração (por frame)", "Acceleration (per frame)"}, {"Altura sobre a água", "Height above water"},
 		{"Acelerar Barco", "Boost Boat"}, {"Modificar Barco", "Ship Modifier"}, {"Notificações", "Notifications"}, {"Notificação de teste", "Test notification"}, {"Tempo da notificação", "Notification time"}, {"Painel carregado com sucesso", "Panel loaded successfully"}, {"Posição", "Position"}, {"Embaixo", "Bottom"}, {"Em cima", "Top"}, {"Barco", "Boat"}, {"Entre em um barco", "Get in a boat"}, {"Desligado", "Off"},
-		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Auto Marítimo", "Auto Maritime"}, {"Caçar: ", "Hunt: "}, {"Chegar até: ", "Reach: "}, {"Barco: ", "Boat: "}, {"Marítimo: velocidade do barco", "Maritime: boat speed"}, {"Marítimo: studs por nível (se não ler o nível)", "Maritime: studs per level (if level unreadable)"}, {"Infinito", "Infinite"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
+		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Inativo", "Inactive"}, {"Ativo", "Active"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
 		{"Utilidades", "Utilities"},
 		{"Remover Partículas", "Remove Particles"}, {"Remover Rastros e Feixes", "Remove Trails and Beams"}, {"Remover Luzes", "Remove Lights"},
 		{"Sem Sombras nas Peças", "No Part Shadows"}, {"Materiais Simples", "Simple Materials"}, {"Remover Reflexos das Peças", "Remove Part Reflections"},
@@ -11270,7 +11087,6 @@ function showMainPanel()
 						sea = best
 					end
 				end
-				if not sea and AetherisSea then sea = AetherisSea() end
 				if sea then Q.seaCache = sea end
 				return sea
 			end
@@ -12234,416 +12050,6 @@ function showMainPanel()
 				end
 				makeHunter("Auto Terrorshark", {"terrorshark"}, 45)
 				makeHunter("Auto Piranha", {"piranha"}, 25)
-
-				-- ----- Auto Marítimo -----
-				-- Compra/usa o barco no Tiki Outpost, navega até o nível do mar escolhido e caça só os monstros marcados.
-				-- Se aparecer um monstro que NÃO está marcado, o barco foge dele. Liga/desliga os Auto Sea Beast/Terrorshark/Piranha sozinho.
-				do
-					local RS = game:GetService("ReplicatedStorage")
-					local M = {on = false, token = 0, level = 3, speed = 120, band = 1500, boatName = "PirateBrigade",
-						targets = {["Sea Beast"] = true}, boat = nil, dock = nil, heading = nil, fightingType = nil,
-						fightSince = nil, lastBuy = 0, told = {}, turned = {}, lvlObj = nil, lvlScan = 0, lvlSrc = "estimado", bv = nil}
-					local TYPES = {"Sea Beast", "Terrorshark", "Piranha"}
-					local TOGGLE = {["Sea Beast"] = "Auto Sea Beast", ["Terrorshark"] = "Auto Terrorshark", ["Piranha"] = "Auto Piranha"}
-					local BOATS = {
-						{"PirateBrigade", "Pirate Brigade"}, {"PirateGrandBrigade", "Pirate Grand Brigade"}, {"PirateSloop", "Pirate Sloop"},
-						{"MarineBrigade", "Marine Brigade"}, {"MarineGrandBrigade", "Marine Grand Brigade"}, {"Beast Hunter", "Beast Hunter"},
-					}
-					local LEVELS = {{1, "Nível 1"}, {2, "Nível 2"}, {3, "Nível 3"}, {4, "Nível 4"}, {5, "Nível 5"}, {6, "Nível 6"}, {99, "Infinito"}}
-					local function classify(name)
-						local n = string.lower(name)
-						if string.find(n, "terrorshark", 1, true) then return "Terrorshark" end
-						if string.find(n, "piranha", 1, true) then return "Piranha" end
-						if string.find(n, "seabeast", 1, true) or string.find(n, "sea beast", 1, true) then return "Sea Beast" end
-						return "Outro"
-					end
-					local function mTell(key, text)
-						if M.told[key] then return end
-						M.told[key] = true
-						if AetherisNotify then pcall(AetherisNotify, text, Color3.fromRGB(150, 220, 255), 4) end
-					end
-					-- monstros do mar vivos: {model, part, tipo}
-					local function seaMonsters()
-						local out = {}
-						for _, fname in ipairs({"SeaBeasts", "Enemies"}) do
-							local f = workspace:FindFirstChild(fname)
-							if f then
-								for _, m in ipairs(f:GetChildren()) do
-									local t = classify(m.Name)
-									if fname == "SeaBeasts" or t ~= "Outro" then
-										local h = m:FindFirstChildOfClass("Humanoid")
-										local part = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
-										if part and (not h or h.Health > 0) then table.insert(out, {m = m, part = part, t = t}) end
-									end
-								end
-							end
-						end
-						return out
-					end
-					local function ownBoat()
-						local boats = workspace:FindFirstChild("Boats")
-						if not boats then return nil end
-						if M.boat and M.boat.Parent == boats then return M.boat end
-						for _, b in ipairs(boats:GetChildren()) do
-							local o = b:FindFirstChild("Owner")
-							if o and (o.Value == player or o.Value == player.Name) then M.boat = b return b end
-						end
-						return nil
-					end
-					local function seatOf(b) return b and b:FindFirstChildWhichIsA("VehicleSeat", true) end
-					local function hullOf(b)
-						if not b then return nil end
-						if b.PrimaryPart then return b.PrimaryPart end
-						local best, bv
-						for _, p in ipairs(b:GetDescendants()) do
-							if p:IsA("BasePart") and not p:IsA("VehicleSeat") then
-								local v = p.Size.X * p.Size.Y * p.Size.Z
-								if not bv or v > bv then best, bv = p, v end
-							end
-						end
-						return best
-					end
-					-- nível do mar: tenta ler o texto do jogo ("Danger Level"/"Sea Level"/"Zone"); senão estima pela distância ao porto
-					local function readLevel(boatPos)
-						if tick() - M.lvlScan > 4 or (M.lvlObj and not M.lvlObj.Parent) then
-							M.lvlScan = tick()
-							M.lvlObj = nil
-							local ok = pcall(function()
-								for _, d in ipairs(player.PlayerGui:GetDescendants()) do
-									if d:IsA("TextLabel") and d.Visible and d.Text ~= "" and not d:IsDescendantOf(screenGui) then
-										local low = string.lower(d.Text)
-										if (string.find(low, "danger", 1, true) or string.find(low, "sea level", 1, true) or string.find(low, "zone", 1, true)) and string.match(low, "%d+") then
-											M.lvlObj = d
-											break
-										end
-									end
-								end
-							end)
-						end
-						if M.lvlObj then
-							local n = tonumber(string.match(M.lvlObj.Text, "%d+"))
-							if n then M.lvlSrc = "jogo" return math.clamp(n, 1, 6) end
-						end
-						M.lvlSrc = "estimado"
-						if M.dock and boatPos then
-							local d = (Vector3.new(boatPos.X, 0, boatPos.Z) - Vector3.new(M.dock.X, 0, M.dock.Z)).Magnitude
-							return math.clamp(math.floor(d / M.band) + 1, 1, 6)
-						end
-						return 1
-					end
-					local function setTargets(on)
-						for _, t in ipairs(TYPES) do
-							local fn = AetherisToggleByName and AetherisToggleByName[TOGGLE[t]]
-							if fn then
-								if on and M.targets[t] then
-									if not M.turned[t] then M.turned[t] = true pcall(fn, true) end
-								elseif M.turned[t] then
-									M.turned[t] = nil
-									pcall(fn, false)
-								end
-							end
-						end
-					end
-					local function dockSpot()
-						local o = workspace:FindFirstChild("_WorldOrigin")
-						local locs = o and o:FindFirstChild("Locations")
-						if locs then
-							for _, c in ipairs(locs:GetChildren()) do
-								if string.find(string.lower(c.Name), "tiki", 1, true) then
-									local ok, p = pcall(function() return c:GetPivot().Position end)
-									if ok then return p end
-								end
-							end
-						end
-						return nil
-					end
-					local function findDealer(near)
-						local best, bd
-						local function scan(root)
-							if not root then return end
-							for _, d in ipairs(root:GetDescendants()) do
-								if d:IsA("Model") and string.find(string.lower(d.Name), "boat dealer", 1, true) then
-									local ok, p = pcall(function() return d:GetPivot().Position end)
-									if ok and p.Magnitude > 1 then
-										local dist = near and (p - near).Magnitude or 0
-										if not bd or dist < bd then best, bd = p, dist end
-									end
-								end
-							end
-						end
-						scan(workspace:FindFirstChild("NPCs"))
-						if not best then scan(RS:FindFirstChild("NPCs")) end
-						return best
-					end
-					local function stopBoat()
-						if M.bv then pcall(function() M.bv.Velocity = Vector3.zero end) end
-					end
-					local function dropBV()
-						if M.bv then pcall(function() M.bv:Destroy() end) M.bv = nil end
-					end
-					-- voo (sem teleporte): BodyVelocity + noclip enquanto voa, como no Auto Farm Level
-					local function flyTo(hrp, pos, speed, stopDist, timeout)
-						local bv = Instance.new("BodyVelocity")
-						bv.Name = "AetherisMarFly"
-						bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
-						bv.P = 15000
-						bv.Velocity = Vector3.zero
-						bv.Parent = hrp
-						local nc = RunService.Stepped:Connect(function()
-							local ch = player.Character
-							if ch then
-								for _, p in ipairs(ch:GetDescendants()) do
-									if p:IsA("BasePart") then p.CanCollide = false end
-								end
-							end
-						end)
-						local t0 = tick()
-						while M.on and hrp.Parent and tick() - t0 < (timeout or 25) do
-							local d = pos - hrp.Position
-							if d.Magnitude <= (stopDist or 6) then break end
-							bv.Velocity = d.Unit * math.min(speed or 250, math.max(40, d.Magnitude * 3))
-							task.wait()
-						end
-						pcall(function() bv:Destroy() end)
-						nc:Disconnect()
-						return (pos - hrp.Position).Magnitude <= (stopDist or 6) + 4
-					end
-					local function sit(hum, hrp, boat)
-						local seat = seatOf(boat)
-						if not seat then return false end
-						if hum.SeatPart == seat then return true end
-						flyTo(hrp, seat.Position + Vector3.new(0, 3, 0), 250, 5, 20)
-						task.wait(0.1)
-						pcall(function() seat:Sit(hum) end)
-						task.wait(0.3)
-						return hum.SeatPart == seat
-					end
-					local function leaveSeat(hum)
-						if hum.SeatPart then
-							pcall(function() hum.Sit = false end)
-							pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-							task.wait(0.2)
-						end
-					end
-					local function sail(boat, dir, speed)
-						local hull = hullOf(boat)
-						if not hull then return end
-						if not M.bv or M.bv.Parent ~= hull then
-							dropBV()
-							M.bv = Instance.new("BodyVelocity")
-							M.bv.Name = "AetherisSail"
-							M.bv.MaxForce = Vector3.new(1e10, 0, 1e10)
-							M.bv.P = 1e6
-							M.bv.Velocity = Vector3.zero
-							M.bv.Parent = hull
-						end
-						M.bv.Velocity = dir * speed
-						local pos = hull.Position
-						local cur = hull.CFrame
-						local target = CFrame.lookAt(pos, pos + dir)
-						pcall(function() hull.CFrame = cur:Lerp(target, 0.12) end)
-					end
-					local function freeAhead(boat, dir)
-						local hull = hullOf(boat)
-						if not hull then return true end
-						local rp = RaycastParams.new()
-						rp.FilterType = Enum.RaycastFilterType.Exclude
-						rp.FilterDescendantsInstances = {boat, player.Character}
-						local hit = workspace:Raycast(hull.Position + Vector3.new(0, 4, 0), dir * 180, rp)
-						return hit == nil
-					end
-					local function rotate(v, deg)
-						local r = math.rad(deg)
-						return Vector3.new(v.X * math.cos(r) - v.Z * math.sin(r), 0, v.X * math.sin(r) + v.Z * math.cos(r)).Unit
-					end
-
-					local function buyBoat(hrp)
-						if tick() - M.lastBuy < 6 then return end
-						M.lastBuy = tick()
-						local dock = dockSpot()
-						local dealer = findDealer(dock)
-						local target = dealer or dock
-						if target then
-							pcall(function() player:RequestStreamAroundAsync(target) end)
-							flyTo(hrp, target + Vector3.new(0, 25, 0), 300, 10, 40)
-							dealer = findDealer(dock) or dealer
-							if dealer then flyTo(hrp, dealer + Vector3.new(0, 3, 4), 200, 6, 12) end
-							task.wait(0.4)
-						else
-							mTell("dock", "Auto Marítimo: Tiki Outpost/vendedor de barco não encontrado (vá até o Tiki Outpost no 3º mar).")
-						end
-						M.dock = target or hrp.Position
-						local comm = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("CommF_")
-						if comm then
-							local ok, res = pcall(function() return comm:InvokeServer("BuyBoat", M.boatName) end)
-							if ok then mTell("buy", "Auto Marítimo: comprar barco → resposta: " .. (typeof(res) == "table" and "(tabela)" or tostring(res))) end
-						end
-						task.wait(2)
-					end
-
-					local rows
-					local function status(text)
-						AetherisHud.set("Marítimo", text)
-					end
-					addToggle(sec, "Auto Marítimo", function(state)
-						M.on = state
-						if rows then setVis(rows, state) end
-						M.token = M.token + 1
-						local my = M.token
-						if not state then
-							setTargets(false)
-							dropBV()
-							AetherisHud.clear("Marítimo")
-							return
-						end
-						M.heading, M.fightingType, M.fightSince = nil, nil, nil
-						status("iniciando")
-						task.spawn(function()
-							local fleeUntil = 0
-							local fleeDir
-							while M.on and M.token == my and screenGui.Parent do
-								local char = player.Character
-								local hum = char and char:FindFirstChildOfClass("Humanoid")
-								local hrp = char and char:FindFirstChild("HumanoidRootPart")
-								if hum and hrp and hum.Health > 0 then
-									local boat = ownBoat()
-									local mons = seaMonsters()
-									local ref = (boat and hullOf(boat) and hullOf(boat).Position) or hrp.Position
-									-- classifica os monstros em volta
-									local unwanted, wanted, wd
-									for _, e in ipairs(mons) do
-										local dist = (e.part.Position - ref).Magnitude
-										if M.targets[e.t] then
-											if dist < 900 and (not wd or dist < wd) then wanted, wd = e, dist end
-										elseif dist < 1100 then
-											unwanted = unwanted and ((e.part.Position - ref).Magnitude < (unwanted.part.Position - ref).Magnitude and e or unwanted) or e
-										end
-									end
-									if not boat then
-										setTargets(false)
-										status("indo ao Tiki Outpost comprar barco")
-										buyBoat(hrp)
-									elseif unwanted then
-										-- monstro não selecionado: sai de perto
-										setTargets(false)
-										status("fugindo de " .. unwanted.m.Name)
-										if hum.SeatPart ~= seatOf(boat) then sit(hum, hrp, boat) end
-										local away = Vector3.new(ref.X - unwanted.part.Position.X, 0, ref.Z - unwanted.part.Position.Z)
-										fleeDir = away.Magnitude > 1 and away.Unit or (fleeDir or Vector3.new(1, 0, 0))
-										if not freeAhead(boat, fleeDir) then fleeDir = rotate(fleeDir, 40) end
-										sail(boat, fleeDir, M.speed * 1.4)
-										M.heading = fleeDir
-										M.fightSince = nil
-									elseif wanted then
-										-- monstro marcado: para o barco, sai do assento e deixa o Auto correspondente atacar
-										status("combate: " .. wanted.t .. " (" .. wanted.m.Name .. ")")
-										stopBoat()
-										if hum.SeatPart then leaveSeat(hum) end
-										setTargets(true)
-										M.fightSince = tick()
-									else
-										-- sem monstros por perto: navega (ou espera no nível)
-										if M.fightSince and tick() - M.fightSince < 3 then
-											status("fim do combate")
-										else
-											setTargets(false)
-											M.fightSince = nil
-											if hum.SeatPart ~= seatOf(boat) then
-												status("voltando ao barco")
-												sit(hum, hrp, boat)
-											else
-												local hull = hullOf(boat)
-												if hull then
-													if not M.dock then M.dock = hull.Position end
-													local lvl = readLevel(hull.Position)
-													local goal = M.level
-													if lvl >= goal and goal < 99 then
-														status("nível " .. lvl .. " (" .. M.lvlSrc .. "): esperando monstros")
-														stopBoat()
-													else
-														status("navegando: nível " .. lvl .. " (" .. M.lvlSrc .. ") → " .. (goal == 99 and "∞" or goal))
-														if not M.heading then
-															local out = Vector3.new(hull.Position.X - M.dock.X, 0, hull.Position.Z - M.dock.Z)
-															M.heading = out.Magnitude > 50 and out.Unit or hull.CFrame.LookVector * Vector3.new(1, 0, 1)
-															if M.heading.Magnitude < 0.1 then M.heading = Vector3.new(0, 0, -1) end
-															M.heading = M.heading.Unit
-														end
-														if not freeAhead(boat, M.heading) then
-															M.heading = rotate(M.heading, 35)
-														end
-														sail(boat, M.heading, M.speed)
-													end
-												end
-											end
-										end
-									end
-								else
-									dropBV()
-								end
-								task.wait(0.2)
-							end
-							setTargets(false)
-							dropBV()
-						end)
-					end, false)
-					rows = rowsOf(function()
-						local ddT
-						local function labelT()
-							local names = {}
-							for _, t in ipairs(TYPES) do if M.targets[t] then table.insert(names, t) end end
-							return #names > 0 and table.concat(names, ", ") or "Nenhum"
-						end
-						ddT = AetherisDropdown(sec, {
-							prefix = "Caçar: ",
-							label = labelT(),
-							value = "multi",
-							maxRows = 3,
-							boxWidth = 130,
-							getOptions = function()
-								local o = {}
-								for _, t in ipairs(TYPES) do table.insert(o, {label = (M.targets[t] and "✔ " or "☐ ") .. t, value = t}) end
-								return o
-							end,
-							onSelect = function(v)
-								if TOGGLE[v] then
-									M.targets[v] = not M.targets[v] or nil
-									ddT.setValue("multi", labelT())
-								end
-							end,
-						})
-						local ddL
-						ddL = AetherisDropdown(sec, {
-							prefix = "Chegar até: ",
-							label = "Nível 3",
-							value = 3,
-							maxRows = 4,
-							boxWidth = 110,
-							getOptions = function()
-								local o = {}
-								for _, l in ipairs(LEVELS) do table.insert(o, {label = l[2], value = l[1]}) end
-								return o
-							end,
-							onSelect = function(v) M.level = tonumber(v) or 3 end,
-						})
-						local ddB
-						ddB = AetherisDropdown(sec, {
-							prefix = "Barco: ",
-							label = "Pirate Brigade",
-							value = "PirateBrigade",
-							maxRows = 4,
-							boxWidth = 130,
-							getOptions = function()
-								local o = {}
-								for _, b in ipairs(BOATS) do table.insert(o, {label = b[2], value = b[1]}) end
-								return o
-							end,
-							onSelect = function(v) M.boatName = v end,
-						})
-						addSlider(sec, "Marítimo: velocidade do barco", 40, 300, 120, function(v) M.speed = v end, 0)
-						addSlider(sec, "Marítimo: studs por nível (se não ler o nível)", 500, 6000, 1500, function(v) M.band = v end, 0)
-					end)
-					setVis(rows, false)
-				end
 			end
 
 			local bossWeaponDD, bossWarn
@@ -13102,40 +12508,7 @@ function showMainPanel()
 					local cd = main and main:FindFirstChildOfClass("ClickDetector")
 					if cd then return cd, main end
 				end
-				-- 3º mar (e outros): procura em todo o mapa qualquer ClickDetector dentro de algo "RaidSummon"
-				for _, d in ipairs(map:GetDescendants()) do
-					if d:IsA("ClickDetector") then
-						local n, anc = false, d.Parent
-						for _ = 1, 6 do
-							if not anc or anc == map then break end
-							if string.find(string.lower(anc.Name), "raidsummon", 1, true) then n = true break end
-							anc = anc.Parent
-						end
-						if n and d.Parent:IsA("BasePart") then return d, d.Parent end
-					end
-				end
 				return nil
-			end
-			-- a raid só conta como "rodando" se o timer dela aparece ou se foi este script que clicou no botão
-			-- (no 3º mar existem Locations "Island N" mesmo sem raid, e ele ia voar para lá sem chip/botão)
-			local function raidTimerVisible()
-				local ok, vis = pcall(function()
-					local main = player.PlayerGui:FindFirstChild("Main")
-					local tm = main and main:FindFirstChild("Timer")
-					return tm and tm:IsA("GuiObject") and tm.Visible
-				end)
-				return ok and vis == true
-			end
-			local function raidReallyRunning(islands, hrp)
-				if E.raidClickAt and tick() - E.raidClickAt < 300 then return true end
-				if raidTimerVisible() then return true end
-				-- já está dentro da raid (começou antes de ligar o auto): perto de uma das ilhas dela
-				if islands and hrp then
-					for _, ip in pairs(islands) do
-						if (ip - hrp.Position).Magnitude <= 700 then return true end
-					end
-				end
-				return false
 			end
 			-- Fases: "button" (ir ao botão e comprar/iniciar) -> "loading" (espera a raid e o mapa carregarem)
 			--        -> "fight" (só inimigos das ilhas da raid) -> volta obrigatoriamente para "button"
@@ -13147,7 +12520,7 @@ function showMainPanel()
 				buso()
 
 				-- raid já rodando (ex.: você mesmo iniciou): vai direto para o carregamento
-				if hasIslands and E.raidPhase == "button" and raidReallyRunning(islands, hrp) then
+				if hasIslands and E.raidPhase == "button" then
 					E.raidPhase = "loading"
 					E.raidLoadedAt = nil
 				end
@@ -13194,12 +12567,6 @@ function showMainPanel()
 
 				if E.raidPhase == "loading" then
 					-- espera o mapa da raid carregar antes de atacar qualquer coisa
-					if hasIslands and E.raidClickAt and tick() - E.raidClickAt > 40 and not raidTimerVisible() and not (function() for _, ip in pairs(islands) do if (ip - hrp.Position).Magnitude <= 700 then return true end end return false end)() then
-						-- clicou mas a raid não começou (as "ilhas" eram só do mapa): volta ao botão
-						E.raidPhase = "button"
-						E.raidClickAt = nil
-						return
-					end
 					if not hasIslands then
 						if E.raidClickAt and tick() - E.raidClickAt > 30 then
 							E.raidPhase = "button" -- a raid não começou: tenta de novo
@@ -14917,21 +14284,6 @@ function showMainPanel()
 					end
 					return best
 				end
-				-- cópia "estática" dos NPCs (ReplicatedStorage.NPCs): tem a posição mesmo com o NPC longe/descarregado
-				local function findNpcStored(words)
-					local rs = game:GetService("ReplicatedStorage")
-					local folder = rs:FindFirstChild("NPCs")
-					if not folder then return nil end
-					for _, w in ipairs(words) do
-						for _, d in ipairs(folder:GetDescendants()) do
-							if d:IsA("Model") and string.find(string.lower(d.Name), w, 1, true) then
-								local ok, pos = pcall(function() return d:GetPivot().Position end)
-								if ok and pos and (pos.Magnitude > 1) then return pos end
-							end
-						end
-					end
-					return nil
-				end
 				local function attempt(comm, key, label, ...)
 					local args = {...}
 					local npcKey = key == "style" and args[1] or label
@@ -14942,22 +14294,7 @@ function showMainPanel()
 					if words and hrp then
 						local part = findNpc(words)
 						if not part then
-							-- 1) posição guardada do NPC: teleporta até lá e espera ele carregar
-							local stored = findNpcStored(words)
-							if stored then
-								pcall(function() hrp.CFrame = CFrame.new(stored + Vector3.new(0, 6, 0)) end)
-								moved = true
-								pcall(function() player:RequestStreamAroundAsync(stored) end)
-								for _ = 1, 20 do
-									if B.token == 0 then break end
-									task.wait(0.4)
-									part = findNpc(words)
-									if part then break end
-								end
-							end
-						end
-						if not part then
-							-- 2) NPC ainda não carregou (o mapa só carrega perto): vai até a ilha dele e espera aparecer
+							-- NPC ainda não carregou (o mapa só carrega perto): vai até a ilha dele e espera aparecer
 							local locNames = NPC_LOC[npcKey]
 							local locs = workspace:FindFirstChild("_WorldOrigin") and workspace._WorldOrigin:FindFirstChild("Locations")
 							local spot
@@ -15529,7 +14866,7 @@ function showMainPanel()
 			do
 				local sec = createSection(pages["Player"], "Dash Longo", sectionIcons.Physical)
 				local st = tiny(sec, "💤 Desligado")
-				local D = {on = false, speed = 100, maxDur = 0.6, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
+				local D = {on = false, speed = 100, maxDur = 0.6, steer = true, walls = true, conns = {}, count = 0, running = false}
 				local SKIP = {"fly", "travel", "aetheris", "boat"}
 				local function skipName(n)
 					n = n:lower()
@@ -15556,7 +14893,7 @@ function showMainPanel()
 					params.FilterDescendantsInstances = {char}
 					local conn
 					conn = RunService.Heartbeat:Connect(function(dt)
-						if not D.on or not trail.Parent or tick() - t0 > D.maxDur or not hrp.Parent or D.lastJump > t0 then
+						if not D.on or not trail.Parent or tick() - t0 > D.maxDur or not hrp.Parent then
 							conn:Disconnect()
 							D.running = false
 							return
@@ -15594,8 +14931,7 @@ function showMainPanel()
 				local function bindChar(char)
 					for _, cn in ipairs(D.conns) do if cn.char then cn.conn:Disconnect() end end
 					local c1 = char.ChildAdded:Connect(function(c)
-						-- o pulo no ar (Geppo) também cria DashTrail: ignora se acabou de pular
-						if c.Name == "DashTrail" and D.on and tick() - D.lastJump > 0.4 then pcall(runDash, char, c) end
+						if c.Name == "DashTrail" and D.on then pcall(runDash, char, c) end
 					end)
 					D.conns[#D.conns + 1] = {char = true, conn = c1}
 				end
@@ -15613,20 +14949,6 @@ function showMainPanel()
 					st.TextColor3 = Color3.fromRGB(150, 220, 255)
 					D.conns[#D.conns + 1] = {conn = player.CharacterAdded:Connect(function(ch) task.defer(bindChar, ch) end)}
 					if player.Character then bindChar(player.Character) end
-					-- marca o pulo no ar: o jogo dispara PlayerSkyJumped; também vale o pedido de pulo estando no ar
-					pcall(function()
-						local ev = game:GetService("ReplicatedStorage"):FindFirstChild("PlayerSkyJumped")
-						if ev and ev:IsA("BindableEvent") then
-							D.conns[#D.conns + 1] = {conn = ev.Event:Connect(function() D.lastJump = tick() end)}
-						end
-					end)
-					D.conns[#D.conns + 1] = {conn = game:GetService("UserInputService").JumpRequest:Connect(function()
-						local ch = player.Character
-						local hm = ch and ch:FindFirstChildOfClass("Humanoid")
-						if hm and (hm.FloorMaterial == Enum.Material.Air or hm.Jump) and hm.FloorMaterial == Enum.Material.Air then
-							D.lastJump = tick()
-						end
-					end)}
 				end, false)
 				addSlider(sec, "Velocidade extra do dash", 0, 400, 100, function(v) D.speed = v end, 0, " studs/s")
 				addSlider(sec, "Duração máxima do impulso", 0.1, 1.5, 0.6, function(v) D.maxDur = v end, 1, "s")
@@ -16221,8 +15543,7 @@ function showMainPanel()
 					local function seaName()
 						if SEAS[game.PlaceId] then return SEAS[game.PlaceId] end
 						local n
-						pcall(function() n = AetherisSea and AetherisSea() end)
-						if not n then pcall(function() n = Q and Q.detectSea and Q.detectSea() end) end
+						pcall(function() n = Q and Q.detectSea and Q.detectSea() end)
 						return n and (n .. "º Mar") or "?"
 					end
 					local function bountyValue()
@@ -17353,50 +16674,6 @@ function showMainPanel()
 		registerConfigBinding(secHud, "HUD canto", function() return AetherisHud.corner end, function(v)
 			if CORNER_LABELS[v] then AetherisHud.setCorner(v); hudDD.setValue(v, CORNER_LABELS[v]) end
 		end)
-		local ACCENTS = {
-			Azul = Color3.fromRGB(110, 168, 255), Roxo = Color3.fromRGB(170, 130, 255), Verde = Color3.fromRGB(96, 214, 140),
-			Vermelho = Color3.fromRGB(255, 107, 120), Laranja = Color3.fromRGB(255, 170, 80), Rosa = Color3.fromRGB(255, 120, 190),
-		}
-		local ACC_ORDER = {"Azul", "Roxo", "Verde", "Vermelho", "Laranja", "Rosa"}
-		local accDD
-		accDD = AetherisDropdown(secHud, {
-			prefix = "Cor: ",
-			label = "Azul",
-			value = "Azul",
-			maxRows = 6,
-			boxWidth = 130,
-			getOptions = function()
-				local o = {}
-				for _, k in ipairs(ACC_ORDER) do table.insert(o, {label = k, value = k}) end
-				return o
-			end,
-			onSelect = function(v) if ACCENTS[v] then AetherisHud.setAccent(v, ACCENTS[v]) end end,
-		})
-		registerConfigBinding(secHud, "HUD cor", function() return AetherisHud.accentName end, function(v)
-			if ACCENTS[v] then AetherisHud.setAccent(v, ACCENTS[v]); accDD.setValue(v, v) end
-		end)
-		addSlider(secHud, "Tamanho do HUD", 70, 160, 100, function(v) AetherisHud.setScale(v / 100) end, 0, "%")
-		addSlider(secHud, "Transparência do HUD", 0, 80, 12, function(v) AetherisHud.setOpacity(v / 100) end, 0, "%")
-		addToggle(secHud, "HUD compacto (sem cabeçalho)", function(state) AetherisHud.setCompact(state) end, false)
-		addToggle(secHud, "Travar posição do HUD", function(state) AetherisHud.setLocked(state) end, false)
-		registerConfigBinding(secHud, "HUD posição", function() return AetherisHud.getPos() end, function(v) AetherisHud.setPos(v) end)
-		do
-			local rb = Instance.new("TextButton")
-			AetherisBtnStyle(rb)
-			rb.Size = UDim2.new(1, 0, 0, 26)
-			rb.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
-			rb.BorderSizePixel = 0
-			rb.AutoButtonColor = false
-			rb.Font = Enum.Font.GothamMedium
-			rb.Text = "Resetar posição do HUD"
-			rb.TextColor3 = Color3.fromRGB(180, 190, 212)
-			rb.TextSize = 9
-			rb.Parent = secHud
-			local rc = Instance.new("UICorner")
-			rc.CornerRadius = UDim.new(0, 7)
-			rc.Parent = rb
-			rb.MouseButton1Click:Connect(function() AetherisHud.resetPos() end)
-		end
 	end
 	
 	-- Opacidade: desligada = painel opaco (padrão); ligada = translúcido
