@@ -12653,7 +12653,33 @@ function showMainPanel()
 					local cd = main and main:FindFirstChildOfClass("ClickDetector")
 					if cd then return cd, main end
 				end
+				-- 3º mar (e outros): procura em todo o mapa qualquer ClickDetector dentro de algo "RaidSummon"
+				for _, d in ipairs(map:GetDescendants()) do
+					if d:IsA("ClickDetector") then
+						local n, anc = false, d.Parent
+						for _ = 1, 6 do
+							if not anc or anc == map then break end
+							if string.find(string.lower(anc.Name), "raidsummon", 1, true) then n = true break end
+							anc = anc.Parent
+						end
+						if n and d.Parent:IsA("BasePart") then return d, d.Parent end
+					end
+				end
 				return nil
+			end
+			-- a raid só conta como "rodando" se o timer dela aparece ou se foi este script que clicou no botão
+			-- (no 3º mar existem Locations "Island N" mesmo sem raid, e ele ia voar para lá sem chip/botão)
+			local function raidTimerVisible()
+				local ok, vis = pcall(function()
+					local main = player.PlayerGui:FindFirstChild("Main")
+					local tm = main and main:FindFirstChild("Timer")
+					return tm and tm:IsA("GuiObject") and tm.Visible
+				end)
+				return ok and vis == true
+			end
+			local function raidReallyRunning()
+				if E.raidClickAt and tick() - E.raidClickAt < 300 then return true end
+				return raidTimerVisible()
 			end
 			-- Fases: "button" (ir ao botão e comprar/iniciar) -> "loading" (espera a raid e o mapa carregarem)
 			--        -> "fight" (só inimigos das ilhas da raid) -> volta obrigatoriamente para "button"
@@ -12665,7 +12691,7 @@ function showMainPanel()
 				buso()
 
 				-- raid já rodando (ex.: você mesmo iniciou): vai direto para o carregamento
-				if hasIslands and E.raidPhase == "button" then
+				if hasIslands and E.raidPhase == "button" and raidReallyRunning() then
 					E.raidPhase = "loading"
 					E.raidLoadedAt = nil
 				end
@@ -12712,6 +12738,12 @@ function showMainPanel()
 
 				if E.raidPhase == "loading" then
 					-- espera o mapa da raid carregar antes de atacar qualquer coisa
+					if hasIslands and E.raidClickAt and tick() - E.raidClickAt > 40 and not raidTimerVisible() then
+						-- clicou mas a raid não começou (as "ilhas" eram só do mapa): volta ao botão
+						E.raidPhase = "button"
+						E.raidClickAt = nil
+						return
+					end
 					if not hasIslands then
 						if E.raidClickAt and tick() - E.raidClickAt > 30 then
 							E.raidPhase = "button" -- a raid não começou: tenta de novo
@@ -15011,7 +15043,7 @@ function showMainPanel()
 			do
 				local sec = createSection(pages["Player"], "Dash Longo", sectionIcons.Physical)
 				local st = tiny(sec, "💤 Desligado")
-				local D = {on = false, speed = 100, maxDur = 0.6, steer = true, walls = true, conns = {}, count = 0, running = false}
+				local D = {on = false, speed = 100, maxDur = 0.6, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
 				local SKIP = {"fly", "travel", "aetheris", "boat"}
 				local function skipName(n)
 					n = n:lower()
@@ -15038,7 +15070,7 @@ function showMainPanel()
 					params.FilterDescendantsInstances = {char}
 					local conn
 					conn = RunService.Heartbeat:Connect(function(dt)
-						if not D.on or not trail.Parent or tick() - t0 > D.maxDur or not hrp.Parent then
+						if not D.on or not trail.Parent or tick() - t0 > D.maxDur or not hrp.Parent or D.lastJump > t0 then
 							conn:Disconnect()
 							D.running = false
 							return
@@ -15076,7 +15108,8 @@ function showMainPanel()
 				local function bindChar(char)
 					for _, cn in ipairs(D.conns) do if cn.char then cn.conn:Disconnect() end end
 					local c1 = char.ChildAdded:Connect(function(c)
-						if c.Name == "DashTrail" and D.on then pcall(runDash, char, c) end
+						-- o pulo no ar (Geppo) também cria DashTrail: ignora se acabou de pular
+						if c.Name == "DashTrail" and D.on and tick() - D.lastJump > 0.4 then pcall(runDash, char, c) end
 					end)
 					D.conns[#D.conns + 1] = {char = true, conn = c1}
 				end
@@ -15094,6 +15127,20 @@ function showMainPanel()
 					st.TextColor3 = Color3.fromRGB(150, 220, 255)
 					D.conns[#D.conns + 1] = {conn = player.CharacterAdded:Connect(function(ch) task.defer(bindChar, ch) end)}
 					if player.Character then bindChar(player.Character) end
+					-- marca o pulo no ar: o jogo dispara PlayerSkyJumped; também vale o pedido de pulo estando no ar
+					pcall(function()
+						local ev = game:GetService("ReplicatedStorage"):FindFirstChild("PlayerSkyJumped")
+						if ev and ev:IsA("BindableEvent") then
+							D.conns[#D.conns + 1] = {conn = ev.Event:Connect(function() D.lastJump = tick() end)}
+						end
+					end)
+					D.conns[#D.conns + 1] = {conn = game:GetService("UserInputService").JumpRequest:Connect(function()
+						local ch = player.Character
+						local hm = ch and ch:FindFirstChildOfClass("Humanoid")
+						if hm and (hm.FloorMaterial == Enum.Material.Air or hm.Jump) and hm.FloorMaterial == Enum.Material.Air then
+							D.lastJump = tick()
+						end
+					end)}
 				end, false)
 				addSlider(sec, "Velocidade extra do dash", 0, 400, 100, function(v) D.speed = v end, 0, " studs/s")
 				addSlider(sec, "Duração máxima do impulso", 0.1, 1.5, 0.6, function(v) D.maxDur = v end, 1, "s")
