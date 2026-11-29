@@ -160,7 +160,7 @@ do
 		if H.title then H.title.TextColor3 = H.accent end
 		if H.scaleObj then H.scaleObj.Scale = H.scale end
 		if H.header then H.header.Visible = not H.compact end
-		for name, r in pairs(H.rows) do
+		for _, r in pairs(H.rows) do
 			if r.dot then r.dot.BackgroundColor3 = H.accent end
 		end
 	end
@@ -330,8 +330,7 @@ do
 			lb.TextTruncate = Enum.TextTruncate.AtEnd
 			pcall(function() lb.AutoLocalize = false end)
 			lb.Parent = row
-			r = row
-			r.dot, r.lbl = d, lb
+			r = {frame = row, dot = d, lbl = lb}
 			H.rows[name] = r
 		end
 		local body = "<font color=\"#ffffff\"><b>" .. esc(name) .. "</b></font>  <font color=\"#9ea3bd\">" .. esc(text or "ligado") .. "</font>"
@@ -340,7 +339,7 @@ do
 	end
 	function H.clear(name)
 		local r = H.rows[name]
-		if r then r:Destroy() H.rows[name] = nil end
+		if r then pcall(function() r.frame:Destroy() end) H.rows[name] = nil end
 		refresh()
 	end
 	function H.watch(name, activeFn, textFn)
