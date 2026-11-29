@@ -86,22 +86,89 @@ do
 		local old = playerGui:FindFirstChild("AetherisHUD")
 		if old then old:Destroy() end
 	end)
-	local H = {rows = {}, order = 0, watchers = {}, enabled = true, corner = "TR", gui = nil, frame = nil}
+	local H = {rows = {}, order = 0, watchers = {}, enabled = true, corner = "TR", gui = nil, frame = nil,
+		scale = 1, opacity = 0.12, accent = Color3.fromRGB(110, 168, 255), accentName = "Azul", locked = false,
+		compact = false, custom = nil}
 	AetherisHud = H
+	local UIS = game:GetService("UserInputService")
 	local CORNERS = {
-		TR = {Vector2.new(1, 0), UDim2.new(1, -6, 0, 48)},
-		TL = {Vector2.new(0, 0), UDim2.new(0, 6, 0, 48)},
-		BR = {Vector2.new(1, 1), UDim2.new(1, -6, 1, -70)},
-		BL = {Vector2.new(0, 1), UDim2.new(0, 6, 1, -70)},
+		TR = {Vector2.new(1, 0), UDim2.new(1, -8, 0, 52)},
+		TL = {Vector2.new(0, 0), UDim2.new(0, 8, 0, 52)},
+		BR = {Vector2.new(1, 1), UDim2.new(1, -8, 1, -74)},
+		BL = {Vector2.new(0, 1), UDim2.new(0, 8, 1, -74)},
 	}
 	local function esc(t)
 		return (tostring(t):gsub("&", "&amp;"):gsub("<", "&lt;"):gsub(">", "&gt;"):gsub("\n", " · "))
 	end
+	local function hex(c)
+		return string.format("#%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+	end
+	local function count()
+		local n = 0
+		for _ in pairs(H.rows) do n = n + 1 end
+		return n
+	end
 	local function refresh()
 		if not H.frame then return end
-		local any = false
-		for _ in pairs(H.rows) do any = true break end
-		H.frame.Visible = H.enabled and any
+		local n = count()
+		H.frame.Visible = H.enabled and n > 0
+		if H.countLbl then H.countLbl.Text = tostring(n) end
+	end
+	function H.restyle()
+		if not H.frame then return end
+		H.frame.BackgroundTransparency = H.opacity
+		if H.stroke then H.stroke.Color = H.accent end
+		if H.dot then H.dot.BackgroundColor3 = H.accent end
+		if H.title then H.title.TextColor3 = H.accent end
+		if H.scaleObj then H.scaleObj.Scale = H.scale end
+		if H.header then H.header.Visible = not H.compact end
+		for name, r in pairs(H.rows) do
+			if r.dot then r.dot.BackgroundColor3 = H.accent end
+		end
+	end
+	function H.place()
+		if not H.frame then return end
+		if H.custom then
+			H.frame.AnchorPoint = Vector2.new(0, 0)
+			H.frame.Position = UDim2.new(0, H.custom[1], 0, H.custom[2])
+		else
+			local cfg = CORNERS[H.corner] or CORNERS.TR
+			H.frame.AnchorPoint = cfg[1]
+			H.frame.Position = cfg[2]
+		end
+	end
+	local function clampPos()
+		if not (H.custom and H.frame and H.gui) then return end
+		local vp = H.gui.AbsoluteSize
+		local sz = H.frame.AbsoluteSize
+		H.custom = {math.clamp(H.custom[1], 0, math.max(0, vp.X - sz.X)), math.clamp(H.custom[2], 0, math.max(0, vp.Y - sz.Y))}
+	end
+	local function attachDrag(handle)
+		local dragging, startIn, startPos = false, nil, nil
+		handle.InputBegan:Connect(function(inp)
+			if H.locked then return end
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				startIn = inp.Position
+				local ap = H.frame.AbsolutePosition
+				startPos = {ap.X, ap.Y}
+				-- AbsolutePosition já considera o AnchorPoint; converte para canto superior esquerdo
+				H.custom = {ap.X, ap.Y + (H.gui.IgnoreGuiInset and 0 or 0)}
+				H.place()
+				inp.Changed:Connect(function()
+					if inp.UserInputState == Enum.UserInputState.End then dragging = false end
+				end)
+			end
+		end)
+		UIS.InputChanged:Connect(function(inp)
+			if not dragging then return end
+			if inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch then
+				local d = inp.Position - startIn
+				H.custom = {startPos[1] + d.X, startPos[2] + d.Y}
+				clampPos()
+				H.place()
+			end
+		end)
 	end
 	local function build()
 		if H.gui and H.gui.Parent then return end
@@ -113,38 +180,85 @@ do
 		pcall(function() g.AutoLocalize = false end)
 		g.Parent = playerGui
 		local f = Instance.new("Frame")
-		f.AutomaticSize = Enum.AutomaticSize.Y
-		f.Size = UDim2.new(0, 168, 0, 0)
-		f.BackgroundColor3 = Color3.fromRGB(14, 15, 20)
-		f.BackgroundTransparency = 0.2
+		f.AutomaticSize = Enum.AutomaticSize.XY
+		f.Size = UDim2.new(0, 150, 0, 0)
+		f.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
+		f.BackgroundTransparency = H.opacity
 		f.BorderSizePixel = 0
-		f.Active = false
+		f.Active = true
 		f.Visible = false
 		f.Parent = g
 		local c = Instance.new("UICorner")
-		c.CornerRadius = UDim.new(0, 6)
+		c.CornerRadius = UDim.new(0, 9)
 		c.Parent = f
 		local st = Instance.new("UIStroke")
-		st.Color = Color3.fromRGB(52, 54, 70)
+		st.Color = H.accent
+		st.Transparency = 0.55
 		st.Thickness = 1
 		st.Parent = f
+		local grad = Instance.new("UIGradient")
+		grad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(200, 204, 220))
+		grad.Rotation = 90
+		grad.Parent = f
+		local sc = Instance.new("UIScale")
+		sc.Scale = H.scale
+		sc.Parent = f
 		local pad = Instance.new("UIPadding")
-		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 6)
+		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 5), UDim.new(0, 6)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
 		pad.Parent = f
 		local l = Instance.new("UIListLayout")
-		l.Padding = UDim.new(0, 2)
+		l.Padding = UDim.new(0, 3)
 		l.SortOrder = Enum.SortOrder.LayoutOrder
 		l.Parent = f
-		H.gui, H.frame = g, f
+		-- cabeçalho: ponto + título + contagem (também serve de alça de arrastar)
+		local hd = Instance.new("Frame")
+		hd.Size = UDim2.new(1, 0, 0, 12)
+		hd.BackgroundTransparency = 1
+		hd.LayoutOrder = 0
+		hd.Parent = f
+		local dot = Instance.new("Frame")
+		dot.Size = UDim2.new(0, 5, 0, 5)
+		dot.Position = UDim2.new(0, 0, 0.5, -2)
+		dot.BackgroundColor3 = H.accent
+		dot.BorderSizePixel = 0
+		dot.Parent = hd
+		local dc = Instance.new("UICorner")
+		dc.CornerRadius = UDim.new(1, 0)
+		dc.Parent = dot
+		local ttl = Instance.new("TextLabel")
+		ttl.Size = UDim2.new(1, -30, 1, 0)
+		ttl.Position = UDim2.new(0, 10, 0, 0)
+		ttl.BackgroundTransparency = 1
+		ttl.Font = Enum.Font.GothamBold
+		ttl.Text = "AETHERIS"
+		ttl.TextSize = 8
+		ttl.TextColor3 = H.accent
+		ttl.TextXAlignment = Enum.TextXAlignment.Left
+		pcall(function() ttl.AutoLocalize = false end)
+		ttl.Parent = hd
+		local cnt = Instance.new("TextLabel")
+		cnt.Size = UDim2.new(0, 18, 1, 0)
+		cnt.Position = UDim2.new(1, -18, 0, 0)
+		cnt.BackgroundTransparency = 1
+		cnt.Font = Enum.Font.GothamBold
+		cnt.Text = "0"
+		cnt.TextSize = 8
+		cnt.TextColor3 = Color3.fromRGB(150, 154, 176)
+		cnt.TextXAlignment = Enum.TextXAlignment.Right
+		pcall(function() cnt.AutoLocalize = false end)
+		cnt.Parent = hd
+		local line = Instance.new("Frame")
+		line.Size = UDim2.new(1, 0, 0, 1)
+		line.Position = UDim2.new(0, 0, 1, 1)
+		line.BackgroundColor3 = Color3.fromRGB(46, 48, 64)
+		line.BorderSizePixel = 0
+		line.Parent = hd
+		H.gui, H.frame, H.stroke, H.dot, H.title, H.scaleObj, H.header, H.countLbl = g, f, st, dot, ttl, sc, hd, cnt
+		attachDrag(f)
 		H.place()
+		H.restyle()
 		refresh()
-	end
-	function H.place()
-		if not H.frame then return end
-		local cfg = CORNERS[H.corner] or CORNERS.TR
-		H.frame.AnchorPoint = cfg[1]
-		H.frame.Position = cfg[2]
 	end
 	function H.set(name, text)
 		if not H.enabled and not H.frame then return end
@@ -152,22 +266,38 @@ do
 		local r = H.rows[name]
 		if not r then
 			H.order = H.order + 1
-			r = Instance.new("TextLabel")
-			r.Size = UDim2.new(1, 0, 0, 11)
-			r.BackgroundTransparency = 1
-			r.Font = Enum.Font.GothamMedium
-			r.TextSize = 8
-			r.TextColor3 = Color3.fromRGB(196, 200, 216)
-			r.RichText = true
-			r.TextXAlignment = Enum.TextXAlignment.Left
-			r.TextTruncate = Enum.TextTruncate.AtEnd
-			r.LayoutOrder = H.order
-			pcall(function() r.AutoLocalize = false end)
-			r.Parent = H.frame
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, 12)
+			row.BackgroundTransparency = 1
+			row.LayoutOrder = H.order
+			row.Parent = H.frame
+			local d = Instance.new("Frame")
+			d.Size = UDim2.new(0, 3, 0, 9)
+			d.Position = UDim2.new(0, 0, 0.5, -4)
+			d.BackgroundColor3 = H.accent
+			d.BorderSizePixel = 0
+			d.Parent = row
+			local dcr = Instance.new("UICorner")
+			dcr.CornerRadius = UDim.new(1, 0)
+			dcr.Parent = d
+			local lb = Instance.new("TextLabel")
+			lb.Size = UDim2.new(1, -8, 1, 0)
+			lb.Position = UDim2.new(0, 8, 0, 0)
+			lb.BackgroundTransparency = 1
+			lb.Font = Enum.Font.GothamMedium
+			lb.TextSize = 8
+			lb.TextColor3 = Color3.fromRGB(190, 194, 212)
+			lb.RichText = true
+			lb.TextXAlignment = Enum.TextXAlignment.Left
+			lb.TextTruncate = Enum.TextTruncate.AtEnd
+			pcall(function() lb.AutoLocalize = false end)
+			lb.Parent = row
+			r = row
+			r.dot, r.lbl = d, lb
 			H.rows[name] = r
 		end
-		local body = "<font color=\"#8ab4ff\"><b>" .. esc(name) .. "</b></font>  " .. esc(text or "ligado")
-		if r.Text ~= body then r.Text = body end
+		local body = "<font color=\"#ffffff\"><b>" .. esc(name) .. "</b></font>  <font color=\"#9ea3bd\">" .. esc(text or "ligado") .. "</font>"
+		if r.lbl.Text ~= body then r.lbl.Text = body end
 		refresh()
 	end
 	function H.clear(name)
@@ -184,7 +314,22 @@ do
 	end
 	function H.setCorner(c)
 		H.corner = CORNERS[c] and c or "TR"
+		H.custom = nil
 		H.place()
+	end
+	function H.resetPos()
+		H.custom = nil
+		H.place()
+	end
+	function H.setScale(v) H.scale = v H.restyle() end
+	function H.setOpacity(v) H.opacity = v H.restyle() end
+	function H.setAccent(name, c) H.accent, H.accentName = c, name H.restyle() end
+	function H.setCompact(v) H.compact = v H.restyle() end
+	function H.setLocked(v) H.locked = v end
+	function H.getPos() return H.custom and (math.floor(H.custom[1]) .. "," .. math.floor(H.custom[2])) or "" end
+	function H.setPos(str)
+		local a, b = tostring(str or ""):match("^(%-?%d+),(%-?%d+)$")
+		if a then H.custom = {tonumber(a), tonumber(b)} H.place() end
 	end
 	task.spawn(function()
 		while screenGui.Parent do
@@ -316,7 +461,7 @@ do
 		{"indisponível", "unavailable"}, {"não encontrado", "not found"}, {" de ", " of "},
 		{"Velocidade máx", "Max speed"}, {"Aceleração (por frame)", "Acceleration (per frame)"}, {"Altura sobre a água", "Height above water"},
 		{"Acelerar Barco", "Boost Boat"}, {"Modificar Barco", "Ship Modifier"}, {"Notificações", "Notifications"}, {"Notificação de teste", "Test notification"}, {"Tempo da notificação", "Notification time"}, {"Painel carregado com sucesso", "Panel loaded successfully"}, {"Posição", "Position"}, {"Embaixo", "Bottom"}, {"Em cima", "Top"}, {"Barco", "Boat"}, {"Entre em um barco", "Get in a boat"}, {"Desligado", "Off"},
-		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Inativo", "Inactive"}, {"Ativo", "Active"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
+		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
 		{"Utilidades", "Utilities"},
 		{"Remover Partículas", "Remove Particles"}, {"Remover Rastros e Feixes", "Remove Trails and Beams"}, {"Remover Luzes", "Remove Lights"},
 		{"Sem Sombras nas Peças", "No Part Shadows"}, {"Materiais Simples", "Simple Materials"}, {"Remover Reflexos das Peças", "Remove Part Reflections"},
@@ -13302,8 +13447,9 @@ function showMainPanel()
 									else
 										ckStatus("Jogo: " .. string.sub(txt, 1, 40))
 									end
-									local canSpawn = ok and (res == true or remaining == 0 or (remaining == nil and txt ~= "" and txt ~= "nil" and txt ~= "false"))
-									if canSpawn then
+									local low = string.lower(txt or "")
+									local canSpawn = ok and (res == true or remaining == 0 or (remaining == nil and (string.find(low, "spawn") or string.find(low, "ready") or string.find(low, "summon") or string.find(low, "appear"))))
+									if canSpawn and tick() >= (CK.cooldownUntil or 0) then
 										pcall(function() comm:InvokeServer("CakePrinceSpawner") end)
 										CK.spawned, CK.spawnedAt = true, tick()
 										ckStatus("Spawnou: indo até o espelho")
@@ -13380,16 +13526,21 @@ function showMainPanel()
 										local dd = moveTo(hrp, part.Position + Vector3.new(0, CK.height, 0), CK.fly)
 										ckStatus("Cake Prince vivo: acima dele (" .. math.floor(dd) .. "m)")
 										equip()
+										if tick() - (CK.lastBuso or 0) > 3 then
+											CK.lastBuso = tick()
+											if not char:FindFirstChild("HasBuso") and E.comm then pcall(function() E.comm:InvokeServer("Buso") end) end
+										end
 										attack(boss, part, false)
 									end
 								elseif CK.sawBoss then
 									-- o boss morreu: volta ao farm
 									CK.sawBoss, CK.spawned, CK.atPortal = false, false, false
+									CK.cooldownUntil = tick() + 90
 									release()
 								elseif CK.spawned then
 									-- spawnou mas ainda não apareceu no Enemies: vai ao portal e fica parado lá
 									goMirror(hrp, char)
-									if tick() - CK.spawnedAt > 180 then CK.spawned, CK.atPortal = false, false end
+									if tick() - CK.spawnedAt > 180 then CK.spawned, CK.atPortal = false, false; CK.cooldownUntil = tick() + 60 end
 								else
 									CK.atPortal = false
 									-- Farm: usa a lógica do Farm por Material (sem ligar o toggle dele)
@@ -16668,6 +16819,50 @@ function showMainPanel()
 		registerConfigBinding(secHud, "HUD canto", function() return AetherisHud.corner end, function(v)
 			if CORNER_LABELS[v] then AetherisHud.setCorner(v); hudDD.setValue(v, CORNER_LABELS[v]) end
 		end)
+		local ACCENTS = {
+			Azul = Color3.fromRGB(110, 168, 255), Roxo = Color3.fromRGB(170, 130, 255), Verde = Color3.fromRGB(96, 214, 140),
+			Vermelho = Color3.fromRGB(255, 107, 120), Laranja = Color3.fromRGB(255, 170, 80), Rosa = Color3.fromRGB(255, 120, 190),
+		}
+		local ACC_ORDER = {"Azul", "Roxo", "Verde", "Vermelho", "Laranja", "Rosa"}
+		local accDD
+		accDD = AetherisDropdown(secHud, {
+			prefix = "Cor: ",
+			label = "Azul",
+			value = "Azul",
+			maxRows = 6,
+			boxWidth = 130,
+			getOptions = function()
+				local o = {}
+				for _, k in ipairs(ACC_ORDER) do table.insert(o, {label = k, value = k}) end
+				return o
+			end,
+			onSelect = function(v) if ACCENTS[v] then AetherisHud.setAccent(v, ACCENTS[v]) end end,
+		})
+		registerConfigBinding(secHud, "HUD cor", function() return AetherisHud.accentName end, function(v)
+			if ACCENTS[v] then AetherisHud.setAccent(v, ACCENTS[v]); accDD.setValue(v, v) end
+		end)
+		addSlider(secHud, "Tamanho do HUD", 70, 160, 100, function(v) AetherisHud.setScale(v / 100) end, 0, "%")
+		addSlider(secHud, "Transparência do HUD", 0, 80, 12, function(v) AetherisHud.setOpacity(v / 100) end, 0, "%")
+		addToggle(secHud, "HUD compacto (sem cabeçalho)", function(state) AetherisHud.setCompact(state) end, false)
+		addToggle(secHud, "Travar posição do HUD", function(state) AetherisHud.setLocked(state) end, false)
+		registerConfigBinding(secHud, "HUD posição", function() return AetherisHud.getPos() end, function(v) AetherisHud.setPos(v) end)
+		do
+			local rb = Instance.new("TextButton")
+			AetherisBtnStyle(rb)
+			rb.Size = UDim2.new(1, 0, 0, 26)
+			rb.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
+			rb.BorderSizePixel = 0
+			rb.AutoButtonColor = false
+			rb.Font = Enum.Font.GothamMedium
+			rb.Text = "Resetar posição do HUD"
+			rb.TextColor3 = Color3.fromRGB(180, 190, 212)
+			rb.TextSize = 9
+			rb.Parent = secHud
+			local rc = Instance.new("UICorner")
+			rc.CornerRadius = UDim.new(0, 7)
+			rc.Parent = rb
+			rb.MouseButton1Click:Connect(function() AetherisHud.resetPos() end)
+		end
 	end
 	
 	-- Opacidade: desligada = painel opaco (padrão); ligada = translúcido
