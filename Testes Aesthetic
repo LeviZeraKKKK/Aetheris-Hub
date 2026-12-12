@@ -12219,10 +12219,7 @@ function showMainPanel()
 						end
 						local d = target - hrp.Position
 						NAV.bv.Velocity = d.Magnitude < 12 and Vector3.zero or d.Unit * NAV.speed
-						if d.Magnitude >= 12 then
-							local stepLen = math.min(d.Magnitude, NAV.speed * 0.1)
-							pcall(function() hrp.CFrame = hrp.CFrame + d.Unit * stepLen * 0.6 end)
-						end
+
 						local char = hrp.Parent
 						for _, part in ipairs(char:GetDescendants()) do
 							if part:IsA("BasePart") then part.CanCollide = false end
