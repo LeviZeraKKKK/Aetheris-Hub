@@ -12265,6 +12265,7 @@ function showMainPanel()
 									local qn, active = questElite()
 									local target
 									NAV.spawnMode = nil
+									NAV.islandMode = nil
 									if NAV.hintPos and tick() - (NAV.hintAt or 0) < 400 then target = NAV.hintPos end
 									if not target and qn and NAV.pos[qn] then target = NAV.pos[qn] end
 									if not target and active and tick() - (NAV.askedAt or 0) > 5 then
@@ -12274,6 +12275,30 @@ function showMainPanel()
 											local sp = {}
 											local o = workspace:FindFirstChild("_WorldOrigin")
 											local fold = o and o:FindFirstChild("EnemySpawns")
+											-- os spawns do Elite não ficam em EnemySpawns: procura no mapa inteiro algo com o nome do Elite/"elite"
+											if false then -- busca por spawns desativada: só varre as ilhas
+												NAV.deepAt = tick()
+												NAV.deep = {}
+												local en = workspace:FindFirstChild("Enemies")
+												local chars = workspace:FindFirstChild("Characters")
+												for _, d in ipairs(workspace:GetDescendants()) do
+													if (d:IsA("BasePart") or d:IsA("Model") or d:IsA("Attachment")) and not (en and d:IsDescendantOf(en)) and not (chars and d:IsDescendantOf(chars)) and not (player.Character and d:IsDescendantOf(player.Character)) then
+														local low = d.Name:lower()
+														local hit = low:find("elite", 1, true) ~= nil
+														for _, n in ipairs(ELITES) do if low:find(n:lower(), 1, true) then hit = true end end
+														if hit then
+															local ok, pp = pcall(function() return d:IsA("Attachment") and d.WorldPosition or d:GetPivot().Position end)
+															if ok and pp.Magnitude > 50 then table.insert(NAV.deep, {pos = pp, name = d.Name}) end
+														end
+													end
+												end
+												if #NAV.deep > 0 then
+													local nn = {}
+													for _, e in ipairs(NAV.deep) do if #nn < 8 then table.insert(nn, e.name) end end
+													warn("[Aetheris Elite] possíveis spawns: " .. table.concat(nn, ", "))
+												end
+											end
+											for _, e in ipairs(NAV.deep or {}) do table.insert(sp, e.pos) end
 											if fold then
 												for _, c in ipairs(fold:GetChildren()) do
 													local low = c.Name:lower()
@@ -12293,25 +12318,35 @@ function showMainPanel()
 													if not dup then table.insert(sp, kp) end
 												end
 											end
-											NAV.spawns = sp
+											NAV.spawns = {} -- (sp ignorado: só varre as ilhas)
 										end
+										NAV.islandMode = nil
 										if #NAV.spawns > 0 then
 											NAV.idx = (NAV.idx % #NAV.spawns)
 											if NAV.idx == 0 then NAV.idx = 1 end
 											target = NAV.spawns[math.min(NAV.idx, #NAV.spawns)]
 											NAV.spawnMode = true
+										else
+											-- nenhum spawn identificado: varre as ilhas uma a uma
+											NAV.isl = NAV.isl or patrolList()
+											if #NAV.isl > 0 then
+												NAV.idx = (NAV.idx % #NAV.isl)
+												if NAV.idx == 0 then NAV.idx = 1 end
+												target = NAV.isl[math.min(NAV.idx, #NAV.isl)]
+												NAV.islandMode = true
+											end
 										end
 									end
 									if target then
 										local flat = Vector3.new(target.X - hrp.Position.X, 0, target.Z - hrp.Position.Z).Magnitude
-										NAV.status = (target == NAV.hintPos and NAV.hintName and ("indo à ilha: " .. NAV.hintName)) or (qn and ("indo ao último " .. qn)) or ("esperando boss: conferindo spawn " .. tostring(NAV.idx) .. "/" .. tostring(#(NAV.spawns or {})))
+										NAV.status = (target == NAV.hintPos and NAV.hintName and ("indo à ilha: " .. NAV.hintName)) or (qn and ("indo ao último " .. qn)) or (NAV.islandMode and ("esperando boss: procurando na ilha " .. tostring(NAV.idx) .. "/" .. tostring(#(NAV.isl or {})))) or ("esperando boss: conferindo spawn " .. tostring(NAV.idx) .. "/" .. tostring(#(NAV.spawns or {})))
 										if tick() - last > 1.5 then
 											last = tick()
 											pcall(function() player:RequestStreamAroundAsync(target) end)
 										end
 										fly(hrp, Vector3.new(target.X, math.max(target.Y, hrp.Position.Y > 150 and hrp.Position.Y or 150) , target.Z))
 										if flat < 150 or (NAV.sweep and NAV.sweep.center == target) then
-											if target == NAV.hintPos then
+											if target == NAV.hintPos or NAV.islandMode then
 												-- chegou na ilha do NPC: varre em espiral (raios 0..900) pedindo streaming até o Elite aparecer
 												NAV.sweep = NAV.sweep or {center = target, i = 0}
 												local sw = NAV.sweep
@@ -12319,8 +12354,9 @@ function showMainPanel()
 												local ring = math.floor(sw.i / 8)
 												local ang = (sw.i % 8) * math.pi / 4
 												local radius = ring * 220
-												if ring > 4 then
-													NAV.hintPos, NAV.sweep = nil, nil
+												if ring > 3 then
+													if target == NAV.hintPos then NAV.hintPos = nil else NAV.idx = NAV.idx + 1 end
+													NAV.sweep = nil
 												else
 													sw.i = sw.i + 1
 													local wp = sw.center + Vector3.new(math.cos(ang) * radius, 0, math.sin(ang) * radius)
@@ -12355,7 +12391,7 @@ function showMainPanel()
 										clearBV()
 										NAV.status = "esperando boss"
 									end
-									if not target then NAV.spawnMode = nil end
+									if not target then NAV.spawnMode = nil NAV.islandMode = nil end
 								end
 							end
 							task.wait(0.1)
@@ -16295,7 +16331,28 @@ function showMainPanel()
 							local comm = getComm()
 							if comm then
 								if B.style ~= "" then
-									attempt(comm, "style", STYLE_NAME[B.style] or B.style, B.style)
+									-- só vai ao NPC se o estilo escolhido ainda não é o equipado (compra se não tem, equipa se já tem)
+									local want = (STYLE_NAME[B.style] or B.style):lower():gsub("%s+", "")
+									local have = false
+									local char = player.Character
+									local bp = player:FindFirstChild("Backpack")
+									for _, holder in ipairs({char, bp}) do
+										if holder then
+											for _, tl in ipairs(holder:GetChildren()) do
+												if tl:IsA("Tool") and tl.Name:lower():gsub("%s+", "") == want then have = true end
+											end
+										end
+									end
+									if have then
+										if not B.told.styleOk then
+											B.told.styleOk = true
+											note("Estilo " .. (STYLE_NAME[B.style] or B.style) .. " já está equipado.", Color3.fromRGB(150, 220, 255))
+										end
+									else
+										B.told.styleOk = nil
+										attempt(comm, "style", STYLE_NAME[B.style] or B.style, B.style)
+										task.wait(1.5)
+									end
 								end
 								for _, name in ipairs({"Geppo", "Buso", "Soru", "Ken"}) do
 									if B.haki[name] then attempt(comm, "haki" .. name, name, "BuyHaki", name) end
