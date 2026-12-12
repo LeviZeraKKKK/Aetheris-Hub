@@ -12439,6 +12439,7 @@ function showMainPanel()
 									local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 									local comm = remotes and remotes:FindFirstChild("CommF_")
 									if comm then
+										if AetherisEliteNav then AetherisEliteNav.hintPos = nil end
 										local okr, res = pcall(function() return comm:InvokeServer("EliteHunter") end)
 										if AetherisEliteNav then
 											AetherisEliteNav.readHints(okr and res or nil)
@@ -13638,58 +13639,76 @@ function showMainPanel()
 							for _, t in ipairs(WORDER) do if pr.w[t] then table.insert(names, WLABEL[t]) end end
 							return (#names > 0 and table.concat(names, "+") or "nenhuma") .. (pr.skills and " · skills" or " · sem skills")
 						end
-						local ddP
-						ddP = AetherisDropdown(psec, {
-							prefix = "Preset: ",
-							label = "Preset 1 (" .. presetText(1) .. ")",
-							value = 1,
-							maxRows = 3,
-							boxWidth = 150,
-							getOptions = function()
-								local o = {}
-								for i = 1, 3 do table.insert(o, {label = "Preset " .. i .. " (" .. presetText(i) .. ")", value = i}) end
-								return o
-							end,
-							onSelect = function(v)
-								M.presetSel = tonumber(v) or 1
-								local pr = M.presets[M.presetSel]
-								if pr and pr.items then applyItems(pr.items) end
-								if pr and pr.w then
-									-- carrega o preset: armas + skills
-									M.weapons = {}
-									for k, on in pairs(pr.w) do if on then M.weapons[k] = true end end
-									M.skills = pr.skills and true or false
-									ddW.setValue("multi", labelW())
-									if AetherisToggleByName and AetherisToggleByName["Marítimo: usar skills de cada arma"] then
-										pcall(AetherisToggleByName["Marítimo: usar skills de cada arma"], M.skills)
-									end
-									ddP.setValue(M.presetSel, "Preset " .. M.presetSel .. " (" .. presetText(M.presetSel) .. ")")
+						-- 3 slots: botão grande (toca para equipar) + botão "Salvar" ao lado
+						local slotBtns = {}
+						local function refreshSlots()
+							for i = 1, 3 do
+								local sb = slotBtns[i]
+								if sb then
+									sb.Text = i .. "  " .. presetText(i)
+									local act = (M.presetSel == i)
+									sb.BackgroundColor3 = act and Color3.fromRGB(28, 52, 96) or Color3.fromRGB(20, 28, 44)
+									sb.TextColor3 = act and Color3.fromRGB(210, 232, 255) or Color3.fromRGB(180, 190, 212)
 								end
-							end,
-						})
-						do
-							local rb = Instance.new("TextButton")
-							pcall(AetherisBtnStyle, rb)
-							rb.Size = UDim2.new(1, 0, 0, 26)
-							rb.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
-							rb.BorderSizePixel = 0
-							rb.AutoButtonColor = false
-							rb.Font = Enum.Font.GothamMedium
-							rb.Text = "Salvar armas atuais no preset escolhido"
-							rb.TextColor3 = Color3.fromRGB(180, 190, 212)
-							rb.TextSize = 9
-							rb.Parent = psec
-							local rc = Instance.new("UICorner")
-							rc.CornerRadius = UDim.new(0, 7)
-							rc.Parent = rb
-							rb.MouseButton1Click:Connect(function()
-								local w = {}
-								for k, on in pairs(M.weapons) do if on then w[k] = true end end
-								M.presets[M.presetSel] = {w = w, skills = M.skills, items = curItems()}
-								ddP.setValue(M.presetSel, "Preset " .. M.presetSel .. " (" .. presetText(M.presetSel) .. ")")
-								if AetherisNotify then AetherisNotify("Preset " .. M.presetSel .. " salvo: " .. presetText(M.presetSel), Color3.fromRGB(150, 220, 255), 3) end
-							end)
+							end
 						end
+						local ddP = {setValue = function() refreshSlots() end}
+						local function loadPreset(i)
+							M.presetSel = i
+							local pr = M.presets[i]
+							if pr and pr.items then applyItems(pr.items) end
+							if pr and pr.w then
+								M.weapons = {}
+								for k, on in pairs(pr.w) do if on then M.weapons[k] = true end end
+								M.skills = pr.skills and true or false
+								ddW.setValue("multi", labelW())
+								if AetherisToggleByName and AetherisToggleByName["Marítimo: usar skills de cada arma"] then
+									pcall(AetherisToggleByName["Marítimo: usar skills de cada arma"], M.skills)
+								end
+							elseif AetherisNotify then
+								AetherisNotify("Preset " .. i .. " está vazio: equipe o que quer e toque em Salvar", Color3.fromRGB(255, 200, 120), 3)
+							end
+							refreshSlots()
+						end
+						local function savePreset(i)
+							local w = {}
+							for k, on in pairs(M.weapons) do if on then w[k] = true end end
+							M.presets[i] = {w = w, skills = M.skills, items = curItems()}
+							M.presetSel = i
+							refreshSlots()
+							if AetherisNotify then AetherisNotify("Preset " .. i .. " salvo: " .. presetText(i), Color3.fromRGB(150, 220, 255), 3) end
+						end
+						for i = 1, 3 do
+							local row = Instance.new("Frame")
+							row.Size = UDim2.new(1, 0, 0, 30)
+							row.BackgroundTransparency = 1
+							row.Parent = psec
+							local function mk(txt, size, pos, font)
+								local btn = Instance.new("TextButton")
+								pcall(AetherisBtnStyle, btn)
+								btn.Size = size
+								btn.Position = pos
+								btn.BackgroundColor3 = Color3.fromRGB(20, 28, 44)
+								btn.BorderSizePixel = 0
+								btn.AutoButtonColor = false
+								btn.Font = font or Enum.Font.GothamMedium
+								btn.Text = txt
+								btn.TextColor3 = Color3.fromRGB(180, 190, 212)
+								btn.TextSize = 9
+								btn.TextTruncate = Enum.TextTruncate.AtEnd
+								btn.Parent = row
+								local rc = Instance.new("UICorner")
+								rc.CornerRadius = UDim.new(0, 7)
+								rc.Parent = btn
+								return btn
+							end
+							local sb = mk("", UDim2.new(1, -66, 1, 0), UDim2.new(0, 0, 0, 0))
+							local svb = mk("Salvar", UDim2.new(0, 60, 1, 0), UDim2.new(1, -60, 0, 0), Enum.Font.GothamBold)
+							slotBtns[i] = sb
+							sb.MouseButton1Click:Connect(function() loadPreset(i) end)
+							svb.MouseButton1Click:Connect(function() savePreset(i) end)
+						end
+						refreshSlots()
 						registerConfigBinding(psec, "Marítimo presets", function()
 							local parts = {}
 							for i = 1, 3 do
@@ -13716,6 +13735,7 @@ function showMainPanel()
 									M.presets[i] = {w = w, skills = sk == "1", items = next(items) and items or nil}
 								end
 							end
+							pcall(refreshSlots)
 						end)
 						addSlider(sec, "Marítimo: altura sobre o monstro", 15, 120, 45, function(v) M.fh = v end, 0, " studs")
 						addSlider(sec, "Marítimo: velocidade do barco", 40, 300, 120, function(v)
@@ -15377,6 +15397,7 @@ function showMainPanel()
 								local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 								local comm = remotes and remotes:FindFirstChild("CommF_")
 								if comm then
+										if AetherisEliteNav then AetherisEliteNav.hintPos = nil end
 										local okr, res = pcall(function() return comm:InvokeServer("EliteHunter") end)
 										if AetherisEliteNav then
 											AetherisEliteNav.readHints(okr and res or nil)
