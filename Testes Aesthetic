@@ -12134,7 +12134,12 @@ function showMainPanel()
 								if m.Name == n then
 									local h = m:FindFirstChildOfClass("Humanoid")
 									if not h or h.Health > 0 then
-										local ok, pv = pcall(function() return m:GetPivot().Position end)
+										local ok, pv = pcall(function()
+											local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+											if r then return r.Position end
+											return m:GetPivot().Position
+										end)
+										if ok and pv.Magnitude < 100 then ok = false end
 										if ok then NAV.pos[n] = pv end
 										return m, ok and pv or NAV.pos[n]
 									end
@@ -12214,6 +12219,10 @@ function showMainPanel()
 						end
 						local d = target - hrp.Position
 						NAV.bv.Velocity = d.Magnitude < 12 and Vector3.zero or d.Unit * NAV.speed
+						if d.Magnitude >= 12 then
+							local stepLen = math.min(d.Magnitude, NAV.speed * 0.1)
+							pcall(function() hrp.CFrame = hrp.CFrame + d.Unit * stepLen * 0.6 end)
+						end
 						local char = hrp.Parent
 						for _, part in ipairs(char:GetDescendants()) do
 							if part:IsA("BasePart") then part.CanCollide = false end
@@ -12277,13 +12286,39 @@ function showMainPanel()
 											pcall(function() player:RequestStreamAroundAsync(target) end)
 										end
 										fly(hrp, Vector3.new(target.X, math.max(target.Y, hrp.Position.Y > 150 and hrp.Position.Y or 150) , target.Z))
-										if flat < 150 then
-											-- chegou: espera o streaming e passa para a próxima ilha
-											clearBV()
-											task.wait(1.2)
-											if target == NAV.hintPos and not findLive() then NAV.hintPos = nil end
-											if qn and NAV.pos[qn] and not findLive() then NAV.pos[qn] = nil end
-											if not qn then NAV.idx = NAV.idx end
+										if flat < 150 or (NAV.sweep and NAV.sweep.center == target) then
+											if target == NAV.hintPos then
+												-- chegou na ilha do NPC: varre em espiral (raios 0..900) pedindo streaming até o Elite aparecer
+												NAV.sweep = NAV.sweep or {center = target, i = 0}
+												local sw = NAV.sweep
+												if sw.center ~= target then sw = {center = target, i = 0} NAV.sweep = sw end
+												local ring = math.floor(sw.i / 8)
+												local ang = (sw.i % 8) * math.pi / 4
+												local radius = ring * 220
+												if ring > 4 then
+													NAV.hintPos, NAV.sweep = nil, nil
+												else
+													sw.i = sw.i + 1
+													local wp = sw.center + Vector3.new(math.cos(ang) * radius, 0, math.sin(ang) * radius)
+													local wpy = Vector3.new(wp.X, 150, wp.Z)
+													pcall(function() player:RequestStreamAroundAsync(wp) end)
+													local t0 = tick()
+													while tick() - t0 < 4 and NAV.token == my and not findLive() do
+														local h2 = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+														if not h2 then break end
+														fly(h2, wpy)
+														if (Vector3.new(h2.Position.X, 0, h2.Position.Z) - Vector3.new(wpy.X, 0, wpy.Z)).Magnitude < 40 then break end
+														task.wait(0.1)
+													end
+													task.wait(0.6)
+												end
+											else
+												clearBV()
+												task.wait(1.2)
+												if qn and NAV.pos[qn] and not findLive() then NAV.pos[qn] = nil end
+											end
+										else
+											NAV.sweep = nil
 										end
 									else
 										clearBV()
