@@ -631,7 +631,7 @@ do
 		{"indisponível", "unavailable"}, {"não encontrado", "not found"}, {" de ", " of "},
 		{"Velocidade máx", "Max speed"}, {"Aceleração (por frame)", "Acceleration (per frame)"}, {"Altura sobre a água", "Height above water"},
 		{"Acelerar Barco", "Boost Boat"}, {"Modificar Barco", "Ship Modifier"}, {"Notificações", "Notifications"}, {"Notificação de teste", "Test notification"}, {"Tempo da notificação", "Notification time"}, {"Painel carregado com sucesso", "Panel loaded successfully"}, {"Posição", "Position"}, {"Embaixo", "Bottom"}, {"Em cima", "Top"}, {"Barco", "Boat"}, {"Entre em um barco", "Get in a boat"}, {"Desligado", "Off"},
-		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Auto Marítimo", "Auto Maritime"}, {"Caçar: ", "Hunt: "}, {"Chegar até: ", "Reach: "}, {"Barco: ", "Boat: "}, {"Marítimo: velocidade do barco", "Maritime: boat speed"}, {"Marítimo: altura do barco sobre a água", "Maritime: boat height above water"}, {"Marítimo: marcar este ponto como o nível escolhido", "Maritime: mark this spot as the chosen level"}, {"Marítimo: apagar pontos marcados", "Maritime: clear marked spots"}, {"Marítimo: listar textos de nível no F9", "Maritime: list level texts in F9"}, {"Marítimo: mapa do trajeto", "Maritime: route map"}, {"Preset: ", "Preset: "}, {"Salvar armas atuais no preset escolhido", "Save current weapons to selected preset"}, {"Marítimo: usar skills de cada arma", "Maritime: use each weapon's skills"}, {"Armas: ", "Weapons: "}, {"Marítimo: altura sobre o monstro", "Maritime: height above monster"}, {"Marítimo: studs por nível (se não ler o nível)", "Maritime: studs per level (if level unreadable)"}, {"Infinito", "Infinite"}, {"Indra: buscar God's Chalice sozinho", "Indra: get God's Chalice automatically"}, {"Chalice por: ", "Chalice via: "}, {"Baús", "Chests"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Largura do HUD", "HUD width"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
+		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Auto Marítimo", "Auto Maritime"}, {"Caçar: ", "Hunt: "}, {"Chegar até: ", "Reach: "}, {"Barco: ", "Boat: "}, {"Marítimo: velocidade do barco", "Maritime: boat speed"}, {"Marítimo: altura do barco sobre a água", "Maritime: boat height above water"}, {"Marítimo: marcar este ponto como o nível escolhido", "Maritime: mark this spot as the chosen level"}, {"Marítimo: apagar pontos marcados", "Maritime: clear marked spots"}, {"Marítimo: listar textos de nível no F9", "Maritime: list level texts in F9"}, {"Marítimo: mapa do trajeto", "Maritime: route map"}, {"Presets de Armas", "Weapon Presets"}, {"Preset: ", "Preset: "}, {"Salvar armas atuais no preset escolhido", "Save current weapons to selected preset"}, {"Marítimo: usar skills de cada arma", "Maritime: use each weapon's skills"}, {"Armas: ", "Weapons: "}, {"Marítimo: altura sobre o monstro", "Maritime: height above monster"}, {"Marítimo: studs por nível (se não ler o nível)", "Maritime: studs per level (if level unreadable)"}, {"Infinito", "Infinite"}, {"Indra: buscar God's Chalice sozinho", "Indra: get God's Chalice automatically"}, {"Chalice por: ", "Chalice via: "}, {"Baús", "Chests"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Largura do HUD", "HUD width"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
 		{"Utilidades", "Utilities"},
 		{"Remover Partículas", "Remove Particles"}, {"Remover Rastros e Feixes", "Remove Trails and Beams"}, {"Remover Luzes", "Remove Lights"},
 		{"Sem Sombras nas Peças", "No Part Shadows"}, {"Materiais Simples", "Simple Materials"}, {"Remover Reflexos das Peças", "Remove Part Reflections"},
@@ -10239,6 +10239,7 @@ function showMainPanel()
 		end)
 	end
 
+	AetherisChestStart, AetherisChestStop = startChestCollector, stopChestCollector
 	addToggle(secFarm, "Auto Collect Chest", function(state)
 		if state then startChestCollector() else stopChestCollector() end
 	end, false)
@@ -12097,7 +12098,7 @@ function showMainPanel()
 						for _, n in ipairs(ELITES) do
 							if m.Name == n then
 								local h = m:FindFirstChildOfClass("Humanoid")
-								if h and h.Health > 0 then return m end
+								if not h or h.Health > 0 then return m end
 							end
 						end
 					end
@@ -12119,6 +12120,201 @@ function showMainPanel()
 						end
 						return out
 					end
+				end
+				-- ----- Navegação do Elite (compartilhada com o Auto Rip Indra) -----
+				-- O Elite só existe em Workspace.Enemies quando está perto (streaming). Este módulo voa até a última posição
+				-- conhecida dele ou patrulha as ilhas (Locations) pedindo streaming até o Elite aparecer.
+				do
+					local NAV = {users = {}, model = nil, pos = {}, token = 0, idx = 0, speed = 270, bv = nil}
+					local function findLive()
+						local en = workspace:FindFirstChild("Enemies")
+						if not en then return nil end
+						for _, m in ipairs(en:GetChildren()) do
+							for _, n in ipairs(ELITES) do
+								if m.Name == n then
+									local h = m:FindFirstChildOfClass("Humanoid")
+									if not h or h.Health > 0 then
+										local ok, pv = pcall(function() return m:GetPivot().Position end)
+										if ok then NAV.pos[n] = pv end
+										return m, ok and pv or NAV.pos[n]
+									end
+								end
+							end
+						end
+						return nil
+					end
+					NAV.find = findLive
+					local function questElite()
+						local pg = player:FindFirstChild("PlayerGui")
+						local main = pg and pg:FindFirstChild("Main")
+						local q = main and main:FindFirstChild("Quest")
+						if not q then return nil, true end
+						for _, d in ipairs(q:GetDescendants()) do
+							if d:IsA("TextLabel") then
+								local t = tostring(d.Text)
+								for _, n in ipairs(ELITES) do if t:find(n, 1, true) then return n, true end end
+							end
+						end
+						return nil, q:IsA("GuiObject") and q.Visible == false and false or true
+					end
+					-- A fala do NPC do Elite Hunter diz em qual ilha o Elite está: lê a resposta do remote e os textos do diálogo/quest
+					local function locList()
+						local o = workspace:FindFirstChild("_WorldOrigin")
+						local locs = o and o:FindFirstChild("Locations")
+						local out = {}
+						if locs then
+							for _, l in ipairs(locs:GetChildren()) do
+								local ok, p = pcall(function() return l:GetPivot().Position end)
+								if ok and #l.Name >= 4 then table.insert(out, {name = l.Name, pos = p}) end
+							end
+						end
+						table.sort(out, function(a, b) return #a.name > #b.name end)
+						return out
+					end
+					local function matchText(t)
+						if type(t) ~= "string" or #t < 6 then return false end
+						local low = t:lower()
+						local isElite = low:find("elite", 1, true) or low:find("hunt", 1, true)
+						for _, n in ipairs(ELITES) do if low:find(n:lower(), 1, true) then isElite = true end end
+						if not isElite then return false end
+						for _, l in ipairs(locList()) do
+							if low:find(l.name:lower(), 1, true) then
+								if NAV.hintName ~= l.name then NAV.hintName = l.name end
+								NAV.hintPos, NAV.hintAt = l.pos, tick()
+								return true
+							end
+						end
+						return false
+					end
+					function NAV.readHints(reply)
+						if type(reply) == "string" then matchText(reply) end
+						local pg = player:FindFirstChild("PlayerGui")
+						local main = pg and pg:FindFirstChild("Main")
+						if not main then return end
+						for _, nm in ipairs({"Dialogue", "Quest"}) do
+							local f = main:FindFirstChild(nm)
+							if f then
+								for _, d in ipairs(f:GetDescendants()) do
+									if d:IsA("TextLabel") and d.Text ~= "" and matchText(d.Text) then return end
+								end
+							end
+						end
+					end
+					local function clearBV()
+						if NAV.bv then pcall(function() NAV.bv:Destroy() end) NAV.bv = nil end
+					end
+					local function fly(hrp, target)
+						if not NAV.bv or not NAV.bv.Parent then
+							clearBV()
+							local bv = Instance.new("BodyVelocity")
+							bv.MaxForce = Vector3.new(1e8, 1e8, 1e8)
+							bv.Velocity = Vector3.zero
+							bv.Parent = hrp
+							NAV.bv = bv
+						end
+						local d = target - hrp.Position
+						NAV.bv.Velocity = d.Magnitude < 12 and Vector3.zero or d.Unit * NAV.speed
+						local char = hrp.Parent
+						for _, part in ipairs(char:GetDescendants()) do
+							if part:IsA("BasePart") then part.CanCollide = false end
+						end
+					end
+					local function patrolList()
+						local o = workspace:FindFirstChild("_WorldOrigin")
+						local locs = o and o:FindFirstChild("Locations")
+						local list = {}
+						if locs then
+							for _, l in ipairs(locs:GetChildren()) do
+								local ok, p = pcall(function() return l:GetPivot().Position end)
+								if ok then table.insert(list, p) end
+							end
+						end
+						return list
+					end
+					local function run(my)
+						local list, wait0, atSince
+						local last = 0
+						while NAV.token == my and next(NAV.users) and screenGui.Parent do
+							local char = player.Character
+							local hrp = char and char:FindFirstChild("HumanoidRootPart")
+							local hum = char and char:FindFirstChildOfClass("Humanoid")
+							if hrp and hum and hum.Health > 0 then
+								local m, pos = findLive()
+								NAV.model = m
+								if m and pos then
+									-- perto o suficiente para o Auto Kill Boss assumir
+									local d = (pos - hrp.Position).Magnitude
+									if d > 260 then
+										NAV.status = "indo até " .. m.Name
+										pcall(function() player:RequestStreamAroundAsync(pos) end)
+										fly(hrp, pos + Vector3.new(0, 80, 0))
+									else
+										clearBV()
+										NAV.status = "no " .. m.Name
+									end
+									atSince = nil
+								else
+									NAV.status = nil
+									if tick() - (NAV.hintScan or 0) > 1.5 then NAV.hintScan = tick() NAV.readHints() end
+									local qn, active = questElite()
+									local target
+									if NAV.hintPos and tick() - (NAV.hintAt or 0) < 400 then target = NAV.hintPos end
+									if not target and qn and NAV.pos[qn] then target = NAV.pos[qn] end
+									if not target and active and tick() - (NAV.askedAt or 0) > 5 then
+										-- quest ativa e posição desconhecida: patrulha
+										list = list or patrolList()
+										if #list > 0 then
+											NAV.idx = NAV.idx % #list + 1
+											target = list[NAV.idx]
+											if atSince == nil then atSince = tick() end
+										end
+									end
+									if target then
+										local flat = Vector3.new(target.X - hrp.Position.X, 0, target.Z - hrp.Position.Z).Magnitude
+										NAV.status = (target == NAV.hintPos and NAV.hintName and ("indo à ilha: " .. NAV.hintName)) or (qn and ("indo ao último " .. qn)) or "procurando o Elite nas ilhas"
+										if tick() - last > 1.5 then
+											last = tick()
+											pcall(function() player:RequestStreamAroundAsync(target) end)
+										end
+										fly(hrp, Vector3.new(target.X, math.max(target.Y, hrp.Position.Y > 150 and hrp.Position.Y or 150) , target.Z))
+										if flat < 150 then
+											-- chegou: espera o streaming e passa para a próxima ilha
+											clearBV()
+											task.wait(1.2)
+											if target == NAV.hintPos and not findLive() then NAV.hintPos = nil end
+											if qn and NAV.pos[qn] and not findLive() then NAV.pos[qn] = nil end
+											if not qn then NAV.idx = NAV.idx end
+										end
+									else
+										clearBV()
+									end
+								end
+							end
+							task.wait(0.1)
+						end
+						clearBV()
+						NAV.model = nil
+						NAV.status = nil
+					end
+					-- quem usa chama AetherisEliteNav.use("id", true/false)
+					function NAV.use(id, on)
+						NAV.users[id] = on and true or nil
+						if on and not NAV.running then
+							NAV.running = true
+							NAV.token = NAV.token + 1
+							local my = NAV.token
+							task.spawn(function()
+								run(my)
+								NAV.running = false
+								local any = next(NAV.users)
+								if any then NAV.use(any, true) end
+							end)
+						elseif not next(NAV.users) then
+							NAV.token = NAV.token + 1
+						end
+					end
+					function NAV.setSpeed(v) NAV.speed = v end
+					AetherisEliteNav = NAV
 				end
 				local function eliteEngage(m)
 					EL.prevTarget = EL.prevTarget or BossLogic.target
@@ -12144,25 +12340,40 @@ function showMainPanel()
 					if eliteRows then setVis(eliteRows, state) end
 					EL.token = EL.token + 1
 					local my = EL.token
+					AetherisEliteNav.use("elite", state)
 					if not state then eliteRelease() AetherisHud.clear("Elite") return end
+					AetherisEliteNav.setSpeed(EL.fly)
 					AetherisHud.set("Elite", "procurando Elite")
 					task.spawn(function()
 						local goneSince
 						while EL.on and EL.token == my and screenGui.Parent do
+							AetherisEliteNav.setSpeed(EL.fly)
 							local m = liveElite()
 							if m then
 								goneSince = nil
-								AetherisHud.set("Elite", "atacando " .. m.Name)
-								if not BossLogic.enabled then eliteEngage(m) end
+								local nm = AetherisEliteNav.status
+								if nm and nm:find("indo") then
+									AetherisHud.set("Elite", nm)
+								else
+									AetherisHud.set("Elite", "atacando " .. m.Name)
+									if not BossLogic.enabled then eliteEngage(m) end
+								end
 							else
-								AetherisHud.set("Elite", "pedindo quest / procurando")
+								AetherisHud.set("Elite", AetherisEliteNav.status or "pedindo quest / procurando")
+								if AetherisEliteNav.status then goneSince = nil end
 								goneSince = goneSince or tick()
 								if EL.turnedOn and tick() - goneSince > 4 then eliteRelease() end
 								if not EL.turnedOn and tick() - EL.lastAsk > 10 then
 									EL.lastAsk = tick()
 									local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 									local comm = remotes and remotes:FindFirstChild("CommF_")
-									if comm then pcall(function() comm:InvokeServer("EliteHunter") end) end
+									if comm then
+										local okr, res = pcall(function() return comm:InvokeServer("EliteHunter") end)
+										if AetherisEliteNav then
+											AetherisEliteNav.readHints(okr and res or nil)
+											task.delay(1, function() AetherisEliteNav.readHints() end)
+										end
+									end
 								end
 							end
 							task.wait(1)
@@ -13283,7 +13494,8 @@ function showMainPanel()
 							end,
 						})
 						addToggle(sec, "Marítimo: usar skills de cada arma", function(state) M.skills = state end, true)
-						-- presets de armas: 3 espaços para guardar a combinação marcada (armas + skills)
+						-- presets de armas (ficam na aba Player): 3 espaços para guardar a combinação marcada (armas + skills)
+						local psec = createSection(pages["Player"], "Presets de Armas", sectionIcons.Physical)
 						M.presets = M.presets or {{}, {}, {}}
 						M.presetSel = M.presetSel or 1
 						local function presetText(i)
@@ -13294,7 +13506,7 @@ function showMainPanel()
 							return (#names > 0 and table.concat(names, "+") or "nenhuma") .. (pr.skills and " · skills" or " · sem skills")
 						end
 						local ddP
-						ddP = AetherisDropdown(sec, {
+						ddP = AetherisDropdown(psec, {
 							prefix = "Preset: ",
 							label = "Preset 1 (" .. presetText(1) .. ")",
 							value = 1,
@@ -13332,7 +13544,7 @@ function showMainPanel()
 							rb.Text = "Salvar armas atuais no preset escolhido"
 							rb.TextColor3 = Color3.fromRGB(180, 190, 212)
 							rb.TextSize = 9
-							rb.Parent = sec
+							rb.Parent = psec
 							local rc = Instance.new("UICorner")
 							rc.CornerRadius = UDim.new(0, 7)
 							rc.Parent = rb
@@ -13344,7 +13556,7 @@ function showMainPanel()
 								if AetherisNotify then AetherisNotify("Preset " .. M.presetSel .. " salvo: " .. presetText(M.presetSel), Color3.fromRGB(150, 220, 255), 3) end
 							end)
 						end
-						registerConfigBinding(sec, "Marítimo presets", function()
+						registerConfigBinding(psec, "Marítimo presets", function()
 							local parts = {}
 							for i = 1, 3 do
 								local pr = M.presets[i]
@@ -14887,6 +15099,18 @@ function showMainPanel()
 					end
 					return nil
 				end
+				-- Elite Boss embutido (Diablo / Deandre / Urban): o Rip Indra busca o God's Chalice por conta própria
+				local function liveEliteRI()
+					local en = workspace:FindFirstChild("Enemies")
+					if not en then return nil end
+					for _, m in ipairs(en:GetChildren()) do
+						if m.Name == "Diablo" or m.Name == "Deandre" or m.Name == "Urban" then
+							local h = m:FindFirstChildOfClass("Humanoid")
+							if not h or h.Health > 0 then return m end
+						end
+					end
+					return nil
+				end
 				if not BossLogic.__indraHook then
 					BossLogic.__indraHook = true
 					local prev = BossLogic.scanSpawns
@@ -14899,6 +15123,13 @@ function showMainPanel()
 						if m then
 							local ok, pos = pcall(function() return m:GetPivot().Position end)
 							if ok then table.insert(out, {name = m.Name, pos = pos}) end
+						end
+						if RI.mode == "elite" then
+							local el = liveEliteRI()
+							if el then
+								local ok2, pos2 = pcall(function() return el:GetPivot().Position end)
+								if ok2 then table.insert(out, {name = el.Name, pos = pos2}) end
+							end
 						end
 						return out
 					end
@@ -14944,28 +15175,7 @@ function showMainPanel()
 					end
 				end
 				-- God's Chalice vem de Elite Hunter ou de baús: liga o Auto Elite e o Auto Collect Chest até ter o item
-				-- método escolhido no dropdown: só UM dos dois fica ligado (Elite Boss ou Baús)
-				local HELPMAP = {Elite = "Auto Elite", Chest = "Auto Collect Chest"}
 				RI.method = "Elite"
-				local function helpersOff()
-					for n in pairs(RI.helpers) do
-						if AetherisToggleByName and AetherisToggleByName[n] then pcall(AetherisToggleByName[n], false) end
-					end
-					RI.helpers = {}
-				end
-				local function helpersOn()
-					local want = HELPMAP[RI.method]
-					for n in pairs(RI.helpers) do
-						if n ~= want and AetherisToggleByName and AetherisToggleByName[n] then
-							pcall(AetherisToggleByName[n], false)
-							RI.helpers[n] = nil
-						end
-					end
-					if want and not RI.helpers[want] and AetherisToggleByName and AetherisToggleByName[want] then
-						pcall(AetherisToggleByName[want], true)
-						RI.helpers[want] = true
-					end
-				end
 				local function stopBoss()
 					if RI.bossOn and AetherisToggleByName and AetherisToggleByName["Auto Kill Boss"] then
 						pcall(AetherisToggleByName["Auto Kill Boss"], false)
@@ -14975,6 +15185,74 @@ function showMainPanel()
 						BossLogic.target, BossLogic.weapon, BossLogic.flySpeed, BossLogic.height = RI.savedBoss.target, RI.savedBoss.weapon, RI.savedBoss.fly, RI.savedBoss.height
 						RI.savedBoss = nil
 					end
+				end
+				-- método escolhido: Elite Boss (Elite Hunter embutido) OU Baús (coletor embutido). Não liga os outros autos.
+				local function chestStop()
+					if RI.chestOn then
+						RI.chestOn = false
+						if AetherisChestStop then pcall(AetherisChestStop) end
+					end
+				end
+				local function chestStart()
+					if RI.chestOn then return end
+					if AetherisChestStart then
+						RI.chestOn = true
+						pcall(AetherisChestStart)
+					else
+						riNote("chest", "Rip Indra: coletor de baús indisponível.")
+					end
+				end
+				local function eliteStep()
+					local el = liveEliteRI()
+					if AetherisEliteNav then
+						AetherisEliteNav.use("indra", true)
+						AetherisEliteNav.setSpeed(RI.fly or 270)
+					end
+					local nst = AetherisEliteNav and AetherisEliteNav.status
+					if el and nst and nst:find("indo") then
+						AetherisHud.set("Rip Indra", "Elite: " .. nst)
+					elseif el then
+						RI.eliteGone = nil
+						if RI.mode ~= "elite" then
+							RI.savedBoss = RI.savedBoss or {target = BossLogic.target, weapon = BossLogic.weapon, fly = BossLogic.flySpeed, height = BossLogic.height}
+							BossLogic.weapon, BossLogic.flySpeed, BossLogic.height = RI.weapon, RI.fly, RI.height
+							BossLogic.target = el.Name
+							if AetherisToggleByName and AetherisToggleByName["Auto Kill Boss"] then
+								pcall(AetherisToggleByName["Auto Kill Boss"], true)
+								RI.bossOn = true
+							end
+							RI.mode = "elite"
+						elseif BossLogic.target ~= el.Name then
+							BossLogic.target = el.Name
+						end
+						AetherisHud.set("Rip Indra", "Elite: atacando " .. el.Name)
+					else
+						if nst then AetherisHud.set("Rip Indra", "Elite: " .. nst) end
+						if RI.mode == "elite" then
+							RI.eliteGone = RI.eliteGone or tick()
+							if tick() - RI.eliteGone > 4 then stopBoss() RI.mode = nil end
+						end
+						if RI.mode ~= "elite" then
+							if not nst then AetherisHud.set("Rip Indra", "Elite: pedindo quest / procurando") end
+							if tick() - (RI.lastAsk or 0) > 10 then
+								RI.lastAsk = tick()
+								local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+								local comm = remotes and remotes:FindFirstChild("CommF_")
+								if comm then
+										local okr, res = pcall(function() return comm:InvokeServer("EliteHunter") end)
+										if AetherisEliteNav then
+											AetherisEliteNav.readHints(okr and res or nil)
+											task.delay(1, function() AetherisEliteNav.readHints() end)
+										end
+									end
+							end
+						end
+					end
+				end
+				local function helpersOff()
+					chestStop()
+					if RI.mode == "elite" then stopBoss() RI.mode = nil end
+					if AetherisEliteNav then AetherisEliteNav.use("indra", false) end
 				end
 				local riRows
 				local function rowsOf(build)
@@ -15016,11 +15294,23 @@ function showMainPanel()
 									gone = gone or tick()
 									if tick() - gone > 4 then stopBoss() RI.mode = nil end
 								end
-								if RI.mode ~= "boss" and tick() - RI.lastTry > 8 then
+								local chaliceNow = hasItem("chalice")
+								if chaliceNow then
+									helpersOff()
+								elseif RI.getChalice and RI.mode ~= "boss" then
+									if RI.method == "Chest" then
+										if RI.mode == "elite" then stopBoss() RI.mode = nil end
+										chestStart()
+										AetherisHud.set("Rip Indra", "buscando Chalice nos baús")
+									else
+										chestStop()
+										eliteStep()
+									end
+								end
+								if RI.mode ~= "boss" and RI.mode ~= "elite" and tick() - RI.lastTry > 8 then
 									RI.lastTry = tick()
-									local chalice = hasItem("chalice")
+									local chalice = chaliceNow
 									local fist = hasItem("fist of darkness") or hasItem("darkness")
-									if chalice then helpersOff() elseif RI.getChalice then helpersOn() end
 									if chalice and fist then
 										AetherisHud.set("Rip Indra", "invocando no altar")
 										tryAltar()
@@ -15064,7 +15354,7 @@ function showMainPanel()
 						onSelect = function(v)
 							RI.method = v
 							-- trocou o método com a busca rodando: desliga o antigo e liga o novo
-							if RI.on and RI.getChalice and not hasItem("chalice") then helpersOn() end
+							if RI.on then helpersOff() end
 						end,
 					})
 					addSlider(sec, "Indra: velocidade de voo", 10, 300, 270, function(v) RI.fly = v end, 0)
