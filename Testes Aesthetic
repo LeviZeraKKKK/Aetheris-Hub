@@ -12267,20 +12267,47 @@ function showMainPanel()
 									if tick() - (NAV.hintScan or 0) > 1.5 then NAV.hintScan = tick() NAV.readHints() end
 									local qn, active = questElite()
 									local target
+									NAV.spawnMode = nil
 									if NAV.hintPos and tick() - (NAV.hintAt or 0) < 400 then target = NAV.hintPos end
 									if not target and qn and NAV.pos[qn] then target = NAV.pos[qn] end
 									if not target and active and tick() - (NAV.askedAt or 0) > 5 then
-										-- quest ativa e posição desconhecida: patrulha
-										list = list or patrolList()
-										if #list > 0 then
-											NAV.idx = NAV.idx % #list + 1
-											target = list[NAV.idx]
-											if atSince == nil then atSince = tick() end
+										-- sem quest/ilha: "esperando boss". Confere, de spawn em spawn, os spawns dos Elites (Diablo/Deandre/Urban)
+										if tick() - (NAV.spawnScanAt or 0) > 8 or not NAV.spawns then
+											NAV.spawnScanAt = tick()
+											local sp = {}
+											local o = workspace:FindFirstChild("_WorldOrigin")
+											local fold = o and o:FindFirstChild("EnemySpawns")
+											if fold then
+												for _, c in ipairs(fold:GetChildren()) do
+													local low = c.Name:lower()
+													for _, n in ipairs(ELITES) do
+														if low:find(n:lower(), 1, true) then
+															local ok, pp = pcall(function() return c:GetPivot().Position end)
+															if ok then table.insert(sp, pp) end
+														end
+													end
+												end
+											end
+											for _, n in ipairs(ELITES) do
+												local kp = BossLogic.spawnPos and BossLogic.spawnPos(n)
+												if kp then
+													local dup = false
+													for _, e in ipairs(sp) do if (e - kp).Magnitude < 60 then dup = true end end
+													if not dup then table.insert(sp, kp) end
+												end
+											end
+											NAV.spawns = sp
+										end
+										if #NAV.spawns > 0 then
+											NAV.idx = (NAV.idx % #NAV.spawns)
+											if NAV.idx == 0 then NAV.idx = 1 end
+											target = NAV.spawns[math.min(NAV.idx, #NAV.spawns)]
+											NAV.spawnMode = true
 										end
 									end
 									if target then
 										local flat = Vector3.new(target.X - hrp.Position.X, 0, target.Z - hrp.Position.Z).Magnitude
-										NAV.status = (target == NAV.hintPos and NAV.hintName and ("indo à ilha: " .. NAV.hintName)) or (qn and ("indo ao último " .. qn)) or "procurando o Elite nas ilhas"
+										NAV.status = (target == NAV.hintPos and NAV.hintName and ("indo à ilha: " .. NAV.hintName)) or (qn and ("indo ao último " .. qn)) or ("esperando boss: conferindo spawn " .. tostring(NAV.idx) .. "/" .. tostring(#(NAV.spawns or {})))
 										if tick() - last > 1.5 then
 											last = tick()
 											pcall(function() player:RequestStreamAroundAsync(target) end)
@@ -12312,6 +12339,13 @@ function showMainPanel()
 													end
 													task.wait(0.6)
 												end
+											elseif NAV.spawnMode and not qn then
+												-- chegou num spawn de Elite: espera carregar e passa para o próximo
+												clearBV()
+												NAV.status = "esperando boss: spawn " .. tostring(NAV.idx) .. "/" .. tostring(#(NAV.spawns or {}))
+												local t1 = tick()
+												while tick() - t1 < 3 and NAV.token == my and not findLive() do task.wait(0.2) end
+												if not findLive() then NAV.idx = NAV.idx % math.max(#NAV.spawns, 1) + 1 end
 											else
 												clearBV()
 												task.wait(1.2)
@@ -12322,7 +12356,9 @@ function showMainPanel()
 										end
 									else
 										clearBV()
+										NAV.status = "esperando boss"
 									end
+									if not target then NAV.spawnMode = nil end
 								end
 							end
 							task.wait(0.1)
@@ -13533,9 +13569,71 @@ function showMainPanel()
 						local psec = createSection(pages["Player"], "Presets de Armas", sectionIcons.Physical)
 						M.presets = M.presets or {{}, {}, {}}
 						M.presetSel = M.presetSel or 1
+						local ITYPES = {"Melee", "Sword", "Gun"}
+						local function findTool(name)
+							local char = player.Character
+							local bp = player:FindFirstChild("Backpack")
+							local t = char and char:FindFirstChild(name)
+							if t and t:IsA("Tool") then return t end
+							t = bp and bp:FindFirstChild(name)
+							if t and t:IsA("Tool") then return t end
+							return nil
+						end
+						-- itens em uso agora: estilo de luta (Melee), espada e arma de fogo (a fruta não entra: não é item)
+						local function curItems()
+							local items = {}
+							local char = player.Character
+							local eq = char and char:FindFirstChildOfClass("Tool")
+							local function consider(tl)
+								local t = BossLogic.toolType(tl)
+								if t and t ~= "Fruit" and not items[t] then items[t] = tl.Name end
+							end
+							if eq then consider(eq) items.held = eq.Name end
+							local bp = player:FindFirstChild("Backpack")
+							if bp then for _, tl in ipairs(bp:GetChildren()) do if tl:IsA("Tool") then consider(tl) end end end
+							if items.held and BossLogic.toolType(char:FindFirstChildOfClass("Tool")) == "Fruit" then items.held = nil end
+							return items
+						end
+						local function applyItems(items)
+							if not items then return end
+							task.spawn(function()
+								local missing = {}
+								local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+								local comm = remotes and remotes:FindFirstChild("CommF_")
+								for _, t in ipairs(ITYPES) do
+									local nm = items[t]
+									if nm and not findTool(nm) then
+										-- item guardado no inventário: tenta carregar para a mochila
+										if comm then pcall(function() comm:InvokeServer("LoadItem", nm) end) end
+										local t0 = tick()
+										while tick() - t0 < 2 and not findTool(nm) do task.wait(0.2) end
+										if not findTool(nm) then table.insert(missing, nm) end
+									end
+								end
+								local want = items.held
+								local tool = want and findTool(want)
+								if not tool then
+									for _, t in ipairs(ITYPES) do if items[t] and findTool(items[t]) then tool = findTool(items[t]) break end end
+								end
+								local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+								if tool and hum and tool.Parent ~= player.Character then pcall(function() hum:EquipTool(tool) end) end
+								if AetherisNotify then
+									if #missing > 0 then
+										AetherisNotify("Preset: não achei " .. table.concat(missing, ", "), Color3.fromRGB(255, 180, 120), 4)
+									else
+										AetherisNotify("Preset equipado", Color3.fromRGB(150, 220, 255), 2.5)
+									end
+								end
+							end)
+						end
 						local function presetText(i)
 							local pr = M.presets[i]
-							if not pr or not pr.w then return "vazio" end
+							if not pr or not (pr.w or pr.items) then return "vazio" end
+							if pr.items then
+								local nn = {}
+								for _, t in ipairs(ITYPES) do if pr.items[t] then table.insert(nn, pr.items[t]) end end
+								if #nn > 0 then return table.concat(nn, " + ") end
+							end
 							local names = {}
 							for _, t in ipairs(WORDER) do if pr.w[t] then table.insert(names, WLABEL[t]) end end
 							return (#names > 0 and table.concat(names, "+") or "nenhuma") .. (pr.skills and " · skills" or " · sem skills")
@@ -13555,6 +13653,7 @@ function showMainPanel()
 							onSelect = function(v)
 								M.presetSel = tonumber(v) or 1
 								local pr = M.presets[M.presetSel]
+								if pr and pr.items then applyItems(pr.items) end
 								if pr and pr.w then
 									-- carrega o preset: armas + skills
 									M.weapons = {}
@@ -13586,7 +13685,7 @@ function showMainPanel()
 							rb.MouseButton1Click:Connect(function()
 								local w = {}
 								for k, on in pairs(M.weapons) do if on then w[k] = true end end
-								M.presets[M.presetSel] = {w = w, skills = M.skills}
+								M.presets[M.presetSel] = {w = w, skills = M.skills, items = curItems()}
 								ddP.setValue(M.presetSel, "Preset " .. M.presetSel .. " (" .. presetText(M.presetSel) .. ")")
 								if AetherisNotify then AetherisNotify("Preset " .. M.presetSel .. " salvo: " .. presetText(M.presetSel), Color3.fromRGB(150, 220, 255), 3) end
 							end)
@@ -13597,7 +13696,9 @@ function showMainPanel()
 								local pr = M.presets[i]
 								local names = {}
 								if pr and pr.w then for _, t in ipairs(WORDER) do if pr.w[t] then table.insert(names, t) end end end
-								table.insert(parts, (pr and pr.w) and (table.concat(names, ",") .. "#" .. (pr.skills and "1" or "0")) or "-")
+								local its = {}
+								if pr and pr.items then for k, v in pairs(pr.items) do table.insert(its, k .. "=" .. v) end end
+								table.insert(parts, (pr and pr.w) and (table.concat(names, ",") .. "#" .. (pr.skills and "1" or "0") .. "#" .. table.concat(its, ";")) or "-")
 							end
 							return table.concat(parts, "|")
 						end, function(v)
@@ -13607,10 +13708,12 @@ function showMainPanel()
 								i = i + 1
 								if i > 3 then break end
 								if chunk ~= "-" then
-									local list, sk = string.match(chunk, "^(.-)#(%d)$")
+									local list, sk, its = string.match(chunk, "^(.-)#(%d)#?(.*)$")
 									local w = {}
 									for t in string.gmatch(list or "", "[^,]+") do if WLABEL[t] then w[t] = true end end
-									M.presets[i] = {w = w, skills = sk == "1"}
+									local items = {}
+									for k, v in string.gmatch(its or "", "([^;=]+)=([^;]+)") do items[k] = v end
+									M.presets[i] = {w = w, skills = sk == "1", items = next(items) and items or nil}
 								end
 							end
 						end)
