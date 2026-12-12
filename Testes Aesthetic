@@ -2556,24 +2556,45 @@ function showMainPanel()
 	resizeHandle.Text = ""
 	resizeHandle.ZIndex = 50
 	resizeHandle.Parent = mainPanel
-	-- Alça de redimensionar: a mesma barrinha de mexer o painel (branca com degradê azul), na diagonal do canto.
+	-- Alça de redimensionar: arco redondo colado na borda do canto (mesmo raio do painel), no estilo da barrinha de mexer o painel.
 	do
-		local bar = Instance.new("Frame")
-		bar.Name = "GripBar"
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Size = UDim2.new(0, 34, 0, 4)
-		bar.Position = UDim2.new(0, 24, 0, 24)
-		bar.Rotation = -45
-		bar.BackgroundColor3 = Color3.new(1, 1, 1)
-		bar.BackgroundTransparency = 0.2
-		bar.BorderSizePixel = 0
-		bar.Active = false
-		bar.ZIndex = 50
-		bar.Parent = resizeHandle
-		AetherisBlueGradient(bar, 0)
-		local bc = Instance.new("UICorner")
-		bc.CornerRadius = UDim.new(1, 0)
-		bc.Parent = bar
+		local R = 12 -- mesmo raio do canto do painel (panelCorner)
+		local clip = Instance.new("Frame")
+		clip.Name = "GripArcClip"
+		clip.Size = UDim2.new(0, R + 10, 0, R + 10)
+		clip.Position = UDim2.new(0, 10, 0, 10) -- centro do arco = centro do canto arredondado
+		clip.BackgroundTransparency = 1
+		clip.BorderSizePixel = 0
+		clip.ClipsDescendants = true
+		clip.Active = false
+		clip.ZIndex = 50
+		clip.Parent = resizeHandle
+		local arc = Instance.new("Frame")
+		arc.Name = "GripArc"
+		arc.Size = UDim2.new(0, R * 2, 0, R * 2)
+		arc.Position = UDim2.new(0, -R, 0, -R)
+		arc.BackgroundTransparency = 1
+		arc.BorderSizePixel = 0
+		arc.Active = false
+		arc.ZIndex = 50
+		arc.Parent = clip
+		local ac = Instance.new("UICorner")
+		ac.CornerRadius = UDim.new(1, 0)
+		ac.Parent = arc
+		local as = Instance.new("UIStroke")
+		as.Color = Color3.new(1, 1, 1)
+		as.Thickness = 4
+		as.Transparency = 0.2
+		as.Parent = arc
+		local ag = AetherisBlueGradient(as, 135)
+		ag.Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.15, 0.6),
+			NumberSequenceKeypoint.new(0.4, 0),
+			NumberSequenceKeypoint.new(0.6, 0),
+			NumberSequenceKeypoint.new(0.85, 0.6),
+			NumberSequenceKeypoint.new(1, 1)
+		})
 	end
 
 	local resizing, resizeStart, startSize
