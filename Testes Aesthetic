@@ -13637,6 +13637,14 @@ function showMainPanel()
 								for _, t in ipairs(ITYPES) do
 									local nm = items[t]
 									if nm and not findTool(nm) then
+										-- estilo de luta: teleporta até o NPC do estilo e compra/equipa lá
+										if t == "Melee" and AetherisStyleEquip then
+											pcall(AetherisStyleEquip, nm)
+											local t1 = tick()
+											while tick() - t1 < 3 and not findTool(nm) do task.wait(0.2) end
+										end
+									end
+									if nm and not findTool(nm) then
 										-- item guardado no inventário: tenta carregar para a mochila
 										if comm then pcall(function() comm:InvokeServer("LoadItem", nm) end) end
 										local t0 = tick()
@@ -16269,11 +16277,16 @@ function showMainPanel()
 								pcall(function() hrp.CFrame = CFrame.new(stored + Vector3.new(0, 6, 0)) end)
 								moved = true
 								pcall(function() player:RequestStreamAroundAsync(stored) end)
-								for _ = 1, 20 do
+								for k = 1, 40 do
 									if B.token == 0 then break end
-									task.wait(0.4)
+									task.wait(0.3)
 									part = findNpc(words)
 									if part then break end
+									-- continua em cima da posição guardada e reforça o streaming
+									if k % 6 == 0 then
+										pcall(function() hrp.CFrame = CFrame.new(stored + Vector3.new(0, 6, 0)) end)
+										pcall(function() player:RequestStreamAroundAsync(stored) end)
+									end
 								end
 							end
 						end
@@ -16303,9 +16316,15 @@ function showMainPanel()
 							end
 						end
 						if part then
-							pcall(function() hrp.CFrame = part.CFrame * CFrame.new(0, 0, 4) end)
+							-- teleporta EM CIMA do NPC e se mantém ali enquanto compra/equipa
+							for _ = 1, 4 do
+								pcall(function()
+									hrp.AssemblyLinearVelocity = Vector3.zero
+									hrp.CFrame = CFrame.new(part.Position + Vector3.new(0, 3, 1.5))
+								end)
+								task.wait(0.15)
+							end
 							moved = true
-							task.wait(0.6)
 						elseif not B.told["npc" .. key] then
 							B.told["npc" .. key] = true
 							note("Auto Comprar: NPC de " .. label .. " não encontrado. Pode estar em outro mar.", Color3.fromRGB(255, 180, 120))
@@ -16321,6 +16340,20 @@ function showMainPanel()
 						end)
 					end
 				end
+				-- usado pelos Presets (aba Player): vai até o NPC do estilo, compra/equipa e volta. name = "Superhuman", "Dragon Talon"...
+				function AetherisStyleEquip(name)
+					local want = tostring(name or ""):lower():gsub("%s+", "")
+					for _, st in ipairs(STYLES) do
+						if st[1] ~= "" and st[2]:lower():gsub("%s+", "") == want then
+							local comm = getComm()
+							if not comm then return false end
+							if B.token == 0 then B.token = 1 end
+							attempt(comm, "style", st[2], st[1])
+							return true
+						end
+					end
+					return false
+				end
 				addToggle(sec, "Auto Comprar", function(state)
 					B.token = B.token + 1
 					if not state then return end
@@ -16334,9 +16367,7 @@ function showMainPanel()
 									-- só vai ao NPC se o estilo escolhido ainda não é o equipado (compra se não tem, equipa se já tem)
 									local want = (STYLE_NAME[B.style] or B.style):lower():gsub("%s+", "")
 									local have = false
-									local char = player.Character
-									local bp = player:FindFirstChild("Backpack")
-									for _, holder in ipairs({char, bp}) do
+									for _, holder in ipairs({player.Character, player:FindFirstChild("Backpack")}) do
 										if holder then
 											for _, tl in ipairs(holder:GetChildren()) do
 												if tl:IsA("Tool") and tl.Name:lower():gsub("%s+", "") == want then have = true end
