@@ -12770,6 +12770,18 @@ function showMainPanel()
 						if tick() - (M.cmpAt or 0) < 0.7 then return M.cmpLvl end
 						M.cmpAt = tick()
 						M.cmpLvl = nil
+						-- caminho exato do jogo: PlayerGui.HUDRoot.Root.HUD.CoreSafeArea.Compass.Dial.Danger.Level.Number (propriedade Text)
+						pcall(function()
+							local node = player.PlayerGui
+							for _, nm in ipairs({"HUDRoot", "Root", "HUD", "CoreSafeArea", "Compass", "Dial", "Danger", "Level", "Number"}) do
+								node = node and node:FindFirstChild(nm)
+							end
+							if node and node:IsA("TextLabel") or (node and node:IsA("TextBox")) or (node and node:IsA("TextButton")) then
+								local n = tonumber(string.match(node.Text, "%d+"))
+								if n and n >= 0 then M.cmpLvl = math.clamp(n, 1, 6) end
+							end
+						end)
+						if M.cmpLvl then return M.cmpLvl end
 						pcall(function()
 							local cands = {}
 							for _, d in ipairs(player.PlayerGui:GetDescendants()) do
@@ -12942,7 +12954,9 @@ function showMainPanel()
 							M.fbv.Velocity = Vector3.zero
 							M.fbv.Parent = hrp
 						end
-						local d = (part.Position + Vector3.new(0, M.fh, 0)) - hrp.Position
+						-- Sea Beast: fica obrigatoriamente 300 studs acima do monstro; os outros usam o slider
+						local fhNow = (e.t == "Sea Beast") and 300 or M.fh
+						local d = (part.Position + Vector3.new(0, fhNow, 0)) - hrp.Position
 						M.fbv.Velocity = d.Magnitude > 6 and d.Unit * math.min(d.Magnitude * 3, 300) or Vector3.zero
 						-- escolhe a arma da vez: usa as skills dela; quando estão em cooldown passa para outra marcada
 						local list = weaponList()
@@ -12962,25 +12976,25 @@ function showMainPanel()
 							return nil
 						end
 						local switchTo
+						local function nextOf(w2) return list[(table.find(list, w2) % #list) + 1] end
 						if not M.curW or not table.find(list, M.curW) then
-							switchTo = pick(0) or list[1]
+							switchTo = list[1]
 						elseif not M.skills then
 							if tick() - M.wSwitch > ((M.curW == "Gun") and 5 or 3.5) then
-								switchTo = list[(table.find(list, M.curW) % #list) + 1]
+								switchTo = nextOf(M.curW)
 							end
-						elseif tick() - M.wSwitch > 0.8 then
+						elseif #list > 1 then
+							-- usa TODAS as skills da arma da vez (Z, X, C, V) e só então troca para a próxima marcada (e assim por diante)
 							if M.curW == "Gun" then
-								for _, cand in ipairs(list) do
-									if cand ~= "Gun" and readyCount(cand) > 0 then switchTo = cand break end
-								end
-							elseif readyCount(M.curW) == 0 then
-								local nx = pick(table.find(list, M.curW))
-								if nx and nx ~= M.curW then switchTo = nx end
+								if tick() - M.wSwitch > 5 then switchTo = nextOf("Gun") end
+							elseif M.roundDone and tick() - M.wSwitch > 0.8 then
+								switchTo = nextOf(M.curW)
 							end
 						end
 						if switchTo and switchTo ~= M.curW then
 							releaseClick()
 							M.curW = switchTo
+							M.round, M.roundDone = nil, false
 							M.wSwitch = tick()
 						end
 						local w = M.curW
@@ -13005,12 +13019,25 @@ function showMainPanel()
 							M.combo = (M.combo % 4) + 1
 							if BossLogic.attackEvent then pcall(function() BossLogic.attackEvent:FireServer(0.3, M.combo) end) end
 							if BossLogic.hitEvent then pcall(function() BossLogic.hitEvent:FireServer(part, {}) end) end
-							if M.skills and tick() - M.lastSkill > 0.45 then
+							if M.skills and tick() - M.lastSkill > 0.3 then
+								M.round = M.round or {start = tick(), done = {}}
 								local ready = readyKeys(w, tool)
-								if #ready > 0 then
+								local press = {}
+								for _, k in ipairs(ready) do
+									if not M.round.done[k] then table.insert(press, k) M.round.done[k] = true end
+								end
+								if #press > 0 then
 									M.lastSkill = tick()
+									M.round.last = tick()
 									aimAt(part.Position)
-									pressKeys(ready, w, 0.08)
+									pressKeys(press, w, 0.08)
+								else
+									local allDone = true
+									for _, kv in ipairs(KEYS) do if not M.round.done[kv[2]] then allDone = false end end
+									if allDone or tick() - M.wSwitch > 0.4 then -- nada pronto: troca na hora
+										M.roundDone = true
+										if #list == 1 then M.round = nil end
+									end
 								end
 							end
 						end
