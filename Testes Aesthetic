@@ -12781,7 +12781,15 @@ function showMainPanel()
 								if n and n >= 0 then M.cmpLvl = math.clamp(n, 1, 6) end
 							end
 						end)
-						if M.cmpLvl then return M.cmpLvl end
+						if M.cmpLvl then
+							if M.cmpPrint ~= M.cmpLvl then M.cmpPrint = M.cmpLvl print("[Aetheris Marítimo] danger lido do Number: " .. tostring(M.cmpLvl)) end
+							return M.cmpLvl
+						end
+						if not M.cmpWarned and tick() - (M.cmpFirst or tick()) > 6 then
+							M.cmpWarned = true
+							print("[Aetheris Marítimo] caminho do Number (Compass.Dial.Danger.Level.Number) não encontrado/sem número: usando outras fontes")
+						end
+						M.cmpFirst = M.cmpFirst or tick()
 						pcall(function()
 							local cands = {}
 							for _, d in ipairs(player.PlayerGui:GetDescendants()) do
@@ -13034,12 +13042,29 @@ function showMainPanel()
 							M.combo = (M.combo % 4) + 1
 							if BossLogic.attackEvent then pcall(function() BossLogic.attackEvent:FireServer(0.3, M.combo) end) end
 							if BossLogic.hitEvent then pcall(function() BossLogic.hitEvent:FireServer(part, {}) end) end
-							if M.skills and tick() - M.lastSkill > 0.3 then
-								M.round = M.round or {start = tick(), done = {}}
+							if M.skills and tick() - M.lastSkill > 0.3 and tick() - M.wSwitch > 0.35 then
+								M.round = M.round or {start = tick(), done = {}, pressed = {}}
 								local ready = readyKeys(w, tool)
 								local press = {}
+								local isReady = {}
+								for _, k in ipairs(ready) do isReady[k] = true end
+								-- tecla apertada que deixou de estar pronta = skill usada (cooldown começou)
+								for k, pr in pairs(M.round.pressed) do
+									if not isReady[k] then M.round.done[k] = true
+									elseif pr.n >= 3 and tick() - pr.t > 0.45 then M.round.done[k] = true end
+								end
 								for _, k in ipairs(ready) do
-									if not M.round.done[k] then table.insert(press, k) M.round.done[k] = true end
+									if not M.round.done[k] then
+										local pr = M.round.pressed[k]
+										if not pr then
+											table.insert(press, k)
+											M.round.pressed[k] = {t = tick(), n = 1}
+										elseif tick() - pr.t > 0.45 then
+											-- continua pronta: o jogo ignorou o toque (ex.: arma ainda equipando) → aperta de novo
+											table.insert(press, k)
+											pr.t, pr.n = tick(), pr.n + 1
+										end
+									end
 								end
 								if #press > 0 then
 									M.lastSkill = tick()
@@ -13110,8 +13135,22 @@ function showMainPanel()
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
 							local pos = hull.Position
 							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
-						elseif M.driveWas then
-							if seat then pcall(function() seat.Throttle = 0 end) end
+						else
+							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
+							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
+							if tick() - (M.mvAt or 0) > 0.25 then
+								M.mvAt = tick()
+								local mv = shipMovement()
+								if mv then pcall(function() mv.Throttle = 0 end) end
+							end
+							if M.driveWas or M.braking then
+								M.braking = true
+								pcall(function()
+									local v = hull.AssemblyLinearVelocity
+									hull.AssemblyLinearVelocity = Vector3.new(v.X * 0.85, v.Y, v.Z * 0.85)
+								end)
+								if hull.AssemblyLinearVelocity.Magnitude < 3 then M.braking = false end
+							end
 						end
 						M.driveWas = d ~= nil
 					end
