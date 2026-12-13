@@ -631,7 +631,7 @@ do
 		{"indisponível", "unavailable"}, {"não encontrado", "not found"}, {" de ", " of "},
 		{"Velocidade máx", "Max speed"}, {"Aceleração (por frame)", "Acceleration (per frame)"}, {"Altura sobre a água", "Height above water"},
 		{"Acelerar Barco", "Boost Boat"}, {"Modificar Barco", "Ship Modifier"}, {"Notificações", "Notifications"}, {"Notificação de teste", "Test notification"}, {"Tempo da notificação", "Notification time"}, {"Painel carregado com sucesso", "Panel loaded successfully"}, {"Posição", "Position"}, {"Embaixo", "Bottom"}, {"Em cima", "Top"}, {"Barco", "Boat"}, {"Entre em um barco", "Get in a boat"}, {"Desligado", "Off"},
-		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Auto Marítimo", "Auto Maritime"}, {"Caçar: ", "Hunt: "}, {"Chegar até: ", "Reach: "}, {"Barco: ", "Boat: "}, {"Marítimo: velocidade do barco", "Maritime: boat speed"}, {"Marítimo: altura do barco sobre a água", "Maritime: boat height above water"}, {"Marítimo: marcar este ponto como o nível escolhido", "Maritime: mark this spot as the chosen level"}, {"Marítimo: apagar pontos marcados", "Maritime: clear marked spots"}, {"Marítimo: listar textos de nível no F9", "Maritime: list level texts in F9"}, {"Marítimo: mapa do trajeto", "Maritime: route map"}, {"Presets de Armas", "Weapon Presets"}, {"Preset: ", "Preset: "}, {"Salvar armas atuais no preset escolhido", "Save current weapons to selected preset"}, {"Marítimo: usar skills de cada arma", "Maritime: use each weapon's skills"}, {"Armas: ", "Weapons: "}, {"Marítimo: altura sobre o monstro", "Maritime: height above monster"}, {"Marítimo: studs por nível (se não ler o nível)", "Maritime: studs per level (if level unreadable)"}, {"Infinito", "Infinite"}, {"Indra: buscar God's Chalice sozinho", "Indra: get God's Chalice automatically"}, {"Chalice por: ", "Chalice via: "}, {"Baús", "Chests"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Largura do HUD", "HUD width"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
+		{"★ Favoritos", "★ Favorites"}, {"Voar até o botão", "Fly to button"}, {"Deslizar", "Slide"}, {"Mola (elástico)", "Spring (elastic)"}, {"Animação: ", "Animation: "}, {"Limpar tudo", "Clear all"}, {"NOVO", "NEW"}, {"Dash Longo", "Long Dash"}, {"Velocidade extra do dash", "Extra dash speed"}, {"Duração máxima do impulso", "Max boost duration"}, {"Mudar de direção durante o dash", "Change direction during dash"}, {"Parar em paredes", "Stop at walls"}, {"Silent Aim Universal", "Universal Silent Aim"}, {"Players e NPCs", "Players and NPCs"}, {"Só players", "Players only"}, {"Só NPCs", "NPCs only"}, {"Mais perto da referência", "Closest to reference"}, {"Mais perto de mim", "Closest to me"}, {"Menor vida", "Lowest health"}, {"Alvos: ", "Targets: "}, {"Prioridade: ", "Priority: "}, {"Parte: ", "Part: "}, {"Tronco", "Torso"}, {"Cabeça", "Head"}, {"Aim FOV (0 = tela toda)", "Aim FOV (0 = whole screen)"}, {"Mirar no que está: ", "Aim at what is: "}, {"No centro da tela", "At the screen center"}, {"Perto do meu click", "Near my click"}, {"Mostrar círculo do Aim FOV", "Show Aim FOV circle"}, {"Ignorar amigos do Roblox", "Ignore Roblox friends"}, {"Só mirar em skills e ataques (não afeta Soru/Dash)", "Only aim skills and attacks (not Soru/Dash)"}, {"Ignorar aliados do Aim", "Ignore Aim allies"},  {"Limpar Stun/Busy", "Clear Stun/Busy"}, {"Liberar ações travadas (busy)", "Free locked actions (busy)"}, {"Atacar mesmo atordoado", "Attack even when stunned"}, {"Impedir cair no chão (ragdoll)", "Prevent falling down (ragdoll)"}, {"Restaurar velocidade e pulo congelados", "Restore frozen speed and jump"},  {"Bosses vivos agora", "Live bosses"}, {"Fruta no mapa", "Fruit on map"}, {"Copiar Job ID", "Copy Job ID"}, {"Tempo no servidor", "Server time"}, {"Tempo de uso do hub", "Hub uptime"}, {"Tarefa extra", "Extra task"}, {"Nenhum boss vivo por perto.", "No live boss nearby."},  {"Sobre o Aetheris Hub", "About Aetheris Hub"}, {"Como usar", "How to use"}, {"Novidades", "What's new"}, {"Avisos", "Notices"}, {"Script feito por Noahzin.", "Script made by Noahzin."}, {"Executor suportado: Delta.", "Supported executor: Delta."}, {"Executores: Delta, Arceus X", "Executors: Delta, Arceus X"}, {"Use por sua conta e risco.", "Use at your own risk."},  {"Auto Raça V4", "Auto Race V4"}, {"Rotação de Skills", "Skill Rotation"}, {"Auto Guardar Fruta", "Auto Store Fruit"}, {"Auto Comprar da Loja", "Auto Buy from Shop"}, {"Só ativar com inimigo por perto", "Only activate with enemy nearby"}, {"Só com inimigo por perto", "Only with enemy nearby"}, {"Usar Click (ataque básico)", "Use Click (basic attack)"}, {"Intervalo entre skills", "Delay between skills"}, {"Alcance do inimigo", "Enemy range"}, {"Preço máximo", "Max price"}, {"Comprar: ", "Buy: "}, {"A mais barata", "Cheapest"}, {"A mais cara possível", "Most expensive possible"}, {"Fruta específica", "Specific fruit"}, {"Equipada", "Held"}, {"Arma de fogo", "Gun"}, {"Modo: ", "Mode: "}, {"Rotação desligada", "Rotation off"},  {"Farm por Material", "Material Farm"}, {"Auto Mastery", "Auto Mastery"}, {"Auto Comprar", "Auto Buy"}, {"Trocar de servidor", "Switch server"}, {"Copiar link do servidor", "Copy server link"}, {"Procurar: Ilha Mirage", "Find: Mirage Island"}, {"Procurar: Ilha Kitsune", "Find: Kitsune Island"}, {"Procurar: Ilha Pré-histórica", "Find: Prehistoric Island"}, {"Procurar: Fruta no mapa", "Find: Fruit on map"}, {"Auto Hop (trocar até achar)", "Auto Hop (switch until found)"}, {"Entrar na Marinha", "Join Marines"}, {"Entrar nos Piratas", "Join Pirates"}, {"Auto Eventos", "Auto Events"}, {"Mirage: pegar objetos da ilha", "Mirage: collect island objects"}, {"Mirage: olhar para a lua", "Mirage: look at the moon"}, {"Kitsune: coletar chamas e interagir", "Kitsune: collect flames and interact"}, {"Pré-histórica: coletar ovos e ossos", "Prehistoric: collect eggs and bones"}, {"Interagir com qualquer objeto da ilha", "Interact with any island object"}, {"Copiar objetos da ilha", "Copy island objects"}, {"Resgatar todos os códigos", "Redeem all codes"}, {"Incluir códigos que resetam stats", "Include stat-reset codes"}, {"Estilo de luta: ", "Fighting style: "}, {"Comprar Geppo", "Buy Geppo"}, {"Comprar Buso (Haki de Armamento)", "Buy Buso (Armament Haki)"}, {"Comprar Soru", "Buy Soru"}, {"Comprar Ken (Observação)", "Buy Ken (Observation)"}, {"Tentar a cada", "Try every"}, {"Voltar ao lugar depois de comprar", "Return to spot after buying"}, {"Mastery · Fila de Armas", "Mastery · Weapon Queue"}, {"Usar fila de armas", "Use weapon queue"}, {"Fila: Melee", "Queue: Melee"}, {"Fila: Fruta", "Queue: Fruit"}, {"Fila: Espada", "Queue: Sword"}, {"Fila: Arma de fogo", "Queue: Gun"}, {"Minutos por arma (0 = só pela meta)", "Minutes per weapon (0 = goal only)"}, {"Mob: ", "Mob: "}, {"Ignorar mobs com nível abaixo de (0 = não)", "Ignore mobs below level (0 = off)"}, {"Ignorar bosses", "Ignore bosses"}, {"Ignorar mobs além de", "Ignore mobs farther than"}, {"Intervalo entre skills", "Delay between skills"}, {"Tempo segurando a skill", "Skill hold time"}, {"Modo celular (não trocar para PC ao usar skill)", "Mobile mode (don't switch to PC when using skills)"}, {"Usar skills só a menos de", "Use skills only within"}, {"Método: ", "Method: "}, {"Padrão (mouse)", "Default (mouse)"}, {"Aim Assist do jogo + mouse", "Game Aim Assist + mouse"}, {"Mouse do jogo + Aim Assist (recomendado)", "Game mouse + Aim Assist (recommended)"}, {"AAIM do jogo (só players)", "Game AAIM (players only)"}, {"Aim Assist do jogo (sem hook)", "Game Aim Assist (no hook)"}, {"Completo (mouse + raios)", "Full (mouse + rays)"}, {"Cursor real", "Real cursor"}, {"Girar câmera", "Rotate camera"}, {"Mirar à frente do alvo (prever movimento)", "Lead the target (predict movement)"}, {"Parar na maestria (0 = nunca)", "Stop at mastery (0 = never)"}, {"Alcance para achar inimigos", "Enemy search range"}, {"Usar skills (Fruta/Arma de fogo)", "Use skills (Fruit/Gun)"}, {"Ligar o Silent Aim junto (skills)", "Turn on Silent Aim too (skills)"}, {"Raid Automática", "Auto Raid"}, {"Lista de Eventos", "Event List"}, {"Material: ", "Material: "}, {"Parar ao ter (0 = nunca)", "Stop at amount (0 = never)"}, {"Iniciar a raid sozinho", "Start raid automatically"}, {"Pagar com: ", "Pay with: "}, {"Dinheiro (Beli)", "Money (Beli)"}, {"Fruta (a mais barata)", "Fruit (cheapest)"}, {"Avisar quando um evento começar", "Notify when an event starts"}, {"Ilha Mirage", "Mirage Island"}, {"Ilha Kitsune", "Kitsune Island"}, {"Ilha Pré-histórica", "Prehistoric Island"}, {"Lua Cheia", "Full Moon"}, {"Auto Marítimo", "Auto Maritime"}, {"Caçar: ", "Hunt: "}, {"Chegar até: ", "Reach: "}, {"Barco: ", "Boat: "}, {"Marítimo: velocidade do barco", "Maritime: boat speed"}, {"Marítimo: altura do barco sobre a água", "Maritime: boat height above water"}, {"Marítimo: marcar este ponto como o nível escolhido", "Maritime: mark this spot as the chosen level"}, {"Marítimo: apagar pontos marcados", "Maritime: clear marked spots"}, {"Marítimo: listar textos de nível no F9", "Maritime: list level texts in F9"}, {"Marítimo: listar bússola no F9", "Maritime: list compass in F9"}, {"Marítimo: mapa do trajeto", "Maritime: route map"}, {"Presets de Armas", "Weapon Presets"}, {"Preset: ", "Preset: "}, {"Salvar armas atuais no preset escolhido", "Save current weapons to selected preset"}, {"Marítimo: usar skills de cada arma", "Maritime: use each weapon's skills"}, {"Armas: ", "Weapons: "}, {"Marítimo: altura sobre o monstro", "Maritime: height above monster"}, {"Marítimo: studs por nível (se não ler o nível)", "Maritime: studs per level (if level unreadable)"}, {"Infinito", "Infinite"}, {"Indra: buscar God's Chalice sozinho", "Indra: get God's Chalice automatically"}, {"Chalice por: ", "Chalice via: "}, {"Baús", "Chests"}, {"Inativo", "Inactive"}, {"Ativo", "Active"}, {"Cor: ", "Color: "}, {"Tamanho do HUD", "HUD size"}, {"Largura do HUD", "HUD width"}, {"Transparência do HUD", "HUD transparency"}, {"HUD compacto (sem cabeçalho)", "Compact HUD (no header)"}, {"Travar posição do HUD", "Lock HUD position"}, {"Resetar posição do HUD", "Reset HUD position"}, {"Roxo", "Purple"}, {"Verde", "Green"}, {"Vermelho", "Red"}, {"Laranja", "Orange"}, {"Rosa", "Pink"},  {"Nada fixado ainda", "Nothing pinned yet"}, {" seção fixada", " section pinned"}, {" seções fixadas", " sections pinned"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar.", "No favorite sections yet. Tap the ★ next to a section name to favorite it."},
 		{"Utilidades", "Utilities"},
 		{"Remover Partículas", "Remove Particles"}, {"Remover Rastros e Feixes", "Remove Trails and Beams"}, {"Remover Luzes", "Remove Lights"},
 		{"Sem Sombras nas Peças", "No Part Shadows"}, {"Materiais Simples", "Simple Materials"}, {"Remover Reflexos das Peças", "Remove Part Reflections"},
@@ -12755,6 +12755,48 @@ function showMainPanel()
 						end
 						return best
 					end
+					-- Bússola do jogo: ao redor dela aparece o nível do mar. Procura GUIs com "compass"/"bússola" no nome (ou nos pais)
+					local function isCompass(inst)
+						local a, n = inst, 0
+						while a and a ~= game and n < 8 do
+							local low = a.Name:lower()
+							if low:find("compass", 1, true) or low:find("bussola", 1, true) or low:find("bússola", 1, true) then return true end
+							a = a.Parent
+							n = n + 1
+						end
+						return false
+					end
+					local function compassLevel()
+						if tick() - (M.cmpAt or 0) < 0.7 then return M.cmpLvl end
+						M.cmpAt = tick()
+						M.cmpLvl = nil
+						pcall(function()
+							local cands = {}
+							for _, d in ipairs(player.PlayerGui:GetDescendants()) do
+								if d:IsA("TextLabel") and d.Text ~= "" and not d:IsDescendantOf(screenGui) and isCompass(d) then
+									local vis = d.Visible and d.TextTransparency < 0.9
+									local a = d.Parent
+									while a and vis and a:IsA("GuiObject") do
+										if not a.Visible then vis = false end
+										a = a.Parent
+									end
+									if vis then
+										local low = d.Text:lower()
+										local n = tonumber(string.match(low, "%d+"))
+										if n and n >= 1 and n <= 6 then
+											-- texto com "level/danger/zone/nível" tem prioridade; número solto só vale se for o único
+											local tagged = low:find("level", 1, true) or low:find("danger", 1, true) or low:find("zone", 1, true) or low:find("nível", 1, true) or low:find("nivel", 1, true)
+											table.insert(cands, {n = n, tagged = tagged ~= nil})
+										end
+									end
+								end
+							end
+							for _, c in ipairs(cands) do if c.tagged then M.cmpLvl = c.n break end end
+							if not M.cmpLvl and #cands == 1 then M.cmpLvl = cands[1].n end
+						end)
+						return M.cmpLvl
+					end
+					M.isCompass, M.compassLevel = isCompass, compassLevel
 					-- nível do mar: tenta ler o texto do jogo ("Danger Level"/"Sea Level"/"Zone"); senão estima pela distância ao porto
 					local function readLevel(boatPos)
 						if tick() - M.lvlScan > 4 or (M.lvlObj and not M.lvlObj.Parent) then
@@ -12773,7 +12815,7 @@ function showMainPanel()
 								end
 							end)
 						end
-						local game_lvl
+						local game_lvl = compassLevel()
 						-- atributos com "danger"/"sealevel" no workspace, jogador ou personagem
 						pcall(function()
 							for _, holder in ipairs({workspace, player, player.Character, game:GetService("ReplicatedStorage")}) do
@@ -12798,7 +12840,7 @@ function showMainPanel()
 							M.dist = (Vector3.new(boatPos.X, 0, boatPos.Z) - Vector3.new(M.dock.X, 0, M.dock.Z)).Magnitude
 							est = math.clamp(math.floor(M.dist / M.band) + 1, 1, 6)
 						end
-						M.lvlSrc = game_lvl and "jogo" or "estimado"
+						M.lvlSrc = M.cmpLvl and "bússola" or (game_lvl and "jogo" or "estimado")
 						return game_lvl, est
 					end
 					-- ===== combate próprio: flutua em cima do monstro e reveza as armas marcadas =====
@@ -13818,6 +13860,27 @@ function showMainPanel()
 						mkBtn("Marítimo: apagar pontos marcados", function()
 							M.calib = {}
 							if AetherisNotify then AetherisNotify("Pontos marcados apagados", Color3.fromRGB(150, 220, 255), 2) end
+						end)
+						mkBtn("Marítimo: listar bússola no F9", function()
+							local n = 0
+							pcall(function()
+								for _, d in ipairs(player.PlayerGui:GetDescendants()) do
+									if not d:IsDescendantOf(screenGui) and M.isCompass(d) and (d:IsA("TextLabel") or d:IsA("ImageLabel") or d:IsA("Frame")) then
+										n = n + 1
+										print("[Aetheris Bússola] " .. d:GetFullName() .. " [" .. d.ClassName .. "] " .. (d:IsA("TextLabel") and ("texto='" .. d.Text .. "' ") or "") .. "visível=" .. tostring(d.Visible))
+									end
+								end
+								local char = player.Character
+								for _, holder in ipairs({char, player:FindFirstChild("Backpack")}) do
+									if holder then for _, tl in ipairs(holder:GetChildren()) do
+										if tl:IsA("Tool") and tl.Name:lower():find("compass", 1, true) then
+											print("[Aetheris Bússola] item: " .. tl:GetFullName())
+											for k, v in pairs(tl:GetAttributes()) do print("   atributo " .. tostring(k) .. " = " .. tostring(v)) end
+										end
+									end end
+								end
+							end)
+							if AetherisNotify then AetherisNotify("Bússola: " .. n .. " elementos no F9. Nível lido: " .. tostring(M.compassLevel()), Color3.fromRGB(150, 220, 255), 4) end
 						end)
 						mkBtn("Marítimo: listar textos de nível no F9", function()
 							local n = 0
@@ -16261,6 +16324,32 @@ function showMainPanel()
 					end
 					return nil
 				end
+				-- "puxa" o jogador até o ponto: voa em linha reta (com noclip) em vez de teleportar; fica parado ao chegar
+				local function pullTo(hrp, pos, speed)
+					speed = speed or 320
+					local char = hrp.Parent
+					local bv = Instance.new("BodyVelocity")
+					bv.MaxForce = Vector3.new(1e8, 1e8, 1e8)
+					bv.Velocity = Vector3.zero
+					bv.Parent = hrp
+					local t0, lastStream = tick(), 0
+					local maxT = math.clamp((pos - hrp.Position).Magnitude / speed + 6, 6, 60)
+					while B.token ~= 0 and tick() - t0 < maxT and hrp.Parent do
+						local d = pos - hrp.Position
+						if d.Magnitude < 5 then break end
+						if tick() - lastStream > 1.5 then
+							lastStream = tick()
+							pcall(function() player:RequestStreamAroundAsync(pos) end)
+						end
+						bv.Velocity = d.Unit * math.min(speed, d.Magnitude * 6 + 20)
+						for _, part in ipairs(char:GetDescendants()) do
+							if part:IsA("BasePart") then part.CanCollide = false end
+						end
+						task.wait(0.05)
+					end
+					bv.Velocity = Vector3.zero
+					bv:Destroy()
+				end
 				local function attempt(comm, key, label, ...)
 					local args = {...}
 					local npcKey = key == "style" and args[1] or label
@@ -16274,9 +16363,8 @@ function showMainPanel()
 							-- 1) posição guardada do NPC: teleporta até lá e espera ele carregar
 							local stored = findNpcStored(words)
 							if stored then
-								pcall(function() hrp.CFrame = CFrame.new(stored + Vector3.new(0, 6, 0)) end)
 								moved = true
-								pcall(function() player:RequestStreamAroundAsync(stored) end)
+								pullTo(hrp, stored + Vector3.new(0, 6, 0))
 								for k = 1, 40 do
 									if B.token == 0 then break end
 									task.wait(0.3)
@@ -16284,7 +16372,6 @@ function showMainPanel()
 									if part then break end
 									-- continua em cima da posição guardada e reforça o streaming
 									if k % 6 == 0 then
-										pcall(function() hrp.CFrame = CFrame.new(stored + Vector3.new(0, 6, 0)) end)
 										pcall(function() player:RequestStreamAroundAsync(stored) end)
 									end
 								end
@@ -16304,9 +16391,8 @@ function showMainPanel()
 								end
 							end
 							if spot then
-								pcall(function() hrp.CFrame = spot.CFrame * CFrame.new(0, 6, 0) end)
 								moved = true
-								pcall(function() player:RequestStreamAroundAsync(spot.Position) end)
+								pullTo(hrp, spot.Position + Vector3.new(0, 6, 0))
 								for _ = 1, 16 do
 									if B.token == 0 then break end
 									task.wait(0.5)
@@ -16317,14 +16403,9 @@ function showMainPanel()
 						end
 						if part then
 							-- teleporta EM CIMA do NPC e se mantém ali enquanto compra/equipa
-							for _ = 1, 4 do
-								pcall(function()
-									hrp.AssemblyLinearVelocity = Vector3.zero
-									hrp.CFrame = CFrame.new(part.Position + Vector3.new(0, 3, 1.5))
-								end)
-								task.wait(0.15)
-							end
+							pullTo(hrp, part.Position + Vector3.new(0, 3, 1.5))
 							moved = true
+							task.wait(0.3)
 						elseif not B.told["npc" .. key] then
 							B.told["npc" .. key] = true
 							note("Auto Comprar: NPC de " .. label .. " não encontrado. Pode estar em outro mar.", Color3.fromRGB(255, 180, 120))
@@ -16336,7 +16417,7 @@ function showMainPanel()
 						task.wait(0.3)
 						pcall(function()
 							local h = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
-							if h then h.CFrame = origin end
+							if h then pullTo(h, origin.Position) end
 						end)
 					end
 				end
@@ -18158,8 +18239,8 @@ function showMainPanel()
 	local secFrutaEsp = createSection(frutaPage, "Fruit ESP", sectionIcons.FruitEsp)
 
 	local fruitConfig = {
-		MaxDistance  = 2000,
-		CullDistance = 3000,
+		MaxDistance  = 1e9,
+		CullDistance = 1e9,
 		HeldColor    = Color3.fromRGB(255, 60, 60),
 		HeldText     = "EM MÃOS",
 		TickInterval = 1 / 20,
@@ -18196,9 +18277,64 @@ function showMainPanel()
 		return obj:IsA("Tool") and string.find(obj.Name:lower(), "fruit", 1, true) ~= nil
 	end
 
+	-- Fantasmas: o mapa só carrega perto de você; quando uma fruta distante sai da memória, o ESP guarda o último ponto
+	-- dela (nome + distância) e continua mostrando. Some quando a fruta volta a carregar, ou ao chegar perto e ela não estar lá.
+	local fruitGhosts = {}
+	local function clearGhost(g)
+		if g.billboard then pcall(function() g.billboard:Destroy() end) end
+		if g.part then pcall(function() g.part:Destroy() end) end
+		for i = #fruitGhosts, 1, -1 do if fruitGhosts[i] == g then table.remove(fruitGhosts, i) end end
+	end
+	local function makeGhost(name, pos)
+		for _, g in ipairs(fruitGhosts) do
+			if g.name == name and (g.pos - pos).Magnitude < 15 then return end
+		end
+		local part = Instance.new("Part")
+		part.Anchored, part.CanCollide, part.CanQuery, part.CanTouch = true, false, false, false
+		part.Transparency = 1
+		part.Size = Vector3.new(1, 1, 1)
+		part.Position = pos
+		part.Parent = workspace.CurrentCamera
+		local bb = Instance.new("BillboardGui")
+		bb.Adornee = part
+		bb.Size = UDim2.fromOffset(180, 38)
+		bb.StudsOffset = Vector3.new(0, 2.5, 0)
+		bb.AlwaysOnTop = true
+		bb.Enabled = false
+		bb.Parent = screenGui
+		local t1 = Instance.new("TextLabel")
+		t1.Size = UDim2.new(1, 0, 0, 18)
+		t1.BackgroundTransparency = 1
+		t1.TextColor3 = _G_ColorFruitName
+		t1.TextStrokeTransparency = 0.2
+		t1.Font = currentGlobalFont
+		t1.TextSize = 12
+		t1.Text = name
+		t1.Parent = bb
+		local t2 = Instance.new("TextLabel")
+		t2.Position = UDim2.fromOffset(0, 19)
+		t2.Size = UDim2.new(1, 0, 0, 16)
+		t2.BackgroundTransparency = 1
+		t2.TextColor3 = _G_ColorFruitDist
+		t2.TextStrokeTransparency = 0.2
+		t2.Font = currentGlobalFont
+		t2.TextSize = 11
+		t2.Parent = bb
+		table.insert(fruitGhosts, {name = name, pos = pos, part = part, billboard = bb, nameL = t1, distL = t2, at = tick()})
+	end
+
 	local function removeFruitESP(tool)
 		local data = fruitEspObjects[tool]
 		if not data then return end
+		pcall(function()
+			if not data.isHeld and data.handle then
+				local r = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local hp = data.handle.Position
+				if r and (hp - r.Position).Magnitude > 250 and tool.Parent ~= player.Backpack then
+					makeGhost(tool.Name, hp)
+				end
+			end
+		end)
 		if data.highlight then data.highlight:Destroy() end
 		if data.billboard then data.billboard:Destroy() end
 		if data.ancestryConn then data.ancestryConn:Disconnect() end
@@ -18236,6 +18372,10 @@ function showMainPanel()
 		if fruitEspObjects[tool] then return end
 		local handle = tool:FindFirstChild("Handle")
 		if not handle or not handle:IsA("BasePart") then return end
+		for i = #fruitGhosts, 1, -1 do
+			local g = fruitGhosts[i]
+			if g and g.name == tool.Name and (g.pos - handle.Position).Magnitude < 40 then clearGhost(g) end
+		end
 
 		local highlight = Instance.new("Highlight")
 		highlight.Name = "FruitESPHighlight"
@@ -18588,6 +18728,7 @@ function showMainPanel()
 	addToggle(secFrutaEsp, "Ativar Fruit ESP", function(state)
 		fruitEspMasterEnabled = state
 		if not state then
+			for _, g in ipairs(fruitGhosts) do g.billboard.Enabled = false end
 			for _, data in pairs(fruitEspObjects) do
 				if data.highlight.Enabled then data.highlight.Enabled = false end
 				if data.billboard.Enabled then data.billboard.Enabled = false end
@@ -18634,6 +18775,22 @@ function showMainPanel()
 		local nameV  = fruitEnabledOptions.Name
 		local distV  = fruitEnabledOptions.Distance
 		local chamsV = fruitEnabledOptions.Chams
+
+		for i = #fruitGhosts, 1, -1 do
+			local g = fruitGhosts[i]
+			if g then
+				local d = (g.pos - rootPos).Magnitude
+				if d < 120 or tick() - g.at > 900 then
+					clearGhost(g)
+				else
+					local want = nameV or distV
+					if g.billboard.Enabled ~= want then g.billboard.Enabled = want end
+					g.nameL.Text = nameV and g.name or ""
+					g.distL.Text = distV and string.format("%.0f studs", d) or ""
+					g.distL.Position = UDim2.fromOffset(0, nameV and 19 or 11)
+				end
+			end
+		end
 
 		for i = #fruitList, 1, -1 do
 			local tool = fruitList[i]
