@@ -12926,6 +12926,21 @@ function showMainPanel()
 						end
 						return out
 					end
+					local function availKeys(tool)
+						local out = {}
+						pcall(function()
+							local main = player.PlayerGui:FindFirstChild("Main")
+							local sk = main and main:FindFirstChild("Skills")
+							local frames = sk and tool and sk:FindFirstChild(tool.Name)
+							if frames then
+								for _, kv in ipairs(KEYS) do
+									if frames:FindFirstChild(kv[1]) then table.insert(out, kv[2]) end
+								end
+							end
+						end)
+						if #out == 0 then for _, kv in ipairs(KEYS) do table.insert(out, kv[2]) end end
+						return out
+					end
 					local function pressKeys(keys, w, hold)
 						M.usedAt[w] = tick()
 						for _, k in ipairs(keys) do
@@ -13033,8 +13048,9 @@ function showMainPanel()
 									pressKeys(press, w, 0.08)
 								else
 									local allDone = true
-									for _, kv in ipairs(KEYS) do if not M.round.done[kv[2]] then allDone = false end end
-									if allDone or tick() - M.wSwitch > 0.4 then -- nada pronto: troca na hora
+									-- só conta as skills que a arma realmente tem (ex.: só Z e X)
+									for _, kv in ipairs(availKeys(tool)) do if not M.round.done[kv] then allDone = false end end
+									if allDone or tick() - M.wSwitch > 1 then -- nada pronto: troca depois de 1s
 										M.roundDone = true
 										if #list == 1 then M.round = nil end
 									end
@@ -13524,7 +13540,10 @@ function showMainPanel()
 													local lvl = lg or le
 													local cal = M.calib[goal]
 													local reached
-													if cal then
+													if lg then
+														-- nível lido do jogo (bússola): para exatamente no nível escolhido; ∞ nunca para
+														reached = goal < 99 and lg >= goal
+													elseif cal then
 														-- ponto marcado por você para esse nível: vale só a distância do Tiki
 														reached = goal < 99 and (M.dist or 0) >= cal
 													else
