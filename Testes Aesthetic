@@ -13101,6 +13101,28 @@ function showMainPanel()
 							if M.skills and tick() - M.lastSkill > 0.3 and tick() - M.wSwitch > 0.35 then
 								M.round = M.round or {start = tick(), done = {}, pressed = {}}
 								local ready = readyKeys(w, tool)
+								M.diag = M.diag or {}
+								if not M.diag[tool.Name] then
+									M.diag[tool.Name] = true
+									pcall(function()
+										local main = player.PlayerGui:FindFirstChild("Main")
+										local sk = main and main:FindFirstChild("Skills")
+										local fr = sk and sk:FindFirstChild(tool.Name)
+										print("[Aetheris Marítimo] diag arma '" .. tool.Name .. "' barra de skills: " .. (fr and "achada" or "NÃO achada (usa tempo fixo de 7s)"))
+										if fr then
+											for _, kv in ipairs(KEYS) do
+												local f = fr:FindFirstChild(kv[1])
+												local cd = f and f:FindFirstChild("Cooldown")
+												print("   " .. kv[1] .. ": " .. (f and "frame ok" or "sem frame") .. (cd and (" cooldown visível=" .. tostring(cd.Visible) .. " tamanho=" .. tostring(cd.Size.X.Scale)) or ""))
+											end
+										end
+									end)
+								end
+								do
+									local rk = {}
+									for _, k in ipairs(ready) do table.insert(rk, k.Name) end
+									AetherisHud.set("Marítimo", "combate: " .. tostring(w) .. " · prontas: " .. (#rk > 0 and table.concat(rk, ",") or "nenhuma"))
+								end
 								local press = {}
 								local isReady = {}
 								for _, k in ipairs(ready) do isReady[k] = true end
@@ -13203,10 +13225,15 @@ function showMainPanel()
 						else
 							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
 							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
-							if tick() - (M.mvAt or 0) > 0.25 then
+							if tick() - (M.mvAt or 0) > 1 then
 								M.mvAt = tick()
-								local mv = shipMovement()
-								if mv then pcall(function() mv.Throttle = 0 end) end
+								M.mvCache = shipMovement()
+							end
+							if M.mvCache then
+								pcall(function()
+									M.mvCache.Throttle = 0
+									if typeof(M.mvCache.Velocity) == "Instance" then M.mvCache.Velocity.Value = 0 else M.mvCache.Velocity = 0 end
+								end)
 							end
 							-- freio forte: BodyVelocity parada no casco segura o barco, mesmo que o jogo ou o "Modificar Barco" tentem andar
 							if not M.brakeBV or M.brakeBV.Parent ~= hull then
@@ -13287,6 +13314,10 @@ function showMainPanel()
 						local hull = hullOf(boat)
 						if not hull then return end
 						M.driveDir, M.driveSpeed = dir, speed
+						if M.modPaused then
+							M.modPaused = false
+							if AetherisBoat then pcall(AetherisBoat.setEnabled, true) end
+						end
 					end
 					-- distância livre à frente: só conta o mapa/terreno (ignora barcos, jogadores e monstros)
 					local function rayDist(boat, dir, maxd)
@@ -13633,7 +13664,11 @@ function showMainPanel()
 										status("combate: " .. wanted.t .. " (" .. wanted.m.Name .. ")")
 										stopBoat()
 										if hum.SeatPart then leaveSeat(hum) end
-										fightStep(hrp, hum, wanted)
+										local okF, errF = pcall(fightStep, hrp, hum, wanted)
+										if not okF then
+											AetherisHud.set("Marítimo", "erro no combate: " .. tostring(errF))
+											warn("[Aetheris Marítimo] erro no combate: " .. tostring(errF))
+										end
 										M.fightSince = tick()
 										waitT = 0.1
 									else
@@ -13668,6 +13703,11 @@ function showMainPanel()
 													if reached then
 														status("nível " .. lvTxt .. ": esperando monstros")
 														stopBoat()
+														if AetherisBoat and not M.modPaused then
+															M.modPaused = true
+															pcall(AetherisBoat.setEnabled, false)
+														end
+														pcall(function() hull.AssemblyLinearVelocity = Vector3.new(0, hull.AssemblyLinearVelocity.Y, 0) end)
 													else
 														status("navegando: " .. lvTxt .. " → " .. (goal == 99 and "∞" or goal) .. " · " .. math.floor(M.dist or 0) .. " studs")
 														if not M.base then
@@ -13703,6 +13743,10 @@ function showMainPanel()
 															M.turnUntil = tick() + 3
 														end
 														M.wasSailing = true
+														if M.modPaused then
+															M.modPaused = false
+															pcall(AetherisBoat.setEnabled, true)
+														end
 														sail(boat, M.heading, M.speed)
 													end
 												end
