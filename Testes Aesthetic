@@ -5956,7 +5956,7 @@ function showMainPanel()
 		scroll.Parent = infoPage
 		local scrollLayout = Instance.new("UIListLayout")
 		scrollLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		scrollLayout.Padding = UDim.new(0, 8)
+		scrollLayout.Padding = UDim.new(0, 4)
 		scrollLayout.Parent = scroll
 
 		-- Um único card organizado: todos os blocos da Home ficam dentro dele, separados por linhas finas.
@@ -6021,8 +6021,8 @@ function showMainPanel()
 
 		local function pill(parent, text, x, width, dotColor)
 			local f = Instance.new("Frame")
-			f.Position = UDim2.new(0, x, 0, 58)
-			f.Size = UDim2.new(0, width, 0, 16)
+			f.Position = UDim2.new(0, x, 0, 43)
+			f.Size = UDim2.new(0, width, 0, 14)
 			f.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
 			f.BorderSizePixel = 0
 			f.Parent = parent
@@ -6052,7 +6052,7 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- 1) Boas-vindas
 		-----------------------------------------------------------------
-		local welcome = makeCard(1, 82)
+		local welcome = makeCard(1, 62)
 		welcome.Name = "Welcome"
 		local glow = Instance.new("Frame")
 		glow.Size = UDim2.new(0.6, 0, 1, 0)
@@ -6069,7 +6069,7 @@ function showMainPanel()
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
 		avatar.AnchorPoint = Vector2.new(1, 1)
-		avatar.Size = UDim2.new(0, 74, 0, 74)
+		avatar.Size = UDim2.new(0, 52, 0, 52)
 		avatar.Position = UDim2.new(1, -8, 1, 0)
 		avatar.BackgroundTransparency = 1
 		avatar.Image = ""
@@ -6079,13 +6079,13 @@ function showMainPanel()
 		do
 			local hourNow = tonumber(os.date("%H")) or 12
 			local greeting = hourNow < 12 and "BOM DIA" or (hourNow < 18 and "BOA TARDE" or "BOA NOITE")
-			lbl(welcome, greeting, 8, UDim2.new(0, 14, 0, 9), UDim2.new(1, -100, 0, 10), GRAY, Enum.Font.GothamBold)
+			lbl(welcome, greeting, 7, UDim2.new(0, 12, 0, 6), UDim2.new(1, -80, 0, 9), GRAY, Enum.Font.GothamBold)
 		end
-		lbl(welcome, player.DisplayName or player.Name, 19, UDim2.new(0, 14, 0, 20), UDim2.new(1, -100, 0, 26), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		lbl(welcome, "@" .. player.Name, 9, UDim2.new(0, 14, 0, 45), UDim2.new(1, -100, 0, 11), GRAY)
-		pill(welcome, "Aetheris Hub", 14, 74).TextColor3 = accentBlue
-		pill(welcome, "Online", 94, 52, GOOD)
-		pill(welcome, "Universal", 152, 58, Color3.fromRGB(120, 200, 255))
+		lbl(welcome, player.DisplayName or player.Name, 14, UDim2.new(0, 12, 0, 14), UDim2.new(1, -80, 0, 17), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(welcome, "@" .. player.Name, 8, UDim2.new(0, 12, 0, 30), UDim2.new(1, -80, 0, 10), GRAY)
+		pill(welcome, "Aetheris Hub", 12, 66).TextColor3 = accentBlue
+		pill(welcome, "Online", 82, 46, GOOD)
+		pill(welcome, "Universal", 134, 54, Color3.fromRGB(120, 200, 255))
 		do
 			-- faixa de destaque azul no topo do card
 			local strip = Instance.new("Frame")
@@ -6111,16 +6111,16 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- Jogos suportados
 		do
-			local gm = makeCard(5, 38)
+			local gm = makeCard(5, 32)
 			gm.Name = "SupportedGames"
-			lbl(gm, "JOGOS SUPORTADOS", 7, UDim2.new(0, 12, 0, 5), UDim2.new(1, -24, 0, 9), GRAY, Enum.Font.GothamBold)
+			lbl(gm, "JOGOS SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
 			local pid = game.PlaceId
 			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
 			local name = "Blox Fruits"
 			local width = 14 + #name * 5 + 6 + (here and 44 or 0)
 			local chip = Instance.new("Frame")
-			chip.Position = UDim2.new(0, 14, 0, 17)
-			chip.Size = UDim2.new(0, width, 0, 15)
+			chip.Position = UDim2.new(0, 12, 0, 14)
+			chip.Size = UDim2.new(0, width, 0, 14)
 			chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
 			chip.BorderSizePixel = 0
 			chip.Parent = gm
@@ -6147,15 +6147,15 @@ function showMainPanel()
 
 		-- Executores suportados
 		do
-			local ex = makeCard(6, 38)
+			local ex = makeCard(6, 32)
 			ex.Name = "SupportedExecutors"
-			lbl(ex, "EXECUTORES SUPORTADOS", 7, UDim2.new(0, 12, 0, 5), UDim2.new(1, -24, 0, 9), GRAY, Enum.Font.GothamBold)
+			lbl(ex, "EXECUTORES SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
 			local x = 14
 			for _, name in ipairs({"Delta", "Arceus X"}) do
 				local width = 14 + #name * 5 + 6
 				local chip = Instance.new("Frame")
-				chip.Position = UDim2.new(0, x, 0, 17)
-				chip.Size = UDim2.new(0, width, 0, 15)
+				chip.Position = UDim2.new(0, x, 0, 14)
+				chip.Size = UDim2.new(0, width, 0, 14)
 				chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
 				chip.BorderSizePixel = 0
 				chip.Parent = ex
@@ -6184,33 +6184,33 @@ function showMainPanel()
 
 		-- Créditos
 		do
-			local credits = makeCard(7, 52)
+			local credits = makeCard(7, 36)
 			credits.Name = "Credits"
 			local logo = Instance.new("ImageLabel")
-			logo.Size = UDim2.new(0, 30, 0, 30)
-			logo.Position = UDim2.new(0, 12, 0.5, -15)
+			logo.Size = UDim2.new(0, 22, 0, 22)
+			logo.Position = UDim2.new(0, 12, 0.5, -11)
 			logo.BackgroundTransparency = 1
 			logo.Image = "rbxassetid://92797653374824"
 			logo.ScaleType = Enum.ScaleType.Fit
 			logo.Parent = credits
-			local nameL = lbl(credits, "Aetheris Hub", 13, UDim2.new(0, 50, 0, 9), UDim2.new(1, -60, 0, 18), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			local nameL = lbl(credits, "Aetheris Hub", 11, UDim2.new(0, 42, 0, 5), UDim2.new(1, -52, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 			AetherisBlueGradient(nameL, 0)
-			lbl(credits, "Script feito por Noahzin", 10, UDim2.new(0, 50, 0, 28), UDim2.new(1, -60, 0, 14), GRAY, Enum.Font.GothamMedium)
+			lbl(credits, "Script feito por Noahzin", 8, UDim2.new(0, 42, 0, 19), UDim2.new(1, -52, 0, 12), GRAY, Enum.Font.GothamMedium)
 		end
 
 		local acct = {}
 		-- Conta (universal, serve para qualquer jogo): idade da conta, plataforma e região
 		do
-			local account = makeCard(2, 62)
+			local account = makeCard(2, 40)
 			account.Name = "Account"
 			local tiles = Instance.new("Frame")
-			tiles.Size = UDim2.new(1, -20, 1, -16)
-			tiles.Position = UDim2.new(0, 10, 0, 8)
+			tiles.Size = UDim2.new(1, -20, 1, -10)
+			tiles.Position = UDim2.new(0, 10, 0, 5)
 			tiles.BackgroundTransparency = 1
 			tiles.Parent = account
 			local tilesLayout = Instance.new("UIListLayout")
 			tilesLayout.FillDirection = Enum.FillDirection.Horizontal
-			tilesLayout.Padding = UDim.new(0, 6)
+			tilesLayout.Padding = UDim.new(0, 4)
 			tilesLayout.SortOrder = Enum.SortOrder.LayoutOrder
 			tilesLayout.Parent = tiles
 			local function statTile(order, title, color)
@@ -6227,8 +6227,8 @@ function showMainPanel()
 				ts.Color = Color3.fromRGB(32, 42, 62)
 				ts.Thickness = 1
 				ts.Parent = tile
-				lbl(tile, title, 8, UDim2.new(0, 9, 0, 7), UDim2.new(1, -12, 0, 10), GRAY, Enum.Font.GothamBold)
-				return lbl(tile, "--", 13, UDim2.new(0, 9, 0, 19), UDim2.new(1, -12, 0, 18), color, Enum.Font.GothamBold)
+				lbl(tile, title, 7, UDim2.new(0, 7, 0, 3), UDim2.new(1, -10, 0, 9), GRAY, Enum.Font.GothamBold)
+				return lbl(tile, "--", 11, UDim2.new(0, 7, 0, 13), UDim2.new(1, -10, 0, 15), color, Enum.Font.GothamBold)
 			end
 			acct.age = statTile(1, "IDADE DA CONTA", accentBlue)
 			acct.platform = statTile(2, "PLATAFORMA", Color3.fromRGB(120, 200, 255))
@@ -6236,23 +6236,23 @@ function showMainPanel()
 		end
 
 		-- Desempenho: tocar em FPS ou PING troca o gráfico
-		local perf = makeCard(3, 128)
+		local perf = makeCard(3, 98)
 		perf.Name = "Performance"
 		local graphMode = "fps"
-		lbl(perf, "FPS", 8, UDim2.new(0, 14, 0, 9), UDim2.new(0.5, -14, 0, 10), GRAY, Enum.Font.GothamBold)
-		local fpsLabel = lbl(perf, "--", 20, UDim2.new(0, 14, 0, 19), UDim2.new(0.5, -14, 0, 26), GOOD, Enum.Font.GothamBold)
-		lbl(perf, "PING", 8, UDim2.new(0.5, 0, 0, 9), UDim2.new(0.5, -14, 0, 10), GRAY, Enum.Font.GothamBold)
-		local pingLabel = lbl(perf, "-- ms", 20, UDim2.new(0.5, 0, 0, 19), UDim2.new(0.5, -14, 0, 26), GOOD, Enum.Font.GothamBold)
+		lbl(perf, "FPS", 7, UDim2.new(0, 12, 0, 5), UDim2.new(0.5, -14, 0, 9), GRAY, Enum.Font.GothamBold)
+		local fpsLabel = lbl(perf, "--", 15, UDim2.new(0, 12, 0, 13), UDim2.new(0.5, -14, 0, 19), GOOD, Enum.Font.GothamBold)
+		lbl(perf, "PING", 7, UDim2.new(0.5, 0, 0, 5), UDim2.new(0.5, -14, 0, 9), GRAY, Enum.Font.GothamBold)
+		local pingLabel = lbl(perf, "-- ms", 15, UDim2.new(0.5, 0, 0, 13), UDim2.new(0.5, -14, 0, 19), GOOD, Enum.Font.GothamBold)
 
 		local markFps = Instance.new("Frame")
 		markFps.Size = UDim2.new(0, 24, 0, 2)
-		markFps.Position = UDim2.new(0, 14, 0, 49)
+		markFps.Position = UDim2.new(0, 12, 0, 33)
 		markFps.BackgroundColor3 = accentBlue
 		markFps.BorderSizePixel = 0
 		markFps.Parent = perf
 		local markPing = Instance.new("Frame")
 		markPing.Size = UDim2.new(0, 24, 0, 2)
-		markPing.Position = UDim2.new(0.5, 0, 0, 49)
+		markPing.Position = UDim2.new(0.5, 0, 0, 33)
 		markPing.BackgroundColor3 = accentBlue
 		markPing.BackgroundTransparency = 1
 		markPing.BorderSizePixel = 0
@@ -6260,8 +6260,8 @@ function showMainPanel()
 
 		local graph = Instance.new("Frame")
 		graph.Name = "PerfGraph"
-		graph.Position = UDim2.new(0, 14, 0, 55)
-		graph.Size = UDim2.new(1, -28, 0, 28)
+		graph.Position = UDim2.new(0, 12, 0, 38)
+		graph.Size = UDim2.new(1, -24, 0, 22)
 		graph.BackgroundTransparency = 1
 		graph.Parent = perf
 		local BARS = 30
@@ -6309,7 +6309,7 @@ function showMainPanel()
 		local function headButton(x)
 			local hb = Instance.new("TextButton")
 			hb.Position = UDim2.new(x, 0, 0, 0)
-			hb.Size = UDim2.new(0.5, 0, 0, 52)
+			hb.Size = UDim2.new(0.5, 0, 0, 34)
 			hb.BackgroundTransparency = 1
 			hb.Text = ""
 			hb.AutoButtonColor = false
@@ -6319,21 +6319,21 @@ function showMainPanel()
 		headButton(0).MouseButton1Click:Connect(function() graphMode = "fps" renderGraph() end)
 		headButton(0.5).MouseButton1Click:Connect(function() graphMode = "ping" renderGraph() end)
 
-		lbl(perf, "JOGADORES", 8, UDim2.new(0, 14, 0, 92), UDim2.new(1 / 3, -14, 0, 10), GRAY, Enum.Font.GothamBold)
-		local playerCount = lbl(perf, "-- / " .. tostring(Players.MaxPlayers), 11, UDim2.new(0, 14, 0, 102), UDim2.new(1 / 3, -14, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		lbl(perf, "SESSÃO", 8, UDim2.new(1 / 3, 0, 0, 92), UDim2.new(1 / 3, 0, 0, 10), GRAY, Enum.Font.GothamBold)
-		local sessionLabel = lbl(perf, "0s", 11, UDim2.new(1 / 3, 0, 0, 102), UDim2.new(1 / 3, 0, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		lbl(perf, "MEMÓRIA", 8, UDim2.new(2 / 3, 0, 0, 92), UDim2.new(1 / 3, -14, 0, 10), GRAY, Enum.Font.GothamBold)
-		local memLabel = lbl(perf, "-- MB", 11, UDim2.new(2 / 3, 0, 0, 102), UDim2.new(1 / 3, -14, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(perf, "JOGADORES", 7, UDim2.new(0, 12, 0, 66), UDim2.new(1 / 3, -14, 0, 9), GRAY, Enum.Font.GothamBold)
+		local playerCount = lbl(perf, "-- / " .. tostring(Players.MaxPlayers), 11, UDim2.new(0, 12, 0, 75), UDim2.new(1 / 3, -14, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(perf, "SESSÃO", 7, UDim2.new(1 / 3, 0, 0, 66), UDim2.new(1 / 3, 0, 0, 9), GRAY, Enum.Font.GothamBold)
+		local sessionLabel = lbl(perf, "0s", 11, UDim2.new(1 / 3, 0, 0, 75), UDim2.new(1 / 3, 0, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(perf, "MEMÓRIA", 7, UDim2.new(2 / 3, 0, 0, 66), UDim2.new(1 / 3, -14, 0, 9), GRAY, Enum.Font.GothamBold)
+		local memLabel = lbl(perf, "-- MB", 11, UDim2.new(2 / 3, 0, 0, 75), UDim2.new(1 / 3, -14, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 
 		-----------------------------------------------------------------
 		-- 3) Servidor atual
 		-----------------------------------------------------------------
-		local server = makeCard(4, 142)
+		local server = makeCard(4, 98)
 		server.Name = "ServerCard"
 		local gameIcon = Instance.new("ImageLabel")
-		gameIcon.Size = UDim2.new(0, 32, 0, 32)
-		gameIcon.Position = UDim2.new(0, 14, 0, 12)
+		gameIcon.Size = UDim2.new(0, 24, 0, 24)
+		gameIcon.Position = UDim2.new(0, 12, 0, 7)
 		gameIcon.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
 		gameIcon.BorderSizePixel = 0
 		gameIcon.Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150"
@@ -6341,8 +6341,8 @@ function showMainPanel()
 		local gic = Instance.new("UICorner")
 		gic.CornerRadius = UDim.new(0, 8)
 		gic.Parent = gameIcon
-		local gameTitle = lbl(server, tostring(game.Name ~= "" and game.Name or "Jogo atual"), 11, UDim2.new(0, 54, 0, 12), UDim2.new(1, -68, 0, 15), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		local gameSub = lbl(server, tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers) .. " jogadores", 9, UDim2.new(0, 54, 0, 28), UDim2.new(1, -68, 0, 13), GRAY)
+		local gameTitle = lbl(server, tostring(game.Name ~= "" and game.Name or "Jogo atual"), 11, UDim2.new(0, 44, 0, 6), UDim2.new(1, -56, 0, 13), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		local gameSub = lbl(server, tostring(#Players:GetPlayers()) .. "/" .. tostring(Players.MaxPlayers) .. " jogadores", 8, UDim2.new(0, 44, 0, 19), UDim2.new(1, -56, 0, 11), GRAY)
 		local creatorName = ""
 		task.spawn(function()
 			local ok, info = pcall(function() return MarketplaceService:GetProductInfo(game.PlaceId) end)
@@ -6353,13 +6353,13 @@ function showMainPanel()
 		end)
 
 		local actions = Instance.new("Frame")
-		actions.Position = UDim2.new(0, 14, 0, 52)
-		actions.Size = UDim2.new(1, -28, 0, 30)
+		actions.Position = UDim2.new(0, 12, 0, 36)
+		actions.Size = UDim2.new(1, -24, 0, 22)
 		actions.BackgroundTransparency = 1
 		actions.Parent = server
 		local actionsGrid = Instance.new("UIGridLayout")
-		actionsGrid.CellSize = UDim2.new(0.25, -6, 1, 0)
-		actionsGrid.CellPadding = UDim2.new(0, 8, 0, 0)
+		actionsGrid.CellSize = UDim2.new(0.25, -5, 1, 0)
+		actionsGrid.CellPadding = UDim2.new(0, 6, 0, 0)
 		actionsGrid.SortOrder = Enum.SortOrder.LayoutOrder
 		actionsGrid.Parent = actions
 
@@ -6476,13 +6476,13 @@ function showMainPanel()
 		end)
 
 		local jobShort = game.JobId ~= "" and (string.sub(game.JobId, 1, 8) .. "…") or "Local"
-		local jobInfo = lbl(server, "Job  " .. jobShort .. "   •   Place  " .. tostring(game.PlaceId), 8, UDim2.new(0, 14, 0, 88), UDim2.new(1, -28, 0, 12), GRAY)
+		local jobInfo = lbl(server, "Job  " .. jobShort .. "   •   Place  " .. tostring(game.PlaceId), 8, UDim2.new(0, 12, 0, 62), UDim2.new(1, -24, 0, 10), GRAY)
 
 		do
 		-- Entrar num servidor específico pelo Job ID
 			local joinBox = Instance.new("TextBox")
-			joinBox.Position = UDim2.new(0, 14, 0, 108)
-			joinBox.Size = UDim2.new(1, -92, 0, 24)
+			joinBox.Position = UDim2.new(0, 12, 0, 74)
+			joinBox.Size = UDim2.new(1, -84, 0, 20)
 			joinBox.BackgroundColor3 = Color3.fromRGB(19, 26, 40)
 			joinBox.BorderSizePixel = 0
 			joinBox.ClearTextOnFocus = false
@@ -6491,7 +6491,7 @@ function showMainPanel()
 			joinBox.PlaceholderColor3 = GRAY
 			joinBox.Text = ""
 			joinBox.TextColor3 = Color3.new(1, 1, 1)
-			joinBox.TextSize = 10
+			joinBox.TextSize = 9
 			joinBox.TextXAlignment = Enum.TextXAlignment.Left
 			joinBox.Parent = server
 			local jbc = Instance.new("UICorner")
@@ -6510,8 +6510,8 @@ function showMainPanel()
 
 			local joinBtn = Instance.new("TextButton")
 			AetherisBtnStyle(joinBtn)
-			joinBtn.Position = UDim2.new(1, -72, 0, 108)
-			joinBtn.Size = UDim2.new(0, 58, 0, 24)
+			joinBtn.Position = UDim2.new(1, -66, 0, 74)
+			joinBtn.Size = UDim2.new(0, 54, 0, 20)
 			joinBtn.BackgroundColor3 = accentBlue
 			joinBtn.BorderSizePixel = 0
 			joinBtn.AutoButtonColor = false
@@ -13731,11 +13731,7 @@ function showMainPanel()
 										status("indo ao Tiki Outpost")
 										if hum.SeatPart then leaveSeat(hum) end
 										local tiki = dockSpot()
-										if tiki and (Vector3.new(hrp.Position.X - tiki.X, 0, hrp.Position.Z - tiki.Z)).Magnitude < 600 then
-											-- já está no Tiki Outpost: não precisa voar, vai direto comprar o barco
-											M.atTiki, M.tikiPos = true, tiki
-											M.dealerPos = findDealer(tiki)
-										elseif tiki then
+										if tiki then
 											pcall(function() player:RequestStreamAroundAsync(tiki) end)
 											flyTo(hrp, tiki + Vector3.new(0, 30, 0), 300, 40, 60)
 											if (hrp.Position - tiki).Magnitude < 400 then
