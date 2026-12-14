@@ -13053,24 +13053,32 @@ function showMainPanel()
 									if not isReady[k] then M.round.done[k] = true
 									elseif pr.n >= 3 and tick() - pr.t > 0.45 then M.round.done[k] = true end
 								end
-								for _, k in ipairs(ready) do
-									if not M.round.done[k] then
+								-- uma tecla por vez, na ordem Z, X, C, V: espera o jogo aceitar (cooldown começar) antes de ir para a próxima
+								for _, kv in ipairs(KEYS) do
+									local k = kv[2]
+									if isReady[k] and not M.round.done[k] then
 										local pr = M.round.pressed[k]
 										if not pr then
-											table.insert(press, k)
+											press = {k}
 											M.round.pressed[k] = {t = tick(), n = 1}
-										elseif tick() - pr.t > 0.45 then
-											-- continua pronta: o jogo ignorou o toque (ex.: arma ainda equipando) → aperta de novo
-											table.insert(press, k)
+										elseif tick() - pr.t > 0.6 then
+											press = {k}
 											pr.t, pr.n = tick(), pr.n + 1
 										end
+										break
 									end
 								end
 								if #press > 0 then
 									M.lastSkill = tick()
 									M.round.last = tick()
 									aimAt(part.Position)
-									pressKeys(press, w, 0.08)
+									M.dbg = (M.dbg or 0) + 1
+									if M.dbg <= 25 then
+										local rk = {}
+										for _, k in ipairs(ready) do table.insert(rk, k.Name) end
+										print("[Aetheris Marítimo] skill " .. tostring(tool.Name) .. ": aperta " .. press[1].Name .. " (prontas: " .. table.concat(rk, ",") .. ") tentativa " .. tostring(M.round.pressed[press[1]] and M.round.pressed[press[1]].n))
+									end
+									pressKeys(press, w, 0.15)
 								else
 									local allDone = true
 									-- só conta as skills que a arma realmente tem (ex.: só Z e X)
@@ -13132,6 +13140,7 @@ function showMainPanel()
 						if not hull then return end
 						local seat = seatOf(boat)
 						if d then
+							if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) M.brakeBV = nil end
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
 							local pos = hull.Position
 							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
@@ -13142,6 +13151,17 @@ function showMainPanel()
 								M.mvAt = tick()
 								local mv = shipMovement()
 								if mv then pcall(function() mv.Throttle = 0 end) end
+							end
+							-- freio forte: BodyVelocity parada no casco segura o barco, mesmo que o jogo ou o "Modificar Barco" tentem andar
+							if not M.brakeBV or M.brakeBV.Parent ~= hull then
+								if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) end
+								local bb = Instance.new("BodyVelocity")
+								bb.Name = "AetherisMarBrake"
+								bb.MaxForce = Vector3.new(1e10, 0, 1e10)
+								bb.P = 1e6
+								bb.Velocity = Vector3.zero
+								bb.Parent = hull
+								M.brakeBV = bb
 							end
 							if M.driveWas or M.braking then
 								M.braking = true
