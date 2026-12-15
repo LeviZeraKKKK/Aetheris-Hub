@@ -1,1 +1,1831 @@
-.
+-- Aetheris | painel compacto de testes
+-- Arrastável pelo cabeçalho, minimizável (−/+), fecha no ✕.
+-- Adicione seus testes no final do arquivo com:
+--   Aetheris.addToggle(nome, padrão, function(estado) end)
+--   Aetheris.addButton(nome, function() end)
+--   Aetheris.addSlider(nome, min, max, padrão, function(valor) end)
+--   Aetheris.addLabel(texto)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- remove instância antiga (permite executar de novo sem duplicar)
+local old = playerGui:FindFirstChild("AetherisTest")
+if old then old:Destroy() end
+
+local PURPLE = Color3.fromRGB(126, 62, 236)
+local BLUE = Color3.fromRGB(56, 132, 255)
+local ACCENT = Color3.fromRGB(89, 93, 246)
+local BG = Color3.fromRGB(12, 16, 26)
+local CARD = Color3.fromRGB(21, 25, 38)
+local TEXT = Color3.fromRGB(235, 237, 245)
+local MUTED = Color3.fromRGB(125, 133, 158)
+
+local WIDTH = 226
+local HEADER_H = 34
+
+local function new(class, props, parent)
+	local obj = Instance.new(class)
+	for key, value in pairs(props) do obj[key] = value end
+	obj.Parent = parent
+	return obj
+end
+
+local function corner(parent, radius)
+	return new("UICorner", {CornerRadius = UDim.new(0, radius)}, parent)
+end
+
+local function gradient(parent, rotation)
+	return new("UIGradient", {Color = ColorSequence.new(BLUE, PURPLE), Rotation = rotation or 0}, parent)
+end
+
+-----------------------------------------------------------------
+-- Estrutura
+-----------------------------------------------------------------
+local gui = new("ScreenGui", {
+	Name = "AetherisTest",
+	ResetOnSpawn = false,
+	IgnoreGuiInset = true,
+	DisplayOrder = 999999,
+}, playerGui)
+
+local panel = new("Frame", {
+	Name = "Panel",
+	Position = UDim2.new(0, 20, 0, 60),
+	Size = UDim2.fromOffset(WIDTH, HEADER_H),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.04,
+	BorderSizePixel = 0,
+}, gui)
+corner(panel, 9)
+local panelStroke = new("UIStroke", {Color = Color3.new(1, 1, 1), Thickness = 1.2, Transparency = 0.35}, panel)
+gradient(panelStroke, 45)
+new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder}, panel)
+
+-- cabeçalho (também é a área de arrastar)
+local header = new("Frame", {
+	Name = "Header",
+	LayoutOrder = 1,
+	Size = UDim2.new(1, 0, 0, HEADER_H),
+	BackgroundTransparency = 1,
+}, panel)
+
+local dot = new("Frame", {
+	Size = UDim2.fromOffset(7, 7),
+	Position = UDim2.new(0, 10, 0.5, -3),
+	BackgroundColor3 = Color3.new(1, 1, 1),
+	BorderSizePixel = 0,
+}, header)
+corner(dot, 4)
+gradient(dot, 45)
+
+local title = new("TextLabel", {
+	Size = UDim2.new(1, -70, 0, 15),
+	Position = UDim2.fromOffset(24, 5),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamBold,
+	Text = "Aetheris",
+	TextColor3 = Color3.new(1, 1, 1),
+	TextSize = 12,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, header)
+gradient(title, 0)
+
+local subtitle = new("TextLabel", {
+	Name = "Subtitle",
+	Size = UDim2.new(1, -70, 0, 11),
+	Position = UDim2.fromOffset(24, 19),
+	BackgroundTransparency = 1,
+	Font = Enum.Font.GothamMedium,
+	Text = "Rivals",
+	TextColor3 = ACCENT,
+	TextSize = 9,
+	TextXAlignment = Enum.TextXAlignment.Left,
+}, header)
+
+local function headerButton(text, xOffset, hoverColor)
+	local btn = new("TextButton", {
+		Size = UDim2.fromOffset(18, 18),
+		Position = UDim2.new(1, xOffset, 0.5, -9),
+		BackgroundColor3 = CARD,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBold,
+		Text = text,
+		TextColor3 = MUTED,
+		TextSize = 12,
+	}, header)
+	corner(btn, 5)
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundColor3 = hoverColor, TextColor3 = Color3.new(1, 1, 1)}):Play()
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(btn, TweenInfo.new(0.15), {BackgroundColor3 = CARD, TextColor3 = MUTED}):Play()
+	end)
+	return btn
+end
+
+local minBtn = headerButton("−", -44, Color3.fromRGB(58, 61, 80))
+local closeBtn = headerButton("✕", -23, Color3.fromRGB(190, 60, 72))
+closeBtn.TextSize = 10
+
+-- corpo (some ao minimizar)
+local body = new("Frame", {
+	Name = "Body",
+	LayoutOrder = 2,
+	Size = UDim2.new(1, 0, 0, 0),
+	AutomaticSize = Enum.AutomaticSize.Y,
+	BackgroundTransparency = 1,
+}, panel)
+new("UIPadding", {
+	PaddingLeft = UDim.new(0, 6),
+	PaddingRight = UDim.new(0, 6),
+	PaddingBottom = UDim.new(0, 6),
+}, body)
+new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4)}, body)
+
+-----------------------------------------------------------------
+-- Abas
+-----------------------------------------------------------------
+local tabBar = new("Frame", {
+	Name = "TabBar",
+	LayoutOrder = 1,
+	Size = UDim2.new(1, 0, 0, 22),
+	BackgroundTransparency = 1,
+}, body)
+new("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	Padding = UDim.new(0, 4),
+}, tabBar)
+
+local MAX_PAGE_HEIGHT = 250
+local pagesHolder = new("ScrollingFrame", {
+	Name = "Pages",
+	LayoutOrder = 2,
+	Size = UDim2.new(1, 0, 0, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	ScrollBarThickness = 2,
+	ScrollBarImageColor3 = ACCENT,
+	CanvasSize = UDim2.new(0, 0, 0, 0),
+	AutomaticCanvasSize = Enum.AutomaticSize.Y,
+	ScrollingDirection = Enum.ScrollingDirection.Y,
+}, body)
+
+local tabs = {}        -- [nome] = {button, page}
+local tabOrder = {}    -- nomes na ordem de criação
+local currentPage = nil
+local activeTab = nil
+
+-- a altura da área de páginas acompanha a aba aberta (com limite; acima disso, rola)
+local function fitPages()
+	local tab = activeTab and tabs[activeTab]
+	if not tab then return end
+	pagesHolder.Size = UDim2.new(1, 0, 0, math.min(tab.page.AbsoluteSize.Y, MAX_PAGE_HEIGHT))
+end
+
+local function styleTab(tab, active)
+	TweenService:Create(tab.button, TweenInfo.new(0.15), {
+		BackgroundColor3 = active and ACCENT or CARD,
+		BackgroundTransparency = active and 0.1 or 0.2,
+		TextColor3 = active and Color3.new(1, 1, 1) or MUTED,
+	}):Play()
+end
+
+local function selectTab(name)
+	for tabName, tab in pairs(tabs) do
+		local active = tabName == name
+		tab.page.Visible = active
+		styleTab(tab, active)
+	end
+	activeTab = name
+	pagesHolder.CanvasPosition = Vector2.new(0, 0)
+	fitPages()
+end
+
+local function addTab(name)
+	if tabs[name] then return tabs[name].page end
+	local button = new("TextButton", {
+		LayoutOrder = #tabOrder + 1,
+		Size = UDim2.new(1, 0, 1, 0),
+		BackgroundColor3 = CARD,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBold,
+		Text = name,
+		TextColor3 = MUTED,
+		TextSize = 9,
+	}, tabBar)
+	corner(button, 6)
+
+	local page = new("Frame", {
+		Name = name,
+		Size = UDim2.new(1, -4, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Visible = false,
+	}, pagesHolder)
+	new("UIListLayout", {SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 4)}, page)
+
+	tabs[name] = {button = button, page = page}
+	table.insert(tabOrder, name)
+	page:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if activeTab == name then fitPages() end
+	end)
+
+	-- divide a largura da barra igualmente entre as abas
+	local count = #tabOrder
+	for _, tabName in ipairs(tabOrder) do
+		tabs[tabName].button.Size = UDim2.new(1 / count, -4 * (count - 1) / count, 1, 0)
+	end
+
+	button.MouseButton1Click:Connect(function() selectTab(name) end)
+	if not activeTab then selectTab(name) end
+	currentPage = page
+	return page
+end
+
+-- escolhe em qual aba os próximos componentes serão adicionados
+local function useTab(name)
+	local page = tabs[name] and tabs[name].page or addTab(name)
+	currentPage = page
+	return page
+end
+
+local function nextOrder()
+	local n = (currentPage:GetAttribute("n") or 0) + 1
+	currentPage:SetAttribute("n", n)
+	return n
+end
+
+local function row(height)
+	local frame = new("Frame", {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = CARD,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+	}, currentPage)
+	corner(frame, 6)
+	return frame
+end
+
+-----------------------------------------------------------------
+-- Componentes
+-----------------------------------------------------------------
+local Aetheris = {}
+Aetheris.addTab = addTab
+Aetheris.useTab = useTab
+Aetheris.selectTab = selectTab
+
+function Aetheris.addLabel(text)
+	return new("TextLabel", {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, 0, 0, 14),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = text,
+		TextColor3 = MUTED,
+		TextSize = 9,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, currentPage)
+end
+
+function Aetheris.addToggle(name, default, callback)
+	local state = default == true
+	local frame = row(24)
+	new("TextLabel", {
+		Size = UDim2.new(1, -44, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = name,
+		TextColor3 = TEXT,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, frame)
+	local track = new("TextButton", {
+		Size = UDim2.fromOffset(28, 14),
+		Position = UDim2.new(1, -34, 0.5, -7),
+		BackgroundColor3 = Color3.fromRGB(50, 54, 74),
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+	}, frame)
+	corner(track, 7)
+	local knob = new("Frame", {
+		Size = UDim2.fromOffset(10, 10),
+		Position = UDim2.new(0, 2, 0.5, -5),
+		BackgroundColor3 = Color3.fromRGB(215, 215, 225),
+		BorderSizePixel = 0,
+	}, track)
+	corner(knob, 5)
+
+	local function set(value, silent)
+		state = value == true
+		TweenService:Create(knob, TweenInfo.new(0.16), {
+			Position = state and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5),
+		}):Play()
+		TweenService:Create(track, TweenInfo.new(0.16), {
+			BackgroundColor3 = state and ACCENT or Color3.fromRGB(50, 54, 74),
+		}):Play()
+		if callback and not silent then
+			local ok, err = pcall(callback, state)
+			if not ok then warn("[Aetheris] erro no toggle '" .. name .. "':", err) end
+		end
+	end
+	track.MouseButton1Click:Connect(function() set(not state) end)
+	set(state, true)
+	return {set = set, get = function() return state end}
+end
+
+function Aetheris.addButton(name, callback)
+	local btn = new("TextButton", {
+		LayoutOrder = nextOrder(),
+		Size = UDim2.new(1, 0, 0, 24),
+		BackgroundColor3 = CARD,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBold,
+		Text = name,
+		TextColor3 = TEXT,
+		TextSize = 10,
+	}, currentPage)
+	corner(btn, 6)
+	local stroke = new("UIStroke", {Color = ACCENT, Thickness = 1, Transparency = 0.8}, btn)
+	btn.MouseEnter:Connect(function()
+		TweenService:Create(stroke, TweenInfo.new(0.12), {Transparency = 0.2}):Play()
+	end)
+	btn.MouseLeave:Connect(function()
+		TweenService:Create(stroke, TweenInfo.new(0.15), {Transparency = 0.8}):Play()
+	end)
+	btn.MouseButton1Click:Connect(function()
+		if callback then
+			local ok, err = pcall(callback)
+			if not ok then warn("[Aetheris] erro no botão '" .. name .. "':", err) end
+		end
+	end)
+	return btn
+end
+
+function Aetheris.addSlider(name, min, max, default, callback)
+	local value = math.clamp(default or min, min, max)
+	local frame = row(32)
+	local label = new("TextLabel", {
+		Size = UDim2.new(1, -16, 0, 14),
+		Position = UDim2.fromOffset(8, 3),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		TextColor3 = TEXT,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left,
+	}, frame)
+	local bar = new("TextButton", {
+		Size = UDim2.new(1, -16, 0, 4),
+		Position = UDim2.new(0, 8, 0, 22),
+		BackgroundColor3 = Color3.fromRGB(50, 54, 74),
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Text = "",
+	}, frame)
+	corner(bar, 2)
+	local fill = new("Frame", {
+		Size = UDim2.new(0, 0, 1, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+	}, bar)
+	corner(fill, 2)
+	gradient(fill, 0)
+
+	local function set(v, silent)
+		value = math.floor(math.clamp(v, min, max) + 0.5)
+		fill.Size = UDim2.new((value - min) / math.max(max - min, 1), 0, 1, 0)
+		label.Text = name .. ": " .. value
+		if callback and not silent then
+			local ok, err = pcall(callback, value)
+			if not ok then warn("[Aetheris] erro no slider '" .. name .. "':", err) end
+		end
+	end
+	set(value, true)
+
+	local dragging = false
+	local function fromInput(x)
+		set(min + (max - min) * math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1))
+	end
+	bar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			fromInput(input.Position.X)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			fromInput(input.Position.X)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = false
+		end
+	end)
+	return {set = set, get = function() return value end}
+end
+
+-----------------------------------------------------------------
+-- Minimizar / fechar / arrastar
+-----------------------------------------------------------------
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	body.Visible = not minimized
+	minBtn.Text = minimized and "+" or "−"
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	gui:Destroy()
+end)
+
+local dragging, dragStart, startPos = false, nil, nil
+header.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = panel.Position
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then dragging = false end
+		end)
+	end
+end)
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+-- API acessível de outros scripts
+local okEnv, env = pcall(function() return getgenv() end)
+;(okEnv and env or _G).Aetheris = Aetheris
+
+-----------------------------------------------------------------
+-- CONFIGURAÇÃO E CONTROLES
+-- Cada controle grava em Aetheris.config[seção][chave]; salvar/carregar usa esse mesmo conjunto.
+-----------------------------------------------------------------
+local HttpService = game:GetService("HttpService")
+local RunService = game:GetService("RunService")
+local StatsService = game:GetService("Stats")
+
+local function defaults()
+	return {
+		aimbot = {
+			enabled = false, showFov = false, fov = 120, smooth = 30, ignoreTeam = true,
+			holdRmb = true, wallCheck = true, showLock = true,
+			priority = "Mira",      -- Mira | Distância | Vida
+			part = "Auto",          -- Cabeça | Tronco | Auto (cabeça de longe, tronco de perto)
+			prediction = 30,        -- 0 desliga; quanto maior, mais à frente do alvo em movimento
+		},
+		esp = {
+			enabled = false, box = true, name = true, health = false, distance = false, tracers = false,
+			skeleton = false, chams = false, offscreen = true, count = false, healthColor = false, weapon = false,
+			hideTeam = false, maxDistance = 500, renderer = "Interface",
+		},
+		radar = {
+			enabled = false, size = 150, range = 150, opacity = 70,
+			rotate = true, showTeam = false, edge = true,
+			x = -1, y = 70,          -- posição (arraste o radar); x = -1 = canto superior direito
+		},
+		sight = {enabled = false, length = 40, maxDistance = 300, alert = true, showTeam = false},
+		crosshair = {
+			enabled = false, style = "Cruz", color = "Branco", size = 8, thickness = 2, gap = 3,
+			opacity = 100, outline = true, offsetY = 0,
+		},
+		player = {customFov = false, fov = 80, antiAfk = false, stats = false},
+		keys = {aimbot = "Z", esp = "X", panel = "RightControl"},
+		ui = {notify = true},
+	}
+end
+
+Aetheris.config = defaults()
+local cfg = Aetheris.config
+local controls = {}
+
+local function register(section, key, setter)
+	controls[section .. "." .. key] = {set = setter}
+end
+
+local function bindToggle(name, section, key, onChange)
+	local control = Aetheris.addToggle(name, cfg[section][key], function(value)
+		cfg[section][key] = value
+		if onChange then onChange(value) end
+	end)
+	register(section, key, function(value) control.set(value) end)
+	return control
+end
+
+local function bindSlider(name, min, max, section, key, onChange)
+	local control = Aetheris.addSlider(name, min, max, cfg[section][key], function(value)
+		cfg[section][key] = value
+		if onChange then onChange(value) end
+	end)
+	register(section, key, function(value) control.set(value) end)
+	return control
+end
+
+-- botão que alterna entre opções de texto
+local function bindChoice(name, options, section, key, onChange)
+	local frame = row(24)
+	new("TextLabel", {
+		Size = UDim2.new(1, -86, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = name,
+		TextColor3 = TEXT,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, frame)
+	local button = new("TextButton", {
+		Size = UDim2.fromOffset(74, 16),
+		Position = UDim2.new(1, -80, 0.5, -8),
+		BackgroundColor3 = Color3.fromRGB(50, 54, 74),
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = TEXT,
+		TextSize = 9,
+	}, frame)
+	corner(button, 5)
+	local function set(value, silent)
+		if table.find(options, value) then
+			cfg[section][key] = value
+			button.Text = value
+			if onChange and not silent then onChange(value) end
+		end
+	end
+	button.MouseButton1Click:Connect(function()
+		local index = table.find(options, cfg[section][key]) or 0
+		set(options[index % #options + 1])
+	end)
+	set(cfg[section][key], true)
+	register(section, key, set)
+end
+
+-- campo de tecla (digite o nome: Z, X, RightControl... ou "none")
+local function findKeyName(text)
+	local lower = string.lower(text or "")
+	if lower == "" or lower == "none" then return "" end
+	for _, item in ipairs(Enum.KeyCode:GetEnumItems()) do
+		if string.lower(item.Name) == lower then return item.Name end
+	end
+	return nil
+end
+
+local function bindKey(name, section, key)
+	local frame = row(24)
+	new("TextLabel", {
+		Size = UDim2.new(1, -86, 1, 0),
+		Position = UDim2.fromOffset(8, 0),
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamMedium,
+		Text = name,
+		TextColor3 = TEXT,
+		TextSize = 10,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, frame)
+	local box = new("TextBox", {
+		Size = UDim2.fromOffset(74, 16),
+		Position = UDim2.new(1, -80, 0.5, -8),
+		BackgroundColor3 = Color3.fromRGB(50, 54, 74),
+		BorderSizePixel = 0,
+		ClearTextOnFocus = true,
+		Font = Enum.Font.GothamBold,
+		TextColor3 = TEXT,
+		TextSize = 9,
+		PlaceholderText = "tecla",
+	}, frame)
+	corner(box, 5)
+	local function set(value)
+		if type(value) ~= "string" then return end
+		cfg[section][key] = value
+		box.Text = value == "" and "None" or value
+	end
+	box.FocusLost:Connect(function()
+		local found = findKeyName(box.Text)
+		if found ~= nil then set(found) else set(cfg[section][key]) end
+	end)
+	set(cfg[section][key])
+	register(section, key, set)
+end
+
+-----------------------------------------------------------------
+-- Notificações pequenas (embaixo, no centro)
+-----------------------------------------------------------------
+local toastHolder = new("Frame", {
+	Name = "Toasts",
+	AnchorPoint = Vector2.new(0.5, 1),
+	Position = UDim2.new(0.5, 0, 1, -16),
+	Size = UDim2.fromOffset(320, 120),
+	BackgroundTransparency = 1,
+	Active = false,
+}, gui)
+new("UIListLayout", {
+	SortOrder = Enum.SortOrder.LayoutOrder,
+	VerticalAlignment = Enum.VerticalAlignment.Bottom,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	Padding = UDim.new(0, 4),
+}, toastHolder)
+local toastSeq = 0
+
+local function notify(text, color)
+	if not cfg.ui.notify then return end
+	toastSeq = toastSeq + 1
+	local toast = new("Frame", {
+		LayoutOrder = toastSeq,
+		Size = UDim2.fromOffset(0, 22),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = BG,
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+	}, toastHolder)
+	corner(toast, 8)
+	local stroke = new("UIStroke", {Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 1}, toast)
+	gradient(stroke, 0)
+	new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, toast)
+	local label = new("TextLabel", {
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		Font = Enum.Font.GothamBold,
+		Text = text,
+		TextColor3 = color or TEXT,
+		TextSize = 10,
+		TextTransparency = 1,
+	}, toast)
+	TweenService:Create(toast, TweenInfo.new(0.18), {BackgroundTransparency = 0.08}):Play()
+	TweenService:Create(stroke, TweenInfo.new(0.18), {Transparency = 0.3}):Play()
+	TweenService:Create(label, TweenInfo.new(0.18), {TextTransparency = 0}):Play()
+	task.delay(2, function()
+		if not toast.Parent then return end
+		TweenService:Create(toast, TweenInfo.new(0.25), {BackgroundTransparency = 1}):Play()
+		TweenService:Create(stroke, TweenInfo.new(0.25), {Transparency = 1}):Play()
+		TweenService:Create(label, TweenInfo.new(0.25), {TextTransparency = 1}):Play()
+		task.delay(0.28, function() toast:Destroy() end)
+	end)
+end
+Aetheris.notify = notify
+
+-----------------------------------------------------------------
+-- Player: FOV da câmera, anti-AFK, FPS/ping
+-----------------------------------------------------------------
+local camera = workspace.CurrentCamera
+workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+	camera = workspace.CurrentCamera
+end)
+
+local originalFov = nil
+local function updateCameraFov()
+	if cfg.player.customFov then
+		if originalFov == nil then originalFov = camera.FieldOfView end
+		camera.FieldOfView = cfg.player.fov
+	elseif originalFov ~= nil then
+		camera.FieldOfView = originalFov
+		originalFov = nil
+	end
+end
+
+local antiAfkConnection = nil
+local function setAntiAfk(enabled)
+	if antiAfkConnection then
+		antiAfkConnection:Disconnect()
+		antiAfkConnection = nil
+	end
+	if enabled then
+		local virtualUser = game:GetService("VirtualUser")
+		antiAfkConnection = player.Idled:Connect(function()
+			pcall(function()
+				virtualUser:CaptureController()
+				virtualUser:ClickButton2(Vector2.new())
+			end)
+		end)
+	end
+end
+
+local statsLabel = new("TextLabel", {
+	Name = "Stats",
+	AnchorPoint = Vector2.new(0.5, 0),
+	Position = UDim2.new(0.5, 0, 0, 6),
+	Size = UDim2.fromOffset(0, 20),
+	AutomaticSize = Enum.AutomaticSize.X,
+	BackgroundColor3 = BG,
+	BackgroundTransparency = 0.15,
+	BorderSizePixel = 0,
+	Font = Enum.Font.GothamBold,
+	Text = "-- FPS  •  -- ms",
+	TextColor3 = TEXT,
+	TextSize = 10,
+	Visible = false,
+}, gui)
+corner(statsLabel, 8)
+new("UIPadding", {PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)}, statsLabel)
+
+local statFrames, statElapsed = 0, 0
+local function updateStats(dt)
+	if not cfg.player.stats then
+		statsLabel.Visible = false
+		return
+	end
+	statsLabel.Visible = true
+	statFrames = statFrames + 1
+	statElapsed = statElapsed + dt
+	if statElapsed >= 0.5 then
+		local fps = math.floor(statFrames / statElapsed + 0.5)
+		statFrames, statElapsed = 0, 0
+		local ping = 0
+		pcall(function()
+			ping = math.floor(StatsService.Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5)
+		end)
+		statsLabel.Text = string.format("%d FPS  •  %d ms", fps, ping)
+	end
+end
+
+-----------------------------------------------------------------
+-- Funções comuns de Aimbot / ESP
+-----------------------------------------------------------------
+local ENEMY_COLOR = Color3.fromRGB(255, 80, 90)
+local TEAM_COLOR = Color3.fromRGB(90, 220, 130)
+local AUTO_HEAD_DISTANCE = 60   -- no modo "Auto": acima disso mira na cabeça, abaixo no tronco
+
+-----------------------------------------------------------------
+-- Renderizador 2D
+-- "Interface": desenha com Frames e TextLabels (funciona em qualquer executor, inclusive no celular).
+-- "Nativo": usa a biblioteca Drawing do executor, se ela existir.
+-- Os dois aceitam as mesmas propriedades, então o resto do código não muda.
+-----------------------------------------------------------------
+local hasDrawing = true -- sempre há um renderizador (Interface)
+
+local canvas = new("Frame", {
+	Name = "Canvas",
+	Size = UDim2.new(1, 0, 1, 0),
+	BackgroundTransparency = 1,
+	BorderSizePixel = 0,
+	Active = false,
+	ZIndex = 0, -- abaixo do painel
+}, gui)
+
+local function makeGuiDrawing(kind)
+	local data = {Visible = false, Color = Color3.new(1, 1, 1), Thickness = 1, Transparency = 1, Center = false}
+	local instance, stroke
+
+	if kind == "Square" then
+		instance = new("Frame", {BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false}, canvas)
+		stroke = new("UIStroke", {Thickness = 1, Color = Color3.new(1, 1, 1), ApplyStrokeMode = Enum.ApplyStrokeMode.Border}, instance)
+	elseif kind == "Line" then
+		instance = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), BorderSizePixel = 0, BackgroundColor3 = Color3.new(1, 1, 1), Visible = false,
+		}, canvas)
+	elseif kind == "Text" then
+		instance = new("TextLabel", {
+			BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13, Text = "",
+			Size = UDim2.new(0, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.XY,
+			TextStrokeColor3 = Color3.new(0, 0, 0), TextStrokeTransparency = 1, Visible = false,
+		}, canvas)
+	elseif kind == "Circle" then
+		instance = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, BorderSizePixel = 0, Visible = false,
+		}, canvas)
+		corner(instance, 1000)
+		stroke = new("UIStroke", {Thickness = 1, Color = Color3.new(1, 1, 1)}, instance)
+	elseif kind == "Triangle" then
+		instance = new("TextLabel", {
+			AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Font = Enum.Font.SourceSansBold, Text = "▲",
+			TextSize = 20, Size = UDim2.fromOffset(20, 20), Visible = false,
+		}, canvas)
+	else
+		return nil
+	end
+
+	local function updateLine()
+		local from, to = data.From, data.To
+		if not from or not to then return end
+		local delta = to - from
+		instance.Position = UDim2.fromOffset((from.X + to.X) / 2, (from.Y + to.Y) / 2)
+		instance.Size = UDim2.fromOffset(delta.Magnitude, data.Thickness or 1)
+		instance.Rotation = math.deg(math.atan2(delta.Y, delta.X))
+	end
+
+	local function updateTriangle()
+		local a, b, c = data.PointA, data.PointB, data.PointC
+		if not (a and b and c) then return end
+		local centroid = (a + b + c) / 3
+		local direction = a - centroid
+		instance.Position = UDim2.fromOffset(centroid.X, centroid.Y)
+		instance.Rotation = math.deg(math.atan2(direction.Y, direction.X)) + 90 -- "▲" aponta para cima
+	end
+
+	local function apply(key, value)
+		if key == "Visible" then
+			instance.Visible = value == true
+		elseif key == "Color" then
+			if kind == "Line" then
+				instance.BackgroundColor3 = value
+			elseif kind == "Text" or kind == "Triangle" then
+				instance.TextColor3 = value
+			elseif stroke then
+				stroke.Color = value
+			end
+		elseif key == "Transparency" then
+			local alpha = 1 - value
+			if kind == "Line" then
+				instance.BackgroundTransparency = alpha
+			elseif kind == "Text" or kind == "Triangle" then
+				instance.TextTransparency = alpha
+			elseif stroke then
+				stroke.Transparency = alpha
+			end
+		elseif key == "Thickness" then
+			if kind == "Line" then updateLine() elseif stroke then stroke.Thickness = value end
+		elseif key == "From" or key == "To" then
+			updateLine()
+		elseif key == "PointA" or key == "PointB" or key == "PointC" then
+			updateTriangle()
+		elseif key == "Size" then
+			if kind == "Square" and typeof(value) == "Vector2" then
+				instance.Size = UDim2.fromOffset(value.X, value.Y)
+			elseif kind == "Text" and type(value) == "number" then
+				instance.TextSize = value
+			end
+		elseif key == "Position" then
+			if kind == "Square" or kind == "Text" or kind == "Circle" then
+				instance.Position = UDim2.fromOffset(value.X, value.Y)
+			end
+		elseif key == "Center" then
+			if kind == "Text" then instance.AnchorPoint = Vector2.new(value and 0.5 or 0, 0) end
+		elseif key == "Outline" then
+			if kind == "Text" then instance.TextStrokeTransparency = value and 0.2 or 1 end
+		elseif key == "Text" then
+			if kind == "Text" then instance.Text = tostring(value) end
+		elseif key == "Radius" then
+			if kind == "Circle" then instance.Size = UDim2.fromOffset(value * 2, value * 2) end
+		end
+	end
+
+	local function remove()
+		if instance then instance:Destroy() instance = nil end
+	end
+
+	return setmetatable({}, {
+		__index = function(_, key)
+			if key == "Remove" or key == "Destroy" then return remove end
+			return data[key]
+		end,
+		__newindex = function(_, key, value)
+			data[key] = value
+			if instance then apply(key, value) end
+		end,
+	})
+end
+
+local function newDrawing(kind, props)
+	local object
+	if cfg.esp.renderer == "Nativo" and Drawing ~= nil and Drawing.new ~= nil then
+		local ok, native = pcall(Drawing.new, kind)
+		if ok and native then object = native end
+	end
+	if not object then object = makeGuiDrawing(kind) end
+	if not object then return nil end
+	for key, value in pairs(props or {}) do pcall(function() object[key] = value end) end
+	return object
+end
+
+-- personagem do jogador (alguns jogos deixam o personagem fora de Player.Character)
+local function getCharacter(p)
+	if p.Character then return p.Character end
+	local found = workspace:FindFirstChild(p.Name)
+	if found and found:IsA("Model") then return found end
+	return nil
+end
+
+local function sameTeam(p)
+	if p.Team ~= nil and player.Team ~= nil then return p.Team == player.Team end
+	local theirs, mine = p:GetAttribute("Team"), player:GetAttribute("Team")
+	if theirs ~= nil and mine ~= nil then return theirs == mine end
+	return false
+end
+
+local function isAlive(character)
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	return humanoid ~= nil and humanoid.Health > 0
+end
+
+local function healthColor(percent)
+	return Color3.fromRGB(255, 70, 70):Lerp(Color3.fromRGB(80, 235, 120), math.clamp(percent, 0, 1))
+end
+
+-----------------------------------------------------------------
+-- Aimbot
+-----------------------------------------------------------------
+local fovCircle = newDrawing("Circle", {
+	Thickness = 1, NumSides = 64, Filled = false, Visible = false,
+	Color = Color3.fromRGB(126, 62, 236), Transparency = 1,
+})
+local rayParams = RaycastParams.new()
+rayParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local lockHighlight = Instance.new("Highlight")
+lockHighlight.Name = "AetherisLock"
+lockHighlight.FillTransparency = 1
+lockHighlight.OutlineColor = Color3.new(1, 1, 1)
+lockHighlight.OutlineTransparency = 0
+lockHighlight.Enabled = false
+lockHighlight.Parent = gui
+
+-- o FOV e a escolha do alvo sempre partem do centro da tela
+local function aimPoint()
+	return camera.ViewportSize / 2
+end
+
+local function hasLineOfSight(part, character)
+	rayParams.FilterDescendantsInstances = {player.Character, character}
+	local origin = camera.CFrame.Position
+	return workspace:Raycast(origin, part.Position - origin, rayParams) == nil
+end
+
+local function pickPart(character, distance)
+	local mode = cfg.aimbot.part
+	local useHead
+	if mode == "Cabeça" then
+		useHead = true
+	elseif mode == "Tronco" then
+		useHead = false
+	else
+		useHead = distance > AUTO_HEAD_DISTANCE
+	end
+	local head = character:FindFirstChild("Head")
+	local torso = character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso")
+		or character:FindFirstChild("HumanoidRootPart")
+	return (useHead and head) or torso or head
+end
+
+-- melhor alvo dentro do FOV, segundo a prioridade escolhida (Mira / Distância / Vida)
+local function getTarget()
+	local center = aimPoint()
+	local cameraPosition = camera.CFrame.Position
+	local lead = cfg.aimbot.prediction / 100 * 0.15
+	local best, bestScore = nil, math.huge
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		local character = getCharacter(p)
+		if p ~= player and isAlive(character) and not (cfg.aimbot.ignoreTeam and sameTeam(p)) then
+			local root = character:FindFirstChild("HumanoidRootPart")
+			if root then
+				local distance = (root.Position - cameraPosition).Magnitude
+				local part = pickPart(character, distance)
+				if part then
+					-- previsão: mira um pouco à frente de quem está em movimento
+					local aimPosition = part.Position + root.AssemblyLinearVelocity * lead
+					local pos, onScreen = camera:WorldToViewportPoint(aimPosition)
+					if onScreen then
+						local screenDistance = (Vector2.new(pos.X, pos.Y) - center).Magnitude
+						if screenDistance <= cfg.aimbot.fov
+							and (not cfg.aimbot.wallCheck or hasLineOfSight(part, character)) then
+							local score = screenDistance
+							if cfg.aimbot.priority == "Distância" then
+								score = distance
+							elseif cfg.aimbot.priority == "Vida" then
+								score = character:FindFirstChildOfClass("Humanoid").Health
+							end
+							if score < bestScore then
+								bestScore = score
+								best = {position = aimPosition, character = character}
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function aimActive()
+	if not cfg.aimbot.enabled then return false end
+	if cfg.aimbot.holdRmb then
+		return UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+	end
+	return true
+end
+
+local function updateAimbot(dt)
+	if fovCircle then
+		fovCircle.Visible = cfg.aimbot.enabled and cfg.aimbot.showFov
+		if fovCircle.Visible then
+			fovCircle.Radius = cfg.aimbot.fov
+			fovCircle.Position = aimPoint()
+		end
+	end
+
+	local target = aimActive() and getTarget() or nil
+	local showLock = target ~= nil and cfg.aimbot.showLock
+	lockHighlight.Adornee = showLock and target.character or nil
+	lockHighlight.Enabled = showLock
+	if not target then return end
+
+	local cf = camera.CFrame
+	local goal = CFrame.lookAt(cf.Position, target.position)
+	-- suavidade: quanto maior, mais devagar a câmera chega no alvo (independente do FPS)
+	local alpha = 1 / (1 + cfg.aimbot.smooth / 5)
+	alpha = 1 - (1 - alpha) ^ (math.max(dt, 1 / 240) * 60)
+	camera.CFrame = cf:Lerp(goal, math.clamp(alpha, 0, 1))
+end
+
+-----------------------------------------------------------------
+-- ESP
+-----------------------------------------------------------------
+local R15_BONES = {
+	{"Head", "UpperTorso"}, {"UpperTorso", "LowerTorso"},
+	{"UpperTorso", "LeftUpperArm"}, {"LeftUpperArm", "LeftLowerArm"}, {"LeftLowerArm", "LeftHand"},
+	{"UpperTorso", "RightUpperArm"}, {"RightUpperArm", "RightLowerArm"}, {"RightLowerArm", "RightHand"},
+	{"LowerTorso", "LeftUpperLeg"}, {"LeftUpperLeg", "LeftLowerLeg"}, {"LeftLowerLeg", "LeftFoot"},
+	{"LowerTorso", "RightUpperLeg"}, {"RightUpperLeg", "RightLowerLeg"}, {"RightLowerLeg", "RightFoot"},
+}
+local R6_BONES = {
+	{"Head", "Torso"}, {"Torso", "Left Arm"}, {"Torso", "Right Arm"}, {"Torso", "Left Leg"}, {"Torso", "Right Leg"},
+}
+
+local espStats = {players = 0, withCharacter = 0, alive = 0, drawn = 0}
+local sightLines = {}   -- [jogador] = linha da direção do olhar
+local espObjects = {}      -- [jogador] = desenhos
+local espHighlights = {}   -- [jogador] = Highlight (chams / fallback sem Drawing)
+local counterText = newDrawing("Text", {Size = 14, Center = true, Outline = true, Visible = false, Color = Color3.new(1, 1, 1)})
+
+local function createEsp()
+	return {
+		box = newDrawing("Square", {Thickness = 1, Filled = false, Visible = false}),
+		name = newDrawing("Text", {Size = 13, Center = true, Outline = true, Visible = false}),
+		distance = newDrawing("Text", {Size = 11, Center = true, Outline = true, Visible = false}),
+		weapon = newDrawing("Text", {Size = 11, Center = true, Outline = true, Visible = false}),
+		healthBack = newDrawing("Line", {Thickness = 3, Color = Color3.fromRGB(15, 15, 20), Visible = false}),
+		health = newDrawing("Line", {Thickness = 1.5, Visible = false}),
+		tracer = newDrawing("Line", {Thickness = 1, Visible = false}),
+		arrow = newDrawing("Triangle", {Filled = true, Visible = false}),
+		skeleton = {},
+	}
+end
+
+local function hideEsp(object)
+	for key, drawing in pairs(object) do
+		if key == "skeleton" then
+			for _, line in ipairs(drawing) do line.Visible = false end
+		else
+			drawing.Visible = false
+		end
+	end
+end
+
+local function removeEsp(p)
+	local object = espObjects[p]
+	if object then
+		for key, drawing in pairs(object) do
+			if key == "skeleton" then
+				for _, line in ipairs(drawing) do pcall(function() line:Remove() end) end
+			else
+				pcall(function() drawing:Remove() end)
+			end
+		end
+		espObjects[p] = nil
+	end
+	local highlight = espHighlights[p]
+	if highlight then
+		highlight:Destroy()
+		espHighlights[p] = nil
+	end
+end
+
+local function updateEspHighlight(p, show, color)
+	local highlight = espHighlights[p]
+	if not show then
+		if highlight then highlight.Enabled = false end
+		return
+	end
+	if not highlight or not highlight.Parent then
+		highlight = Instance.new("Highlight")
+		highlight.Name = "AetherisEsp"
+		highlight.FillTransparency = 0.55
+		highlight.Parent = gui
+		espHighlights[p] = highlight
+	end
+	highlight.Adornee = p.Character
+	highlight.FillColor = color
+	highlight.OutlineColor = color
+	highlight.Enabled = true
+end
+
+-- esqueleto: uma linha por osso, criadas sob demanda
+local function updateSkeleton(object, character, color, show)
+	local lines = object.skeleton
+	local bones = character:FindFirstChild("UpperTorso") and R15_BONES or R6_BONES
+	for index, bone in ipairs(bones) do
+		local line = lines[index]
+		if not line then
+			line = newDrawing("Line", {Thickness = 1, Visible = false})
+			lines[index] = line
+		end
+		if line then
+			local visible = false
+			if show then
+				local partA = character:FindFirstChild(bone[1])
+				local partB = character:FindFirstChild(bone[2])
+				if partA and partB then
+					local posA, onA = camera:WorldToViewportPoint(partA.Position)
+					local posB, onB = camera:WorldToViewportPoint(partB.Position)
+					if onA and onB then
+						line.From = Vector2.new(posA.X, posA.Y)
+						line.To = Vector2.new(posB.X, posB.Y)
+						line.Color = color
+						visible = true
+					end
+				end
+			end
+			line.Visible = visible
+		end
+	end
+	for index = #bones + 1, #lines do
+		lines[index].Visible = false
+	end
+end
+
+-- seta na borda da tela apontando para inimigos fora da visão (inclusive atrás de você)
+local function drawArrow(object, root, color, viewport)
+	local arrow = object.arrow
+	if not arrow then return end
+	local relative = camera.CFrame:PointToObjectSpace(root.Position)
+	local direction = Vector2.new(relative.X, relative.Z)
+	if direction.Magnitude < 0.001 then
+		arrow.Visible = false
+		return
+	end
+	direction = direction.Unit
+	local position = viewport / 2 + direction * (math.min(viewport.X, viewport.Y) * 0.38)
+	local side = Vector2.new(-direction.Y, direction.X)
+	arrow.PointA = position + direction * 10
+	arrow.PointB = position - direction * 6 + side * 7
+	arrow.PointC = position - direction * 6 - side * 7
+	arrow.Color = color
+	arrow.Visible = true
+end
+
+local function weaponName(character)
+	local tool = character:FindFirstChildOfClass("Tool")
+	if tool then return tool.Name end
+	local attribute = character:GetAttribute("EquippedWeapon") or character:GetAttribute("Weapon")
+	return attribute and tostring(attribute) or nil
+end
+
+local function updateEsp()
+	local espCfg = cfg.esp
+	local cameraPosition = camera.CFrame.Position
+	local viewport = camera.ViewportSize
+	local enemyCount = 0
+	espStats.players, espStats.withCharacter, espStats.alive, espStats.drawn = 0, 0, 0, 0
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			local character = getCharacter(p)
+			local root = character and (character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart
+				or character:FindFirstChild("UpperTorso") or character:FindFirstChild("Torso"))
+			local head = character and (character:FindFirstChild("Head") or root)
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local alive = root ~= nil and head ~= nil and (humanoid == nil or humanoid.Health > 0)
+			espStats.players = espStats.players + 1
+			if character then espStats.withCharacter = espStats.withCharacter + 1 end
+			if alive then espStats.alive = espStats.alive + 1 end
+			local teammate = sameTeam(p)
+			if alive and not teammate then enemyCount = enemyCount + 1 end
+
+			local color = teammate and TEAM_COLOR or ENEMY_COLOR
+			local distance = root and (root.Position - cameraPosition).Magnitude or math.huge
+			local valid = espCfg.enabled and alive and distance <= espCfg.maxDistance
+				and not (espCfg.hideTeam and teammate)
+
+			-- chams (contorno/preenchimento visível através de paredes); também é o fallback sem Drawing
+			updateEspHighlight(p, valid and (espCfg.chams or (not hasDrawing and espCfg.box)), color)
+
+			if hasDrawing then
+				local object = espObjects[p]
+				if not valid then
+					if object then hideEsp(object) end
+				else
+					object = object or createEsp()
+					espObjects[p] = object
+					local rootPos, onScreen = camera:WorldToViewportPoint(root.Position)
+					if not onScreen then
+						hideEsp(object)
+						if espCfg.offscreen then drawArrow(object, root, color, viewport) end
+					else
+						espStats.drawn = espStats.drawn + 1
+						if object.arrow then object.arrow.Visible = false end
+						local top = camera:WorldToViewportPoint(head.Position + Vector3.new(0, 0.7, 0))
+						local bottom = camera:WorldToViewportPoint(root.Position - Vector3.new(0, 3, 0))
+						local height = math.abs(bottom.Y - top.Y)
+						local width = height / 1.8
+						local left = rootPos.X - width / 2
+						local boxTop = top.Y
+						local percent = humanoid and math.clamp(humanoid.Health / math.max(humanoid.MaxHealth, 1), 0, 1) or 1
+						local mainColor = espCfg.healthColor and healthColor(percent) or color
+
+						if object.box then
+							object.box.Visible = espCfg.box
+							object.box.Color = mainColor
+							object.box.Size = Vector2.new(width, height)
+							object.box.Position = Vector2.new(left, boxTop)
+						end
+						if object.name then
+							object.name.Visible = espCfg.name
+							object.name.Color = mainColor
+							object.name.Text = p.DisplayName
+							object.name.Position = Vector2.new(rootPos.X, boxTop - 16)
+						end
+						if object.distance then
+							object.distance.Visible = espCfg.distance
+							object.distance.Color = Color3.fromRGB(205, 210, 235)
+							object.distance.Text = string.format("%d m", math.floor(distance))
+							object.distance.Position = Vector2.new(rootPos.X, boxTop + height + 2)
+						end
+						if object.weapon then
+							local weapon = espCfg.weapon and weaponName(character) or nil
+							object.weapon.Visible = weapon ~= nil
+							if weapon then
+								object.weapon.Color = Color3.fromRGB(255, 215, 130)
+								object.weapon.Text = weapon
+								object.weapon.Position = Vector2.new(rootPos.X, boxTop + height + (espCfg.distance and 14 or 2))
+							end
+						end
+						if object.health and object.healthBack then
+							local x = left - 4
+							object.healthBack.Visible = espCfg.health
+							object.healthBack.From = Vector2.new(x, boxTop + height)
+							object.healthBack.To = Vector2.new(x, boxTop)
+							object.health.Visible = espCfg.health
+							object.health.Color = healthColor(percent)
+							object.health.From = Vector2.new(x, boxTop + height)
+							object.health.To = Vector2.new(x, boxTop + height - height * percent)
+						end
+						if object.tracer then
+							object.tracer.Visible = espCfg.tracers
+							object.tracer.Color = mainColor
+							object.tracer.From = Vector2.new(viewport.X / 2, viewport.Y)
+							object.tracer.To = Vector2.new(rootPos.X, boxTop + height)
+						end
+						updateSkeleton(object, character, mainColor, espCfg.skeleton)
+					end
+				end
+			end
+		end
+	end
+
+	if counterText then
+		counterText.Visible = espCfg.enabled and espCfg.count
+		if counterText.Visible then
+			counterText.Text = "Inimigos: " .. enemyCount
+			counterText.Position = Vector2.new(viewport.X / 2, 24)
+		end
+	end
+end
+
+Players.PlayerRemoving:Connect(removeEsp)
+
+-- troca de renderizador: apaga tudo e recria sob demanda
+local function rebuildDrawings()
+	for p in pairs(espObjects) do removeEsp(p) end
+	for p, line in pairs(sightLines) do
+		pcall(function() line:Remove() end)
+		sightLines[p] = nil
+	end
+	if counterText then pcall(function() counterText:Remove() end) end
+	counterText = newDrawing("Text", {Size = 14, Center = true, Outline = true, Visible = false, Color = Color3.new(1, 1, 1)})
+	if fovCircle then pcall(function() fovCircle:Remove() end) end
+	fovCircle = newDrawing("Circle", {
+		Thickness = 1, NumSides = 64, Filled = false, Visible = false,
+		Color = Color3.fromRGB(126, 62, 236), Transparency = 1,
+	})
+end
+
+-- imprime no F9 por que o ESP pode não estar aparecendo
+local function espDiagnostics()
+	local nativeAvailable = Drawing ~= nil and Drawing.new ~= nil
+	print(string.format("[Aetheris] ESP | ligado: %s | renderizador: %s | Drawing nativo: %s | distância máx: %d",
+		tostring(cfg.esp.enabled), cfg.esp.renderer, nativeAvailable and "sim" or "não", cfg.esp.maxDistance))
+	print(string.format("[Aetheris] ESP | jogadores: %d | com personagem: %d | vivos: %d | desenhados: %d",
+		espStats.players, espStats.withCharacter, espStats.alive, espStats.drawn))
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			local character = getCharacter(p)
+			print(string.format("[Aetheris]   %s | personagem: %s | HRP: %s | Head: %s | Humanoid: %s | time: %s",
+				p.Name, tostring(character ~= nil),
+				tostring(character ~= nil and character:FindFirstChild("HumanoidRootPart") ~= nil),
+				tostring(character ~= nil and character:FindFirstChild("Head") ~= nil),
+				tostring(character ~= nil and character:FindFirstChildOfClass("Humanoid") ~= nil),
+				tostring(p.Team)))
+		end
+	end
+	notify(string.format("Esp: %d de %d jogadores desenhados", espStats.drawn, espStats.players))
+end
+
+-----------------------------------------------------------------
+-- Visual: radar 2D, linhas de visão dos inimigos e mira personalizada
+-----------------------------------------------------------------
+local WHITE = Color3.new(1, 1, 1)
+
+-- ===== Radar 2D =====
+local radarFrame = new("Frame", {
+	Name = "Radar",
+	Size = UDim2.fromOffset(150, 150),
+	BackgroundColor3 = Color3.fromRGB(10, 14, 24),
+	BackgroundTransparency = 0.3,
+	BorderSizePixel = 0,
+	Active = true,
+	Visible = false,
+	ZIndex = 5,
+}, gui)
+corner(radarFrame, 1000)
+local radarStroke = new("UIStroke", {Color = WHITE, Thickness = 1.5, Transparency = 0.35}, radarFrame)
+gradient(radarStroke, 45)
+for _, axis in ipairs({"h", "v"}) do
+	new("Frame", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = axis == "h" and UDim2.new(1, -8, 0, 1) or UDim2.new(0, 1, 1, -8),
+		BackgroundColor3 = WHITE,
+		BackgroundTransparency = 0.85,
+		BorderSizePixel = 0,
+		ZIndex = 6,
+	}, radarFrame)
+end
+local radarSelf = new("Frame", {
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Position = UDim2.fromScale(0.5, 0.5),
+	Size = UDim2.fromOffset(7, 7),
+	BackgroundColor3 = WHITE,
+	BorderSizePixel = 0,
+	ZIndex = 8,
+}, radarFrame)
+corner(radarSelf, 4)
+local radarDots = {}   -- [jogador] = ponto
+
+local function radarDot(p)
+	local dot = radarDots[p]
+	if not dot or not dot.Parent then
+		dot = new("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.fromOffset(6, 6),
+			BackgroundColor3 = ENEMY_COLOR,
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 7,
+		}, radarFrame)
+		corner(dot, 3)
+		radarDots[p] = dot
+	end
+	return dot
+end
+
+-- arrastar o radar (a posição fica salva em cfg.radar.x / y)
+local radarDragging, radarDragStart, radarStartPos = false, nil, nil
+radarFrame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		radarDragging = true
+		radarDragStart = input.Position
+		radarStartPos = Vector2.new(radarFrame.AbsolutePosition.X, radarFrame.AbsolutePosition.Y)
+		input.Changed:Connect(function()
+			if input.UserInputState == Enum.UserInputState.End then radarDragging = false end
+		end)
+	end
+end)
+local radarDragConnection = UserInputService.InputChanged:Connect(function(input)
+	if radarDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - radarDragStart
+		cfg.radar.x = radarStartPos.X + delta.X
+		cfg.radar.y = radarStartPos.Y + delta.Y
+	end
+end)
+
+local function updateRadar()
+	local rc = cfg.radar
+	radarFrame.Visible = rc.enabled
+	if not rc.enabled then return end
+
+	local size = rc.size
+	local viewport = camera.ViewportSize
+	radarFrame.Size = UDim2.fromOffset(size, size)
+	radarFrame.BackgroundTransparency = 1 - rc.opacity / 100
+	local x = rc.x >= 0 and rc.x or viewport.X - size - 20
+	radarFrame.Position = UDim2.fromOffset(
+		math.clamp(x, 0, math.max(viewport.X - size, 0)),
+		math.clamp(rc.y, 0, math.max(viewport.Y - size, 0))
+	)
+
+	local radius = size / 2
+	local limit = radius - 5
+	local cameraCF = camera.CFrame
+	local look = Vector3.new(cameraCF.LookVector.X, 0, cameraCF.LookVector.Z)
+	look = look.Magnitude > 0.01 and look.Unit or Vector3.new(0, 0, -1)
+	local right = Vector3.new(-look.Z, 0, look.X)
+	local myCharacter = player.Character
+	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+	local origin = myRoot and myRoot.Position or cameraCF.Position
+
+	local used = {}
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			local character = getCharacter(p)
+			local root = character and (character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart)
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local alive = root ~= nil and (humanoid == nil or humanoid.Health > 0)
+			local teammate = sameTeam(p)
+			if alive and (rc.showTeam or not teammate) then
+				local relative = root.Position - origin
+				local px, py
+				if rc.rotate then
+					px, py = relative:Dot(right), relative:Dot(look)
+				else
+					px, py = relative.X, -relative.Z   -- norte (-Z) para cima
+				end
+				local dx = px / rc.range * radius
+				local dy = -py / rc.range * radius
+				local distance = math.sqrt(dx * dx + dy * dy)
+				local show = true
+				local faded = false
+				if distance > limit then
+					if rc.edge then
+						dx, dy = dx / distance * limit, dy / distance * limit
+						faded = true
+					else
+						show = false
+					end
+				end
+				if show then
+					local dot = radarDot(p)
+					dot.Position = UDim2.new(0.5, dx, 0.5, dy)
+					dot.BackgroundColor3 = teammate and TEAM_COLOR or ENEMY_COLOR
+					dot.BackgroundTransparency = faded and 0.55 or 0
+					dot.Visible = true
+					used[p] = true
+				end
+			end
+		end
+	end
+	for p, dot in pairs(radarDots) do
+		if not used[p] then dot.Visible = false end
+	end
+end
+
+-- ===== Linhas de visão dos inimigos =====
+-- corta o segmento no plano da câmera para não desenhar coisas atrás de você
+local function projectSegment(a, b)
+	local cameraCF = camera.CFrame
+	local ca, cb = cameraCF:PointToObjectSpace(a), cameraCF:PointToObjectSpace(b)
+	local near = -0.5
+	if ca.Z > near and cb.Z > near then return nil end
+	local newA, newB = a, b
+	if ca.Z > near then newA = a + (b - a) * ((near - ca.Z) / (cb.Z - ca.Z)) end
+	if cb.Z > near then newB = b + (a - b) * ((near - cb.Z) / (ca.Z - cb.Z)) end
+	local pa = camera:WorldToViewportPoint(newA)
+	local pb = camera:WorldToViewportPoint(newB)
+	return Vector2.new(pa.X, pa.Y), Vector2.new(pb.X, pb.Y)
+end
+
+local ALERT_COLOR = Color3.fromRGB(255, 200, 40)
+
+local function updateSight()
+	local sc = cfg.sight
+	local cameraPosition = camera.CFrame.Position
+	local myCharacter = player.Character
+	local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			local character = getCharacter(p)
+			local root = character and (character:FindFirstChild("HumanoidRootPart") or character.PrimaryPart)
+			local head = character and (character:FindFirstChild("Head") or root)
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			local teammate = sameTeam(p)
+			local valid = sc.enabled and root ~= nil and head ~= nil and (humanoid == nil or humanoid.Health > 0)
+				and (root.Position - cameraPosition).Magnitude <= sc.maxDistance
+				and (sc.showTeam or not teammate)
+
+			local line = sightLines[p]
+			if not valid then
+				if line then line.Visible = false end
+			else
+				if not line then
+					line = newDrawing("Line", {Thickness = 2, Visible = false})
+					sightLines[p] = line
+				end
+				if line then
+					local origin = head.Position
+					local direction = head.CFrame.LookVector
+					local from, to = projectSegment(origin, origin + direction * sc.length)
+					if from then
+						local color = teammate and TEAM_COLOR or ENEMY_COLOR
+						if sc.alert and myRoot and not teammate then
+							local toMe = myRoot.Position - origin
+							if toMe.Magnitude > 0.1 and toMe.Magnitude <= sc.length * 4
+								and direction:Dot(toMe.Unit) > 0.97 then
+								color = ALERT_COLOR -- ele está olhando na sua direção
+							end
+						end
+						line.From = from
+						line.To = to
+						line.Color = color
+						line.Visible = true
+					else
+						line.Visible = false
+					end
+				end
+			end
+		end
+	end
+end
+
+-- ===== Mira personalizada =====
+local crosshairColors = {
+	Branco = WHITE, Vermelho = Color3.fromRGB(255, 70, 80), Verde = Color3.fromRGB(80, 235, 120),
+	Ciano = Color3.fromRGB(70, 220, 255), Roxo = Color3.fromRGB(160, 90, 255), Amarelo = Color3.fromRGB(255, 220, 70),
+}
+
+local crosshair = new("Frame", {
+	Name = "Crosshair",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(0, 0),
+	BackgroundTransparency = 1,
+	Active = false,
+	Visible = false,
+	ZIndex = 60,
+}, gui)
+
+local function crosshairPart(round)
+	local part = new("Frame", {BorderSizePixel = 0, BackgroundColor3 = WHITE, Visible = false, ZIndex = 60}, crosshair)
+	if round then corner(part, 1000) end
+	local stroke = new("UIStroke", {Thickness = 1, Color = Color3.new(0, 0, 0), Enabled = false}, part)
+	return part, stroke
+end
+local barTop, strokeTop = crosshairPart(false)
+local barBottom, strokeBottom = crosshairPart(false)
+local barLeft, strokeLeft = crosshairPart(false)
+local barRight, strokeRight = crosshairPart(false)
+local centerDot, strokeDot = crosshairPart(true)
+local ring = crosshairPart(true)
+ring.BackgroundTransparency = 1
+local ringStroke = new("UIStroke", {Thickness = 2, Color = WHITE}, ring)
+
+local function placeBar(bar, stroke, x, y, width, height, color, alpha, visible, outline)
+	bar.Position = UDim2.fromOffset(x, y)
+	bar.Size = UDim2.fromOffset(width, height)
+	bar.BackgroundColor3 = color
+	bar.BackgroundTransparency = alpha
+	bar.Visible = visible
+	stroke.Enabled = outline
+	stroke.Transparency = alpha
+end
+
+local function updateCrosshair()
+	local xc = cfg.crosshair
+	crosshair.Visible = xc.enabled
+	if not xc.enabled then return end
+
+	local center = aimPoint()
+	crosshair.Position = UDim2.fromOffset(center.X, center.Y + xc.offsetY)
+
+	local color = crosshairColors[xc.color] or WHITE
+	local alpha = 1 - xc.opacity / 100
+	local size, thick, gap = xc.size, xc.thickness, xc.gap
+	local showCross = xc.style == "Cruz" or xc.style == "Cruz + ponto"
+	local showDot = xc.style == "Ponto" or xc.style == "Cruz + ponto"
+
+	placeBar(barTop, strokeTop, -thick / 2, -(gap + size), thick, size, color, alpha, showCross, xc.outline)
+	placeBar(barBottom, strokeBottom, -thick / 2, gap, thick, size, color, alpha, showCross, xc.outline)
+	placeBar(barLeft, strokeLeft, -(gap + size), -thick / 2, size, thick, color, alpha, showCross, xc.outline)
+	placeBar(barRight, strokeRight, gap, -thick / 2, size, thick, color, alpha, showCross, xc.outline)
+
+	local dotSize = math.max(thick + 1, 3)
+	placeBar(centerDot, strokeDot, -dotSize / 2, -dotSize / 2, dotSize, dotSize, color, alpha, showDot, xc.outline)
+
+	local ringVisible = xc.style == "Círculo"
+	ring.Visible = ringVisible
+	if ringVisible then
+		ring.Position = UDim2.fromOffset(-size, -size)
+		ring.Size = UDim2.fromOffset(size * 2, size * 2)
+		ringStroke.Thickness = thick
+		ringStroke.Color = color
+		ringStroke.Transparency = alpha
+	end
+end
+
+Players.PlayerRemoving:Connect(function(p)
+	if radarDots[p] then
+		radarDots[p]:Destroy()
+		radarDots[p] = nil
+	end
+	if sightLines[p] then
+		pcall(function() sightLines[p]:Remove() end)
+		sightLines[p] = nil
+	end
+end)
+
+-----------------------------------------------------------------
+-- Salvar / carregar configuração
+-----------------------------------------------------------------
+local SAVE_FILE = "AetherisRivals.json"
+local function canUseFiles()
+	return type(writefile) == "function" and type(readfile) == "function"
+end
+
+local function applyValues(values)
+	for section, entries in pairs(values) do
+		if type(entries) == "table" and type(cfg[section]) == "table" then
+			for key, value in pairs(entries) do
+				if type(cfg[section][key]) == type(value) then
+					local control = controls[section .. "." .. key]
+					if control then control.set(value) else cfg[section][key] = value end
+				end
+			end
+		end
+	end
+end
+
+local function saveConfig()
+	if not canUseFiles() then notify("Sem acesso a arquivos", ENEMY_COLOR) return end
+	local ok = pcall(function() writefile(SAVE_FILE, HttpService:JSONEncode(cfg)) end)
+	notify(ok and "Configuração salva" or "Falha ao salvar", ok and TEAM_COLOR or ENEMY_COLOR)
+end
+
+local function loadConfig()
+	if not canUseFiles() then notify("Sem acesso a arquivos", ENEMY_COLOR) return end
+	local ok, content = pcall(readfile, SAVE_FILE)
+	if not ok then notify("Nenhuma configuração salva", ENEMY_COLOR) return end
+	local decoded, data = pcall(function() return HttpService:JSONDecode(content) end)
+	if not decoded or type(data) ~= "table" then notify("Arquivo inválido", ENEMY_COLOR) return end
+	applyValues(data)
+	notify("Configuração carregada", TEAM_COLOR)
+end
+
+local function resetConfig()
+	applyValues(defaults())
+	notify("Configuração restaurada")
+end
+
+-----------------------------------------------------------------
+-- ABAS
+-----------------------------------------------------------------
+addTab("Aimbot")
+addTab("Esp")
+addTab("Visual")
+addTab("Player")
+addTab("Config")
+
+useTab("Aimbot")
+local aimbotToggle = bindToggle("Aimbot", "aimbot", "enabled")
+bindToggle("Mostrar FOV", "aimbot", "showFov")
+bindToggle("Ignorar time", "aimbot", "ignoreTeam")
+bindToggle("Segurar botão direito", "aimbot", "holdRmb")
+bindToggle("Checar parede", "aimbot", "wallCheck")
+bindToggle("Destacar alvo", "aimbot", "showLock")
+bindChoice("Prioridade", {"Mira", "Distância", "Vida"}, "aimbot", "priority")
+bindChoice("Parte", {"Cabeça", "Tronco", "Auto"}, "aimbot", "part")
+bindSlider("FOV", 20, 400, "aimbot", "fov")
+bindSlider("Suavidade", 1, 100, "aimbot", "smooth")
+bindSlider("Previsão", 0, 100, "aimbot", "prediction")
+
+useTab("Esp")
+local espToggle = bindToggle("Esp", "esp", "enabled")
+bindChoice("Desenho", {"Interface", "Nativo"}, "esp", "renderer", rebuildDrawings)
+bindToggle("Box", "esp", "box")
+bindToggle("Nome", "esp", "name")
+bindToggle("Vida", "esp", "health")
+bindToggle("Distância", "esp", "distance")
+bindToggle("Linhas", "esp", "tracers")
+bindToggle("Esqueleto", "esp", "skeleton")
+bindToggle("Chams", "esp", "chams")
+bindToggle("Seta fora da tela", "esp", "offscreen")
+bindToggle("Contador de inimigos", "esp", "count")
+bindToggle("Cor por vida", "esp", "healthColor")
+bindToggle("Mostrar arma", "esp", "weapon")
+bindToggle("Ocultar time", "esp", "hideTeam")
+bindSlider("Distância máx", 50, 1000, "esp", "maxDistance")
+Aetheris.addButton("Diagnóstico do ESP (F9)", espDiagnostics)
+
+useTab("Visual")
+Aetheris.addLabel("Radar 2D (arraste para mover)")
+bindToggle("Radar", "radar", "enabled")
+bindToggle("Girar com a câmera", "radar", "rotate")
+bindToggle("Mostrar meu time", "radar", "showTeam")
+bindToggle("Inimigos longe na borda", "radar", "edge")
+bindSlider("Tamanho do radar", 80, 260, "radar", "size")
+bindSlider("Alcance (studs)", 30, 500, "radar", "range")
+bindSlider("Opacidade do radar", 20, 100, "radar", "opacity")
+Aetheris.addLabel("Linhas de visão dos inimigos")
+bindToggle("Linhas de visão", "sight", "enabled")
+bindToggle("Cor de alerta (olhando p/ você)", "sight", "alert")
+bindToggle("Mostrar meu time ", "sight", "showTeam")
+bindSlider("Comprimento da linha", 5, 120, "sight", "length")
+bindSlider("Distância máx ", 50, 600, "sight", "maxDistance")
+Aetheris.addLabel("Mira personalizada")
+bindToggle("Mira", "crosshair", "enabled")
+bindChoice("Estilo", {"Cruz", "Ponto", "Cruz + ponto", "Círculo"}, "crosshair", "style")
+bindChoice("Cor", {"Branco", "Vermelho", "Verde", "Ciano", "Roxo", "Amarelo"}, "crosshair", "color")
+bindToggle("Contorno preto", "crosshair", "outline")
+bindSlider("Tamanho da mira", 2, 30, "crosshair", "size")
+bindSlider("Espessura", 1, 5, "crosshair", "thickness")
+bindSlider("Abertura (gap)", 0, 15, "crosshair", "gap")
+bindSlider("Opacidade da mira", 20, 100, "crosshair", "opacity")
+bindSlider("Offset Y da mira", -100, 100, "crosshair", "offsetY")
+
+useTab("Player")
+bindToggle("FOV da câmera", "player", "customFov")
+bindSlider("Valor do FOV", 40, 120, "player", "fov")
+bindToggle("Anti-AFK", "player", "antiAfk", setAntiAfk)
+bindToggle("Mostrar FPS/ping", "player", "stats")
+
+useTab("Config")
+Aetheris.addLabel("Atalhos (digite a tecla ou none)")
+bindKey("Aimbot", "keys", "aimbot")
+bindKey("Esp", "keys", "esp")
+bindKey("Ocultar painel", "keys", "panel")
+bindToggle("Notificações", "ui", "notify")
+Aetheris.addLabel("Configuração")
+Aetheris.addButton("Salvar", saveConfig)
+Aetheris.addButton("Carregar", loadConfig)
+Aetheris.addButton("Restaurar padrão", resetConfig)
+
+selectTab("Aimbot")
+
+-----------------------------------------------------------------
+-- Atalhos de teclado
+-----------------------------------------------------------------
+local hotkeyConnection = UserInputService.InputBegan:Connect(function(input, processed)
+	if processed or input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+	local keyName = input.KeyCode.Name
+	if keyName == "Unknown" then return end
+
+	if keyName == cfg.keys.aimbot then
+		aimbotToggle.set(not cfg.aimbot.enabled)
+		notify(cfg.aimbot.enabled and "Aimbot ligado" or "Aimbot desligado", cfg.aimbot.enabled and TEAM_COLOR or MUTED)
+	elseif keyName == cfg.keys.esp then
+		espToggle.set(not cfg.esp.enabled)
+		notify(cfg.esp.enabled and "Esp ligado" or "Esp desligado", cfg.esp.enabled and TEAM_COLOR or MUTED)
+	elseif keyName == cfg.keys.panel then
+		panel.Visible = not panel.Visible
+		if not panel.Visible then notify("Painel oculto (" .. keyName .. " para mostrar)") end
+	end
+end)
+
+-----------------------------------------------------------------
+-- Loop principal (depois da câmera do jogo, para a mira não ser sobrescrita)
+-----------------------------------------------------------------
+local BIND_NAME = "AetherisRivalsLogic"
+pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
+RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, function(dt)
+	local okFov, errFov = pcall(updateCameraFov)
+	if not okFov then warn("[Aetheris] fov:", errFov) end
+	local okAim, errAim = pcall(updateAimbot, dt)
+	if not okAim then warn("[Aetheris] aimbot:", errAim) end
+	local okEsp, errEsp = pcall(updateEsp)
+	if not okEsp then warn("[Aetheris] esp:", errEsp) end
+	local okRadar, errRadar = pcall(updateRadar)
+	if not okRadar then warn("[Aetheris] radar:", errRadar) end
+	local okSight, errSight = pcall(updateSight)
+	if not okSight then warn("[Aetheris] linhas de visão:", errSight) end
+	local okCross, errCross = pcall(updateCrosshair)
+	if not okCross then warn("[Aetheris] mira:", errCross) end
+	local okStats, errStats = pcall(updateStats, dt)
+	if not okStats then warn("[Aetheris] stats:", errStats) end
+end)
+
+-- limpeza ao fechar o painel (✕)
+gui.Destroying:Connect(function()
+	pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
+	hotkeyConnection:Disconnect()
+	radarDragConnection:Disconnect()
+	for _, line in pairs(sightLines) do pcall(function() line:Remove() end) end
+	setAntiAfk(false)
+	cfg.player.customFov = false
+	pcall(updateCameraFov)
+	if fovCircle then pcall(function() fovCircle:Remove() end) end
+	if counterText then pcall(function() counterText:Remove() end) end
+	for p in pairs(espObjects) do removeEsp(p) end
+	for p in pairs(espHighlights) do removeEsp(p) end
+end)
+
+notify("Aetheris | Rivals carregado", ACCENT)
