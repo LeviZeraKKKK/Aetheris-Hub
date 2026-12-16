@@ -12854,6 +12854,23 @@ function showMainPanel()
 						if tick() - (M.cmpAt or 0) < 0.7 then return M.cmpLvl end
 						M.cmpAt = tick()
 						M.cmpLvl = nil
+						-- fonte principal (código do jogo, SeaExploration): atributo "DangerLevel" do jogador convertido por Util.GetDangerLevel.
+						-- A bússola só aparece com DangerLevel > 1; abaixo disso (Tiki, mar seguro) o nível é 0.
+						pcall(function()
+							local raw = player:GetAttribute("DangerLevel")
+							if type(raw) == "number" then
+								if raw <= 1 then
+									M.cmpLvl = 0
+								else
+									local info = require(RS:WaitForChild("Util"):WaitForChild("GetDangerLevel"))(raw)
+									if type(info) == "table" and tonumber(info.level) then M.cmpLvl = math.clamp(math.floor(info.level), 0, 6) end
+								end
+							end
+						end)
+						if M.cmpLvl then
+							if M.cmpPrint ~= M.cmpLvl then M.cmpPrint = M.cmpLvl print("[Aetheris Marítimo] danger (atributo DangerLevel=" .. tostring(player:GetAttribute("DangerLevel")) .. "): " .. tostring(M.cmpLvl)) end
+							return M.cmpLvl
+						end
 						-- caminho exato do jogo: PlayerGui.HUDRoot.Root.HUD.CoreSafeArea.Compass.Dial.Danger.Level.Number (propriedade Text)
 						pcall(function()
 							local node = player.PlayerGui
@@ -12927,7 +12944,7 @@ function showMainPanel()
 									for k, v in pairs(holder:GetAttributes()) do
 										local ln = tostring(k):lower()
 										if (ln:find("danger") or ln:find("sealevel") or ln:find("sea_level")) and tonumber(v) then
-											game_lvl = math.clamp(math.floor(tonumber(v)), 1, 6)
+											game_lvl = math.clamp(math.floor(tonumber(v)), 0, 6)
 											break
 										end
 									end
@@ -12936,13 +12953,13 @@ function showMainPanel()
 						end)
 						if not game_lvl and M.lvlObj then
 							local n = tonumber(string.match(M.lvlObj.Text, "%d+"))
-							if n then game_lvl = math.clamp(n, 1, 6) end
+							if n then game_lvl = math.clamp(n, 0, 6) end
 						end
-						local est = 1
+						local est = 0
 						M.dist = 0
 						if M.dock and boatPos then
 							M.dist = (Vector3.new(boatPos.X, 0, boatPos.Z) - Vector3.new(M.dock.X, 0, M.dock.Z)).Magnitude
-							est = math.clamp(math.floor(M.dist / M.band) + 1, 1, 6)
+							est = math.clamp(math.floor(M.dist / M.band), 0, 6)
 						end
 						M.lvlSrc = M.cmpLvl and "bússola" or (game_lvl and "jogo" or "estimado")
 						return game_lvl, est
@@ -12987,7 +13004,7 @@ function showMainPanel()
 					-- skills prontas: lê o cooldown na barra de skills do jogo (PlayerGui.Main.Skills.<arma>.<tecla>.Cooldown);
 					-- se não achar a barra, usa um tempo fixo por arma
 					local KEYS = {{"Z", Enum.KeyCode.Z}, {"X", Enum.KeyCode.X}, {"C", Enum.KeyCode.C}, {"V", Enum.KeyCode.V}}
-					M.rdy, M.usedAt = {}, {}
+					M.rdy, M.usedAt, M.rdyS = {}, {}, {}
 					local function readyKeys(w, tool)
 						local out = {}
 						if not tool then return out end
@@ -13004,8 +13021,13 @@ function showMainPanel()
 								if fr and cd and cd:IsA("GuiObject") then
 									local val = cd.Visible and cd.Size.X.Scale or 0
 									local id = tool.Name .. kv[1]
-									if M.rdy[id] == nil then M.rdy[id] = val end
-									if math.abs(val - M.rdy[id]) < 0.03 then table.insert(out, kv[2]) end
+									-- cooldown andando muda o valor o tempo todo; parado e estável = skill pronta (repouso)
+									local st = M.rdyS[id]
+									if not st then st = {last = val, since = tick()} M.rdyS[id] = st end
+									if math.abs(val - st.last) > 0.004 then st.last, st.since = val, tick() end
+									if tick() - st.since > 0.8 then M.rdy[id] = val end
+									local rest = M.rdy[id]
+									if rest ~= nil and math.abs(val - rest) < 0.03 then table.insert(out, kv[2]) end
 								elseif fr then
 									table.insert(out, kv[2])
 								end
@@ -13185,6 +13207,16 @@ function showMainPanel()
 										print("[Aetheris Marítimo] skill " .. tostring(tool.Name) .. ": aperta " .. press[1].Name .. " (prontas: " .. table.concat(rk, ",") .. ") tentativa " .. tostring(M.round.pressed[press[1]] and M.round.pressed[press[1]].n))
 									end
 									pressKeys(press, w, 0.15)
+								elseif not M.round.blind and tick() - M.wSwitch > 1.0 then
+									-- a leitura de cooldown não mostrou nada pronto: aperta todas as teclas da arma uma vez (como o Cake Prince/Sea Beast),
+									-- o jogo ignora as que estão em cooldown
+									M.round.blind = true
+									M.round.last = tick()
+									aimAt(part.Position)
+									local ak = availKeys(tool)
+									M.dbg = (M.dbg or 0) + 1
+									if M.dbg <= 25 then print("[Aetheris Marítimo] skill " .. tostring(tool.Name) .. ": rajada de " .. #ak .. " teclas (leitura de cooldown não achou nada pronto)") end
+									pressKeys(ak, w, 0.1)
 								else
 									local allDone = true
 									-- só conta as skills que a arma realmente tem (ex.: só Z e X)
@@ -13810,6 +13842,7 @@ function showMainPanel()
 														reached = goal < 99 and ((lg and lg >= goal) or le >= goal)
 													end
 													local lvTxt = (lg and ("jogo " .. lg) or "jogo ?") .. " / est " .. le
+													if reached and (M.dist or 0) < 300 then reached = false end
 													if reached then
 														status("nível " .. lvTxt .. ": esperando monstros")
 														stopBoat()
