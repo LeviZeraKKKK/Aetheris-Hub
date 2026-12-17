@@ -509,8 +509,13 @@ local function defaults()
 			enabled = false, style = "Cruz", color = "Branco", size = 8, thickness = 2, gap = 3,
 			opacity = 100, outline = true, offsetY = 0,
 		},
+		recoil = {enabled = false, percent = 0},   -- percent: 0 = sem recuo, 100 = recuo normal
+		trigger = {
+			enabled = false, ignoreTeam = true, headOnly = false, includeDummies = false,
+			delay = 40, interval = 60, maxRange = 600, offsetY = 0, showPoint = false,
+		},
 		player = {customFov = false, fov = 80, antiAfk = false, stats = false},
-		keys = {aimbot = "Z", esp = "X", panel = "RightControl"},
+		keys = {aimbot = "Z", esp = "X", trigger = "T", panel = "RightControl"},
 		ui = {notify = true},
 	}
 end
@@ -1645,6 +1650,202 @@ Players.PlayerRemoving:Connect(function(p)
 end)
 
 -----------------------------------------------------------------
+-- Triggerbot
+-- No Rivals o tiro não passa por um remote "Fire" simples: o jogo dispara pelo próprio controle de entrada,
+-- MechanicsController:EquippedItemInput("StartShooting") e depois "FinishShooting" (é o que o auto-tiro
+-- nativo do jogo faz). Usamos esse mesmo caminho, então munição, recarga, cadência e os dados de câmera
+-- enviados ao servidor continuam sendo os do jogo.
+-----------------------------------------------------------------
+local triggerState = {since = nil, lastShot = 0, mechanics = nil, failedAt = -10, warned = false, holding = false, gameplay = nil}
+local triggerParams = RaycastParams.new()
+triggerParams.FilterType = Enum.RaycastFilterType.Exclude
+
+local triggerDot = new("Frame", {
+	Name = "TriggerPoint",
+	AnchorPoint = Vector2.new(0.5, 0.5),
+	Size = UDim2.fromOffset(6, 6),
+	BackgroundColor3 = Color3.fromRGB(255, 60, 60),
+	BorderSizePixel = 0,
+	Visible = false,
+	ZIndex = 61,
+}, gui)
+corner(triggerDot, 3)
+
+local function getMechanics()
+	if triggerState.mechanics then return triggerState.mechanics end
+	if os.clock() - triggerState.failedAt < 3 then return nil end
+	local ok, module = pcall(function()
+		return require(player.PlayerScripts.Controllers.MechanicsController)
+	end)
+	if ok and type(module) == "table" then
+		triggerState.mechanics = module
+		return module
+	end
+	triggerState.failedAt = os.clock()
+	if not triggerState.warned then
+		triggerState.warned = true
+		notify("MechanicsController não encontrado", ENEMY_COLOR)
+	end
+	return nil
+end
+
+local function triggerPoint()
+	local center = aimPoint()
+	local mobile = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	return Vector2.new(center.X, center.Y + (mobile and cfg.trigger.offsetY or 0))
+end
+
+-- sobe pela hierarquia até achar o personagem (acessórios podem estar em sub-modelos)
+local function characterFromPart(part)
+	local current = part
+	while current and current ~= workspace do
+		if current:IsA("Model") and (Players:GetPlayerFromCharacter(current)
+			or current:FindFirstChildOfClass("Humanoid") or current:HasTag("Entity")) then
+			return current
+		end
+		current = current.Parent
+	end
+	return nil
+end
+
+-- o jogo não atira através de fumaça; imitamos isso para não gastar munição à toa
+local function blockedBySmoke(origin, position)
+	if triggerState.gameplay == nil then
+		local ok, module = pcall(function()
+			return require(game:GetService("ReplicatedStorage").Modules.GameplayUtility)
+		end)
+		triggerState.gameplay = ok and module or false
+	end
+	local utility = triggerState.gameplay
+	if not utility then return false end
+	local ok, blocked = pcall(function() return utility:GetSmokeCloudBetweenPoints(origin, position) end)
+	return ok and blocked and true or false
+end
+
+-- o que está exatamente sob a mira agora (só inimigos vivos)
+local function getTriggerHit()
+	local character = player.Character
+	if not character then return nil end
+	local point = triggerPoint()
+	local ray = camera:ViewportPointToRay(point.X, point.Y)
+	triggerParams.FilterDescendantsInstances = {character}
+	local result = workspace:Raycast(ray.Origin, ray.Direction * cfg.trigger.maxRange, triggerParams)
+	if not result then return nil end
+
+	local model = characterFromPart(result.Instance)
+	if not model then return nil end
+	local target = Players:GetPlayerFromCharacter(model) or Players:FindFirstChild(model.Name)
+	if target and target:IsA("Player") then
+		if target == player or not isAlive(model) then return nil end
+		if cfg.trigger.ignoreTeam and sameTeam(target) then return nil end
+	elseif not (cfg.trigger.includeDummies and model:HasTag("Entity") and isAlive(model)) then
+		return nil
+	end
+	if cfg.trigger.headOnly and result.Instance.Name ~= "Head" then return nil end
+	if blockedBySmoke(ray.Origin, result.Position) then return nil end
+	return result
+end
+
+local function releaseTrigger()
+	if not triggerState.holding then return end
+	triggerState.holding = false
+	local mechanics = triggerState.mechanics
+	if mechanics then pcall(function() mechanics:EquippedItemInput("FinishShooting") end) end
+end
+
+local function pullTrigger()
+	local mechanics = getMechanics()
+	if not mechanics then return end
+	local fighter = mechanics.LocalFighter
+	if not fighter or not fighter.EquippedItem then return end
+	local alive = true
+	pcall(function() alive = fighter:IsAlive() end)
+	if not alive then return end
+
+	pcall(function() mechanics:EquippedItemInput("StartShooting") end)
+	if fighter.EquippedItem.Name == "Flamethrower" then
+		triggerState.holding = true      -- arma contínua: segura até perder o alvo
+	else
+		task.delay(0.03, function()      -- solta logo depois, igual ao auto-tiro do jogo
+			pcall(function() mechanics:EquippedItemInput("FinishShooting") end)
+		end)
+	end
+end
+
+local function updateTrigger()
+	local tc = cfg.trigger
+	triggerDot.Visible = tc.showPoint
+	if tc.showPoint then
+		local point = triggerPoint()
+		triggerDot.Position = UDim2.fromOffset(point.X, point.Y)
+	end
+
+	if not tc.enabled then
+		triggerState.since = nil
+		releaseTrigger()
+		return
+	end
+	local gui_ = player:FindFirstChild("PlayerGui")
+	if gui_ and gui_:FindFirstChild("FlashbangGui") then
+		triggerState.since = nil
+		return
+	end
+
+	local hit = getTriggerHit()
+	if not hit then
+		triggerState.since = nil
+		releaseTrigger()
+		return
+	end
+
+	local now = os.clock()
+	triggerState.since = triggerState.since or now
+	if now - triggerState.since < tc.delay / 1000 then return end
+	if now - triggerState.lastShot < tc.interval / 1000 then return end
+	triggerState.lastShot = now
+	pullTrigger()
+end
+
+-----------------------------------------------------------------
+-- Controle de recuo
+-- Cada tiro chama Gun:_Recoil(multiplicador) (1 normal, 0.5 mirando). A função vem da classe-base
+-- ClientItem; aqui só envolvemos o método da classe Gun e multiplicamos esse valor pelo percentual.
+-- É um efeito local da câmera/arma: o servidor continua recebendo a direção da sua câmera.
+-----------------------------------------------------------------
+local recoilState = {gun = nil, original = nil, ownOriginal = nil, installed = false, failedAt = -10, alive = true}
+
+local function installRecoilHook()
+	if recoilState.installed then return true end
+	if os.clock() - recoilState.failedAt < 3 then return false end
+	local ok, gun = pcall(function()
+		return require(player.PlayerScripts.Modules.ItemTypes.Gun)
+	end)
+	local original = ok and type(gun) == "table" and gun._Recoil or nil
+	if type(original) ~= "function" then
+		recoilState.failedAt = os.clock()
+		return false
+	end
+	recoilState.gun = gun
+	recoilState.original = original
+	recoilState.ownOriginal = rawget(gun, "_Recoil")   -- nil se o método é herdado de ClientItem
+	gun._Recoil = function(self, multiplier, ...)
+		if recoilState.alive and cfg.recoil.enabled then
+			multiplier = (multiplier or 1) * cfg.recoil.percent / 100
+		end
+		return original(self, multiplier, ...)
+	end
+	recoilState.installed = true
+	return true
+end
+
+local function restoreRecoilHook()
+	if recoilState.installed and recoilState.gun then
+		recoilState.gun._Recoil = recoilState.ownOriginal -- volta ao original (ou à herança)
+		recoilState.installed = false
+	end
+end
+
+-----------------------------------------------------------------
 -- Salvar / carregar configuração
 -----------------------------------------------------------------
 local SAVE_FILE = "AetherisRivals.json"
@@ -1707,6 +1908,25 @@ bindChoice("Parte", {"Cabeça", "Tronco", "Auto"}, "aimbot", "part")
 bindSlider("FOV", 20, 400, "aimbot", "fov")
 bindSlider("Suavidade", 1, 100, "aimbot", "smooth")
 bindSlider("Previsão", 0, 100, "aimbot", "prediction")
+Aetheris.addLabel("Recuo da arma")
+local recoilToggle
+recoilToggle = bindToggle("Controle de recuo", "recoil", "enabled", function(enabled)
+	if enabled and not installRecoilHook() then
+		notify("Classe Gun/_Recoil não encontrada", ENEMY_COLOR)
+		recoilToggle.set(false)
+	end
+end)
+bindSlider("Recuo (%)", 0, 100, "recoil", "percent")
+Aetheris.addLabel("Triggerbot (usa o disparo do próprio jogo)")
+local triggerToggle = bindToggle("Triggerbot", "trigger", "enabled")
+bindToggle("Ignorar meu time ", "trigger", "ignoreTeam")
+bindToggle("Só cabeça ", "trigger", "headOnly")
+bindToggle("Incluir bonecos (treino)", "trigger", "includeDummies")
+bindSlider("Delay p/ atirar (ms)", 0, 300, "trigger", "delay")
+bindSlider("Intervalo (ms)", 30, 500, "trigger", "interval")
+bindSlider("Alcance do tiro", 50, 2000, "trigger", "maxRange")
+bindSlider("Offset Y (mobile)", -100, 100, "trigger", "offsetY")
+bindToggle("Mostrar ponto do tiro", "trigger", "showPoint")
 
 useTab("Esp")
 local espToggle = bindToggle("Esp", "esp", "enabled")
@@ -1762,6 +1982,7 @@ useTab("Config")
 Aetheris.addLabel("Atalhos (digite a tecla ou none)")
 bindKey("Aimbot", "keys", "aimbot")
 bindKey("Esp", "keys", "esp")
+bindKey("Triggerbot", "keys", "trigger")
 bindKey("Ocultar painel", "keys", "panel")
 bindToggle("Notificações", "ui", "notify")
 Aetheris.addLabel("Configuração")
@@ -1785,6 +2006,9 @@ local hotkeyConnection = UserInputService.InputBegan:Connect(function(input, pro
 	elseif keyName == cfg.keys.esp then
 		espToggle.set(not cfg.esp.enabled)
 		notify(cfg.esp.enabled and "Esp ligado" or "Esp desligado", cfg.esp.enabled and TEAM_COLOR or MUTED)
+	elseif keyName == cfg.keys.trigger then
+		triggerToggle.set(not cfg.trigger.enabled)
+		notify(cfg.trigger.enabled and "Triggerbot ligado" or "Triggerbot desligado", cfg.trigger.enabled and TEAM_COLOR or MUTED)
 	elseif keyName == cfg.keys.panel then
 		panel.Visible = not panel.Visible
 		if not panel.Visible then notify("Painel oculto (" .. keyName .. " para mostrar)") end
@@ -1809,6 +2033,8 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, fun
 	if not okSight then warn("[Aetheris] linhas de visão:", errSight) end
 	local okCross, errCross = pcall(updateCrosshair)
 	if not okCross then warn("[Aetheris] mira:", errCross) end
+	local okTrigger, errTrigger = pcall(updateTrigger)
+	if not okTrigger then warn("[Aetheris] triggerbot:", errTrigger) end
 	local okStats, errStats = pcall(updateStats, dt)
 	if not okStats then warn("[Aetheris] stats:", errStats) end
 end)
@@ -1818,6 +2044,10 @@ gui.Destroying:Connect(function()
 	pcall(function() RunService:UnbindFromRenderStep(BIND_NAME) end)
 	hotkeyConnection:Disconnect()
 	radarDragConnection:Disconnect()
+	cfg.trigger.enabled = false
+	pcall(releaseTrigger)
+	recoilState.alive = false
+	pcall(restoreRecoilHook)
 	for _, line in pairs(sightLines) do pcall(function() line:Remove() end) end
 	setAntiAfk(false)
 	cfg.player.customFov = false
