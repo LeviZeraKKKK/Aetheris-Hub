@@ -509,6 +509,9 @@ local function defaults()
 			enabled = false, style = "Cruz", color = "Branco", size = 8, thickness = 2, gap = 3,
 			opacity = 100, outline = true, offsetY = 0,
 		},
+		noFlash = {enabled = false},
+		smoke = {enabled = false, opacity = 15},
+		grenades = {enabled = false, showOwn = true, warn = true, warnRadius = 25},
 		recoil = {enabled = false, percent = 0},   -- percent: 0 = sem recuo, 100 = recuo normal
 		trigger = {
 			enabled = false, ignoreTeam = true, headOnly = false, includeDummies = false,
@@ -1071,6 +1074,17 @@ local R6_BONES = {
 
 local espStats = {players = 0, withCharacter = 0, alive = 0, drawn = 0}
 local sightLines = {}   -- [jogador] = linha da direção do olhar
+local grenadeEntries = {}   -- [peça da granada] = dados da previsão
+local function clearGrenadeDrawings(entry)
+	for index, line in pairs(entry.lines) do
+		pcall(function() line:Remove() end)
+		entry.lines[index] = nil
+	end
+	if entry.label then
+		pcall(function() entry.label:Remove() end)
+		entry.label = nil
+	end
+end
 local espObjects = {}      -- [jogador] = desenhos
 local espHighlights = {}   -- [jogador] = Highlight (chams / fallback sem Drawing)
 local counterText = newDrawing("Text", {Size = 14, Center = true, Outline = true, Visible = false, Color = Color3.new(1, 1, 1)})
@@ -1318,6 +1332,7 @@ local function rebuildDrawings()
 		pcall(function() line:Remove() end)
 		sightLines[p] = nil
 	end
+	for _, entry in pairs(grenadeEntries) do clearGrenadeDrawings(entry) end
 	if counterText then pcall(function() counterText:Remove() end) end
 	counterText = newDrawing("Text", {Size = 14, Center = true, Outline = true, Visible = false, Color = Color3.new(1, 1, 1)})
 	if fovCircle then pcall(function() fovCircle:Remove() end) end
@@ -1786,7 +1801,7 @@ local function updateTrigger()
 		return
 	end
 	local gui_ = player:FindFirstChild("PlayerGui")
-	if gui_ and gui_:FindFirstChild("FlashbangGui") then
+	if gui_ and not cfg.noFlash.enabled and gui_:FindFirstChild("FlashbangGui") then
 		triggerState.since = nil
 		return
 	end
@@ -1842,6 +1857,326 @@ local function restoreRecoilHook()
 	if recoilState.installed and recoilState.gun then
 		recoilState.gun._Recoil = recoilState.ownOriginal -- volta ao original (ou à herança)
 		recoilState.installed = false
+	end
+end
+
+-----------------------------------------------------------------
+-- Sem flash, fumaça transparente e previsão de granadas
+-----------------------------------------------------------------
+local updateGrenades, installGrenadeHook, restoreGrenadeHook
+local updateNoFlash, restoreNoFlash
+local setSmokeEnabled, updateSmoke, restoreSmoke, smokeDiagnostics
+
+do
+	local CollectionService = game:GetService("CollectionService")
+
+	-- ===== Sem flash =====
+	-- O jogo mostra o flash como a ScreenGui "FlashbangGui" no PlayerGui; aqui ela fica desligada enquanto durar.
+	local hiddenFlash = setmetatable({}, {__mode = "k"})
+
+	updateNoFlash = function()
+		if not cfg.noFlash.enabled then return end
+		local playerGui = player:FindFirstChild("PlayerGui")
+		local flashGui = playerGui and playerGui:FindFirstChild("FlashbangGui")
+		if not flashGui then return end
+		hiddenFlash[flashGui] = true
+		if flashGui:IsA("ScreenGui") then
+			flashGui.Enabled = false
+		elseif flashGui:IsA("GuiObject") then
+			flashGui.Visible = false
+		end
+	end
+
+	restoreNoFlash = function()
+		for flashGui in pairs(hiddenFlash) do
+			if flashGui.Parent then
+				if flashGui:IsA("ScreenGui") then flashGui.Enabled = true
+				elseif flashGui:IsA("GuiObject") then flashGui.Visible = true end
+			end
+			hiddenFlash[flashGui] = nil
+		end
+	end
+
+	-- ===== Fumaça transparente =====
+	-- A fumaça só fica mais transparente na tela: o jogo continua bloqueando tiros e visão por ela.
+	local smoke = {tracked = setmetatable({}, {__mode = "k"}), containers = setmetatable({}, {__mode = "k"}), connection = nil, lastApply = 0, token = 0}
+
+	local function excluded(instance)
+		local current = workspace.CurrentCamera
+		if current and instance:IsDescendantOf(current) then return true end   -- viewmodels
+		local model = instance:FindFirstAncestorOfClass("Model")
+		if model and Players:GetPlayerFromCharacter(model) then return true end
+		return false
+	end
+
+	local function isSmokeInstance(instance)
+		if string.find(string.lower(instance.Name), "smoke", 1, true) then return true end
+		for _, tag in ipairs(CollectionService:GetTags(instance)) do
+			if string.find(string.lower(tag), "smoke", 1, true) then return true end
+		end
+		return false
+	end
+
+	local function trackSmokeItem(instance)
+		if smoke.tracked[instance] or excluded(instance) then return end
+		if instance:IsA("BasePart") then
+			if instance.Size.Magnitude >= 6 then   -- ignora a granada de fumaça em si (pequena)
+				smoke.tracked[instance] = {kind = "part", original = instance.Transparency}
+			end
+		elseif instance:IsA("ParticleEmitter") then
+			smoke.tracked[instance] = {kind = "emitter", original = instance.Transparency}
+		elseif instance:IsA("Decal") or instance:IsA("Texture") then
+			smoke.tracked[instance] = {kind = "decal", original = instance.Transparency}
+		elseif instance:IsA("Smoke") then
+			smoke.tracked[instance] = {kind = "smokeobj", original = instance.Opacity}
+		end
+	end
+
+	local function trackSmokeTree(root)
+		trackSmokeItem(root)
+		for _, descendant in ipairs(root:GetDescendants()) do trackSmokeItem(descendant) end
+		if not smoke.containers[root] then
+			smoke.containers[root] = root.DescendantAdded:Connect(trackSmokeItem)
+		end
+	end
+
+	restoreSmoke = function()
+		for instance, info in pairs(smoke.tracked) do
+			if instance.Parent then
+				pcall(function()
+					if info.kind == "smokeobj" then instance.Opacity = info.original
+					else instance.Transparency = info.original end
+				end)
+			end
+		end
+	end
+
+	updateSmoke = function()
+		if not cfg.smoke.enabled then return end
+		local now = os.clock()
+		if now - smoke.lastApply < 0.2 then return end
+		smoke.lastApply = now
+		local target = 1 - cfg.smoke.opacity / 100
+		for instance, info in pairs(smoke.tracked) do
+			if instance.Parent then
+				pcall(function()
+					if info.kind == "part" or info.kind == "decal" then
+						instance.Transparency = math.max(info.original, target)
+					elseif info.kind == "emitter" then
+						instance.Transparency = NumberSequence.new(target)
+					elseif info.kind == "smokeobj" then
+						instance.Opacity = math.min(info.original, 1 - target)
+					end
+				end)
+			end
+		end
+	end
+
+	setSmokeEnabled = function(enabled)
+		smoke.token = smoke.token + 1
+		if smoke.connection then smoke.connection:Disconnect() smoke.connection = nil end
+		if not enabled then
+			restoreSmoke()
+			return
+		end
+		local token = smoke.token
+		smoke.connection = workspace.DescendantAdded:Connect(function(instance)
+			if isSmokeInstance(instance) then trackSmokeTree(instance) end
+		end)
+		task.spawn(function()
+			local scanned = 0
+			for _, instance in ipairs(workspace:GetDescendants()) do
+				if smoke.token ~= token then return end
+				if isSmokeInstance(instance) then trackSmokeTree(instance) end
+				scanned = scanned + 1
+				if scanned % 3000 == 0 then task.wait() end
+			end
+		end)
+	end
+
+	smokeDiagnostics = function()
+		local parts, emitters, others = 0, 0, 0
+		local samples = {}
+		for instance, info in pairs(smoke.tracked) do
+			if info.kind == "part" then parts = parts + 1
+			elseif info.kind == "emitter" then emitters = emitters + 1
+			else others = others + 1 end
+			if #samples < 8 then table.insert(samples, instance:GetFullName() .. " [" .. instance.ClassName .. "]") end
+		end
+		print(string.format("[Aetheris] Fumaça | ligado: %s | itens: %d (partes %d, emissores %d, outros %d)",
+			tostring(cfg.smoke.enabled), parts + emitters + others, parts, emitters, others))
+		for _, line in ipairs(samples) do print("[Aetheris]   " .. line) end
+		for _, tag in ipairs(CollectionService:GetAllTags()) do
+			local lower = string.lower(tag)
+			if string.find(lower, "smoke", 1, true) or string.find(lower, "cloud", 1, true) then
+				print("[Aetheris]   tag: " .. tag)
+			end
+		end
+		notify(string.format("Fumaça: %d itens encontrados", parts + emitters + others))
+	end
+
+	-- ===== Previsão de granadas =====
+	-- Envolvemos Throwable.ReplicateFromServer: quando o jogo replica o arremesso ("ThrowEffect"), ele entrega
+	-- a peça física da granada. A trajetória é simulada com a velocidade atual dela e a aceleração medida
+	-- (gravidade) até o primeiro impacto ou o fim do pavio. Quicadas não são previstas.
+	local grenadeState = {installed = false, class = nil, original = nil, failedAt = -10, alive = true, lastWarn = 0}
+	local grenadeParams = RaycastParams.new()
+	grenadeParams.FilterType = Enum.RaycastFilterType.Exclude
+
+	local function removeGrenade(part)
+		local entry = grenadeEntries[part]
+		if entry then
+			clearGrenadeDrawings(entry)
+			grenadeEntries[part] = nil
+		end
+	end
+
+	local function registerGrenade(item, part)
+		if typeof(part) ~= "Instance" or not part:IsA("BasePart") or grenadeEntries[part] then return end
+		local info = type(item.Info) == "table" and item.Info or {}
+		local fuse = tonumber(info.DetonateDelay) or 3
+		if fuse <= 0 or fuse > 20 then fuse = 3 end
+		local mine = false
+		pcall(function() mine = item.ClientFighter.IsLocalPlayer == true end)
+		local now = os.clock()
+		grenadeEntries[part] = {
+			part = part, name = tostring(item.Name or "Granada"), mine = mine, fuse = fuse, thrownAt = now,
+			lastVelocity = part.AssemblyLinearVelocity, lastTime = now,
+			acceleration = Vector3.new(0, -workspace.Gravity, 0), lines = {},
+		}
+		part.Destroying:Connect(function() removeGrenade(part) end)
+	end
+
+	installGrenadeHook = function()
+		if grenadeState.installed then return true end
+		if os.clock() - grenadeState.failedAt < 3 then return false end
+		local ok, class = pcall(function()
+			return require(player.PlayerScripts.Modules.ItemTypes.Throwable)
+		end)
+		local original = ok and type(class) == "table" and class.ReplicateFromServer or nil
+		if type(original) ~= "function" then
+			grenadeState.failedAt = os.clock()
+			return false
+		end
+		grenadeState.class, grenadeState.original = class, original
+		class.ReplicateFromServer = function(self, action, ...)
+			if grenadeState.alive and action == "ThrowEffect" then
+				local part = ...
+				pcall(registerGrenade, self, part)
+			end
+			return original(self, action, ...)
+		end
+		grenadeState.installed = true
+		return true
+	end
+
+	restoreGrenadeHook = function()
+		grenadeState.alive = false
+		if grenadeState.installed and grenadeState.class then
+			grenadeState.class.ReplicateFromServer = grenadeState.original
+			grenadeState.installed = false
+		end
+		for part in pairs(grenadeEntries) do removeGrenade(part) end
+	end
+
+	local function simulate(entry, remaining)
+		local position = entry.part.Position
+		local velocity = entry.part.AssemblyLinearVelocity
+		local acceleration = entry.acceleration
+		grenadeParams.FilterDescendantsInstances = {player.Character, entry.part}
+		local points = {position}
+		local hit
+		local elapsed = 0
+		local limit = math.min(remaining, 5)
+		while elapsed < limit do
+			local dt = math.min(0.08, limit - elapsed)
+			local nextPosition = position + velocity * dt + acceleration * (0.5 * dt * dt)
+			local result = workspace:Raycast(position, nextPosition - position, grenadeParams)
+			if result then
+				hit = result.Position
+				table.insert(points, hit)
+				break
+			end
+			velocity = velocity + acceleration * dt
+			position = nextPosition
+			table.insert(points, position)
+			elapsed = elapsed + dt
+		end
+		return points, hit
+	end
+
+	updateGrenades = function()
+		local gc = cfg.grenades
+		local now = os.clock()
+		local myCharacter = player.Character
+		local myRoot = myCharacter and myCharacter:FindFirstChild("HumanoidRootPart")
+
+		for part, entry in pairs(grenadeEntries) do
+			if not part.Parent or now - entry.thrownAt > entry.fuse + 1.5 then
+				removeGrenade(part)
+			else
+				-- mede a aceleração real da granada (ignora quicadas, que dão picos enormes)
+				local dt = now - entry.lastTime
+				if dt > 0.016 then
+					local velocity = part.AssemblyLinearVelocity
+					local sample = (velocity - entry.lastVelocity) / dt
+					if sample.Magnitude < workspace.Gravity * 3 then
+						entry.acceleration = entry.acceleration:Lerp(sample, 0.15)
+					end
+					entry.lastVelocity, entry.lastTime = velocity, now
+				end
+
+				local show = gc.enabled and (gc.showOwn or not entry.mine)
+				if not show then
+					for _, line in pairs(entry.lines) do line.Visible = false end
+					if entry.label then entry.label.Visible = false end
+				else
+					local remaining = math.max(entry.fuse - (now - entry.thrownAt), 0)
+					local points, hit = simulate(entry, remaining)
+					local anchor = hit or points[#points]
+					local distance = myRoot and (anchor - myRoot.Position).Magnitude or math.huge
+					local danger = gc.warn and not entry.mine and distance <= gc.warnRadius
+					local color = entry.mine and TEAM_COLOR or (danger and ALERT_COLOR or ENEMY_COLOR)
+
+					local count = #points - 1
+					for index = 1, count do
+						local line = entry.lines[index]
+						if not line then
+							line = newDrawing("Line", {Thickness = 2, Visible = false})
+							entry.lines[index] = line
+						end
+						if line then
+							local from, to = projectSegment(points[index], points[index + 1])
+							if from then
+								line.From, line.To, line.Color, line.Visible = from, to, color, true
+							else
+								line.Visible = false
+							end
+						end
+					end
+					for index = count + 1, #entry.lines do entry.lines[index].Visible = false end
+
+					if not entry.label then
+						entry.label = newDrawing("Text", {Size = 12, Center = true, Outline = true, Visible = false})
+					end
+					if entry.label then
+						local screen, onScreen = camera:WorldToViewportPoint(anchor)
+						entry.label.Visible = onScreen
+						if onScreen then
+							entry.label.Color = color
+							entry.label.Text = string.format("✕ %s  %.1fs  %dm", entry.name, remaining,
+								distance == math.huge and 0 or math.floor(distance))
+							entry.label.Position = Vector2.new(screen.X, screen.Y - 14)
+						end
+					end
+
+					if danger and now - grenadeState.lastWarn > 2 then
+						grenadeState.lastWarn = now
+						notify("Granada perto! (" .. entry.name .. ")", ALERT_COLOR)
+					end
+				end
+			end
+		end
 	end
 end
 
@@ -1971,6 +2306,24 @@ bindSlider("Espessura", 1, 5, "crosshair", "thickness")
 bindSlider("Abertura (gap)", 0, 15, "crosshair", "gap")
 bindSlider("Opacidade da mira", 20, 100, "crosshair", "opacity")
 bindSlider("Offset Y da mira", -100, 100, "crosshair", "offsetY")
+Aetheris.addLabel("Anti-flash e fumaça")
+bindToggle("Sem flash", "noFlash", "enabled", function(enabled)
+	if not enabled then restoreNoFlash() end
+end)
+bindToggle("Fumaça transparente", "smoke", "enabled", setSmokeEnabled)
+bindSlider("Opacidade da fumaça (%)", 0, 100, "smoke", "opacity")
+Aetheris.addButton("Diagnóstico da fumaça (F9)", smokeDiagnostics)
+Aetheris.addLabel("Previsão de granadas")
+local grenadeToggle
+grenadeToggle = bindToggle("Previsão de granadas", "grenades", "enabled", function(enabled)
+	if enabled and not installGrenadeHook() then
+		notify("Classe Throwable não encontrada", ENEMY_COLOR)
+		grenadeToggle.set(false)
+	end
+end)
+bindToggle("Mostrar as minhas", "grenades", "showOwn")
+bindToggle("Alerta de granada perto", "grenades", "warn")
+bindSlider("Raio do alerta (studs)", 5, 60, "grenades", "warnRadius")
 
 useTab("Player")
 bindToggle("FOV da câmera", "player", "customFov")
@@ -2035,6 +2388,12 @@ RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, fun
 	if not okCross then warn("[Aetheris] mira:", errCross) end
 	local okTrigger, errTrigger = pcall(updateTrigger)
 	if not okTrigger then warn("[Aetheris] triggerbot:", errTrigger) end
+	local okFlash, errFlash = pcall(updateNoFlash)
+	if not okFlash then warn("[Aetheris] sem flash:", errFlash) end
+	local okSmoke, errSmoke = pcall(updateSmoke)
+	if not okSmoke then warn("[Aetheris] fumaça:", errSmoke) end
+	local okGrenade, errGrenade = pcall(updateGrenades)
+	if not okGrenade then warn("[Aetheris] granadas:", errGrenade) end
 	local okStats, errStats = pcall(updateStats, dt)
 	if not okStats then warn("[Aetheris] stats:", errStats) end
 end)
@@ -2048,6 +2407,11 @@ gui.Destroying:Connect(function()
 	pcall(releaseTrigger)
 	recoilState.alive = false
 	pcall(restoreRecoilHook)
+	pcall(restoreGrenadeHook)
+	cfg.noFlash.enabled = false
+	pcall(restoreNoFlash)
+	cfg.smoke.enabled = false
+	pcall(setSmokeEnabled, false)
 	for _, line in pairs(sightLines) do pcall(function() line:Remove() end) end
 	setAntiAfk(false)
 	cfg.player.customFov = false
