@@ -12863,7 +12863,7 @@ function showMainPanel()
 									M.cmpLvl = 0
 								else
 									local info = require(RS:WaitForChild("Util"):WaitForChild("GetDangerLevel"))(raw)
-									if type(info) == "table" and tonumber(info.level) then M.cmpLvl = math.clamp(math.floor(info.level), 0, 6) end
+									if type(info) == "table" and tonumber(info.level) then M.cmpLvl = math.clamp(math.floor(info.level) - 1, 0, 6) end -- o "level" do jogo conta 1 a mais que o número mostrado na bússola
 								end
 							end
 						end)
@@ -13359,7 +13359,39 @@ function showMainPanel()
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
 							local pos = hull.Position
 							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
+							-- motor próprio: empurra o casco na velocidade do slider (passa do limite do jogo), junto com o "Modificar Barco"
+							pcall(function()
+								local spd = M.driveSpeed or M.speed or 120
+								local lk = hull.CFrame.LookVector
+								local fl = Vector3.new(lk.X, 0, lk.Z)
+								if fl.Magnitude < 0.05 then return end
+								local vel = fl.Unit * spd
+								if not M.driveBV or M.driveBV.Parent ~= hull then
+									if M.driveBV then pcall(function() M.driveBV:Destroy() end) end
+									local bv = Instance.new("BodyVelocity")
+									bv.Name = "AetherisMarDrive"
+									bv.MaxForce = Vector3.new(1e10, 0, 1e10)
+									bv.P = 1e6
+									bv.Parent = hull
+									M.driveBV = bv
+								end
+								M.driveBV.Velocity = vel
+								local mb = hull:FindFirstChild("BoatModSpeed")
+								if mb then mb.Velocity = vel end
+								local cv = hull.AssemblyLinearVelocity
+								hull.AssemblyLinearVelocity = Vector3.new(vel.X, cv.Y, vel.Z)
+								local mv = M.mvCache
+								if not mv or tick() - (M.mvAt or 0) > 1 then
+									M.mvAt = tick()
+									M.mvCache = shipMovement()
+									mv = M.mvCache
+								end
+								if mv then
+									if typeof(mv.Velocity) == "Instance" then mv.Velocity.Value = spd else mv.Velocity = spd end
+								end
+							end)
 						else
+							if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
 							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
 							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
 							if tick() - (M.mvAt or 0) > 1 then
