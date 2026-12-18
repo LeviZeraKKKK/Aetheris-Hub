@@ -7981,7 +7981,9 @@ function showMainPanel()
 			return shipData.Movement
 		end
 
+		local forceAccel = false
 		local function isAccelerating()
+			if forceAccel then return true, "forçado" end
 			if UIS:IsKeyDown(Enum.KeyCode.W) then return true, "W" end
 			if UIS:IsKeyDown(Enum.KeyCode.Up) then return true, "Up" end
 			if seat then
@@ -8195,6 +8197,7 @@ function showMainPanel()
 			isEnabled = function() return enabled end,
 			setMaxSpeed = function(v) MAX_SPEED = math.max(tonumber(v) or MAX_SPEED, 1) end,
 			setAccel = function(v) ACCEL_PER_FRAME = math.max(tonumber(v) or ACCEL_PER_FRAME, 1) end,
+				setForceAccel = function(v) forceAccel = v == true end,
 			setHeight = function(v) heightOffset = tonumber(v) or 0 end,
 			getStatus = function()
 				local boat = getPlayerBoat()
@@ -13365,6 +13368,8 @@ function showMainPanel()
 								pcall(AetherisBoat.setEnabled, true)
 							end
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
+							-- o jogo zera o Throttle do assento a cada frame; força a aceleração no "Modificar Barco" para ele passar da velocidade padrão
+							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, true) end
 							local pos = hull.Position
 							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
 							-- motor próprio: empurra o casco na velocidade do slider (passa do limite do jogo), junto com o "Modificar Barco"
@@ -13400,6 +13405,7 @@ function showMainPanel()
 							end)
 						else
 							if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
+							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
 							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
 							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
 							if tick() - (M.mvAt or 0) > 1 then
@@ -13518,22 +13524,21 @@ function showMainPanel()
 						return Vector3.new(v.X * math.cos(r) - v.Z * math.sin(r), 0, v.X * math.sin(r) + v.Z * math.cos(r)).Unit
 					end
 
+					-- NPC vendedor de barcos (posição fixa) e Tiki (se a pasta Locations não tiver, usa o vendedor como referência)
+					local DEALER_POS = Vector3.new(-16928.927734375, 5.408538818359375, 434.61968994140625)
+					local function tikiRef() return dockSpot() or DEALER_POS end
 					local function buyBoat(hrp)
 						if tick() - M.lastBuy < 6 then return end
 						M.lastBuy = tick()
-						local dock = dockSpot()
-						local dealer = findDealer(dock)
-						local target = dealer or dock
-						if target then
-							pcall(function() player:RequestStreamAroundAsync(target) end)
-							flyTo(hrp, target + Vector3.new(0, 25, 0), 300, 10, 40)
-							dealer = findDealer(dock) or dealer
-							if dealer then flyTo(hrp, dealer + Vector3.new(0, 3, 4), 200, 6, 12) end
+						local dock = tikiRef()
+						local dealer = DEALER_POS
+						do
+							pcall(function() player:RequestStreamAroundAsync(dealer) end)
+							flyTo(hrp, dealer + Vector3.new(0, 25, 0), 300, 10, 40)
+							flyTo(hrp, dealer + Vector3.new(0, 3, 4), 200, 6, 12)
 							task.wait(0.4)
-						else
-							mTell("dock", "Auto Marítimo: Tiki Outpost/vendedor de barco não encontrado (vá até o Tiki Outpost no 3º mar).")
 						end
-						M.dock = M.tikiPos or target or hrp.Position
+						M.dock = M.tikiPos or dock
 						local comm = RS:FindFirstChild("Remotes") and RS.Remotes:FindFirstChild("CommF_")
 						if comm then
 							local ok, res = pcall(function() return comm:InvokeServer("BuyBoat", M.boatName) end)
@@ -13745,6 +13750,7 @@ function showMainPanel()
 							setTargets(false)
 							M.driveDir = nil
 							pcall(applyDrive)
+							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
 							if AetherisBoat and M.prev then
 								pcall(function()
 									AetherisBoat.setHeight(M.prev.height or 0)
@@ -13761,6 +13767,7 @@ function showMainPanel()
 						end
 						M.heading, M.fightingType, M.fightSince = nil, nil, nil
 						M.atTiki, M.tikiPos, M.dealerPos, M.dock, M.ignoreBoat, M.boatChecked = false, nil, nil, nil, nil, false
+						M.contChecked = false
 						M.base, M.turnUntil, M.stuckPos, M.stuckT, M.wasSailing = nil, nil, nil, nil, false
 						MP.trail, MP.lastPos = {}, nil
 						if AetherisBoat then
@@ -13796,19 +13803,36 @@ function showMainPanel()
 											unwanted = unwanted and ((e.part.Position - ref).Magnitude < (unwanted.part.Position - ref).Magnitude and e or unwanted) or e
 										end
 									end
-									if not M.atTiki then
+									local tkRef = tikiRef()
+									local sittingInBoat = boat and hum.SeatPart ~= nil and hum.SeatPart == seatOf(boat)
+									if not M.atTiki and sittingInBoat and not M.contChecked then
+										-- já está navegando no próprio barco: continua daqui, sem voltar ao Tiki
+										M.contChecked = true
+										local hl = hullOf(boat)
+										M.atTiki, M.boatChecked = true, true
+										M.tikiPos, M.dealerPos, M.dock = tkRef, DEALER_POS, tkRef
+										if hl then
+											local lk = hl.CFrame.LookVector
+											local fl = Vector3.new(lk.X, 0, lk.Z)
+											if fl.Magnitude > 0.1 then M.base = fl.Unit M.heading = M.base end
+										end
+										status("já navegando: continuando")
+									elseif not M.atTiki and (hrp.Position - tkRef).Magnitude < 700 then
+										-- já está no Tiki Outpost: não precisa voar até lá, só compra o barco
+										M.atTiki, M.tikiPos, M.dealerPos = true, tkRef, DEALER_POS
+									elseif not M.atTiki then
 										-- obrigatório: primeiro vai voando até o Tiki Outpost
 										setTargets(false)
 										stopBoat()
 										status("indo ao Tiki Outpost")
 										if hum.SeatPart then leaveSeat(hum) end
-										local tiki = dockSpot()
-										if tiki then
+										local tiki = tkRef
+											if tiki then
 											pcall(function() player:RequestStreamAroundAsync(tiki) end)
 											flyTo(hrp, tiki + Vector3.new(0, 30, 0), 300, 40, 60)
 											if (hrp.Position - tiki).Magnitude < 400 then
 												M.atTiki, M.tikiPos = true, tiki
-												M.dealerPos = findDealer(tiki)
+												M.dealerPos = DEALER_POS
 											end
 										else
 											mTell("tiki", "Auto Marítimo: Tiki Outpost não encontrado (precisa estar no 3º mar). Usando o vendedor de barco mais próximo.")
