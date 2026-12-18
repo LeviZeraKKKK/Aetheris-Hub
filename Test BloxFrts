@@ -5964,42 +5964,31 @@ function showMainPanel()
 		homeCard.Name = "HomeCard"
 		homeCard.Size = UDim2.new(1, -6, 0, 0)
 		homeCard.AutomaticSize = Enum.AutomaticSize.Y
-		homeCard.BackgroundColor3 = CARD_BG
-		homeCard.BackgroundTransparency = 0.05
+		homeCard.BackgroundTransparency = 1
 		homeCard.BorderSizePixel = 0
-		homeCard.ClipsDescendants = true
 		homeCard.LayoutOrder = 1
 		homeCard.Parent = scroll
-		local hcc = Instance.new("UICorner")
-		hcc.CornerRadius = UDim.new(0, 12)
-		hcc.Parent = homeCard
-		local hcs = Instance.new("UIStroke")
-		hcs.Color = CARD_STROKE
-		hcs.Thickness = 1
-		hcs.Parent = homeCard
 		local homeLayout = Instance.new("UIListLayout")
 		homeLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		homeLayout.Padding = UDim.new(0, 0)
+		homeLayout.Padding = UDim.new(0, 5)
 		homeLayout.Parent = homeCard
 
 		local function makeCard(order, height)
 			local c = Instance.new("Frame")
 			c.Size = UDim2.new(1, 0, 0, height)
-			c.BackgroundTransparency = 1
+			c.BackgroundColor3 = CARD_BG
+			c.BackgroundTransparency = 0.04
 			c.BorderSizePixel = 0
 			c.ClipsDescendants = true
 			c.LayoutOrder = order
 			c.Parent = homeCard
-			if order < 7 then
-				local line = Instance.new("Frame")
-				line.Name = "Divider"
-				line.Size = UDim2.new(1, -28, 0, 1)
-				line.Position = UDim2.new(0, 14, 1, -1)
-				line.BackgroundColor3 = CARD_STROKE
-				line.BorderSizePixel = 0
-				line.ZIndex = 2
-				line.Parent = c
-			end
+			local cc = Instance.new("UICorner")
+			cc.CornerRadius = UDim.new(0, 10)
+			cc.Parent = c
+			local cst = Instance.new("UIStroke")
+			cst.Color = CARD_STROKE
+			cst.Thickness = 1
+			cst.Parent = c
 			return c
 		end
 
@@ -6068,24 +6057,32 @@ function showMainPanel()
 
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
-		avatar.AnchorPoint = Vector2.new(1, 1)
-		avatar.Size = UDim2.new(0, 52, 0, 52)
-		avatar.Position = UDim2.new(1, -8, 1, 0)
-		avatar.BackgroundTransparency = 1
+		avatar.AnchorPoint = Vector2.new(0, 0.5)
+		avatar.Size = UDim2.new(0, 40, 0, 40)
+		avatar.Position = UDim2.new(0, 10, 0.5, -5)
+		avatar.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+		avatar.BorderSizePixel = 0
 		avatar.Image = ""
-		avatar.ScaleType = Enum.ScaleType.Fit
+		avatar.ScaleType = Enum.ScaleType.Crop
 		avatar.Parent = welcome
+		local avc = Instance.new("UICorner")
+		avc.CornerRadius = UDim.new(1, 0)
+		avc.Parent = avatar
+		local avs = Instance.new("UIStroke")
+		avs.Color = accentBlue
+		avs.Thickness = 1.5
+		avs.Parent = avatar
 
 		do
 			local hourNow = tonumber(os.date("%H")) or 12
 			local greeting = hourNow < 12 and "BOM DIA" or (hourNow < 18 and "BOA TARDE" or "BOA NOITE")
-			lbl(welcome, greeting, 7, UDim2.new(0, 12, 0, 6), UDim2.new(1, -80, 0, 9), GRAY, Enum.Font.GothamBold)
+			lbl(welcome, greeting, 7, UDim2.new(0, 58, 0, 6), UDim2.new(1, -66, 0, 9), GRAY, Enum.Font.GothamBold)
 		end
-		lbl(welcome, player.DisplayName or player.Name, 14, UDim2.new(0, 12, 0, 14), UDim2.new(1, -80, 0, 17), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		lbl(welcome, "@" .. player.Name, 8, UDim2.new(0, 12, 0, 30), UDim2.new(1, -80, 0, 10), GRAY)
-		pill(welcome, "Aetheris Hub", 12, 66).TextColor3 = accentBlue
-		pill(welcome, "Online", 82, 46, GOOD)
-		pill(welcome, "Universal", 134, 54, Color3.fromRGB(120, 200, 255))
+		lbl(welcome, player.DisplayName or player.Name, 14, UDim2.new(0, 58, 0, 14), UDim2.new(1, -66, 0, 17), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(welcome, "@" .. player.Name, 8, UDim2.new(0, 58, 0, 30), UDim2.new(1, -66, 0, 10), GRAY)
+		pill(welcome, "Aetheris Hub", 58, 66).TextColor3 = accentBlue
+		pill(welcome, "Online", 128, 46, GOOD)
+		pill(welcome, "Universal", 178, 54, Color3.fromRGB(120, 200, 255))
 		do
 			-- faixa de destaque azul no topo do card
 			local strip = Instance.new("Frame")
@@ -6111,7 +6108,7 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- Jogos suportados
 		do
-			local gm = makeCard(5, 32)
+			local gm = makeCard(5, 30)
 			gm.Name = "SupportedGames"
 			lbl(gm, "JOGOS SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
 			local pid = game.PlaceId
@@ -6147,7 +6144,7 @@ function showMainPanel()
 
 		-- Executores suportados
 		do
-			local ex = makeCard(6, 32)
+			local ex = makeCard(6, 30)
 			ex.Name = "SupportedExecutors"
 			lbl(ex, "EXECUTORES SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
 			local x = 14
@@ -6184,7 +6181,7 @@ function showMainPanel()
 
 		-- Créditos
 		do
-			local credits = makeCard(7, 36)
+			local credits = makeCard(7, 34)
 			credits.Name = "Credits"
 			local logo = Instance.new("ImageLabel")
 			logo.Size = UDim2.new(0, 22, 0, 22)
@@ -13005,6 +13002,13 @@ function showMainPanel()
 					-- se não achar a barra, usa um tempo fixo por arma
 					local KEYS = {{"Z", Enum.KeyCode.Z}, {"X", Enum.KeyCode.X}, {"C", Enum.KeyCode.C}, {"V", Enum.KeyCode.V}}
 					M.rdy, M.usedAt, M.rdyS = {}, {}, {}
+					-- skill bloqueada (maestria baixa): no celular o botão Mobile do frame só fica visível quando a maestria basta
+					local UISvc = game:GetService("UserInputService")
+					local function skillLocked(fr)
+						if not UISvc.TouchEnabled then return false end
+						local mb = fr and fr:FindFirstChild("Mobile")
+						return mb ~= nil and mb:IsA("GuiObject") and mb.Visible == false
+					end
 					local function readyKeys(w, tool)
 						local out = {}
 						if not tool then return out end
@@ -13018,7 +13022,9 @@ function showMainPanel()
 							for _, kv in ipairs(KEYS) do
 								local fr = frames:FindFirstChild(kv[1])
 								local cd = fr and fr:FindFirstChild("Cooldown")
-								if fr and cd and cd:IsA("GuiObject") then
+								if fr and skillLocked(fr) then
+									-- bloqueada: não usa
+								elseif fr and cd and cd:IsA("GuiObject") then
 									local val = cd.Visible and cd.Size.X.Scale or 0
 									local id = tool.Name .. kv[1]
 									-- cooldown andando muda o valor o tempo todo; parado e estável = skill pronta (repouso)
@@ -13027,7 +13033,8 @@ function showMainPanel()
 									if math.abs(val - st.last) > 0.004 then st.last, st.since = val, tick() end
 									if tick() - st.since > 0.8 then M.rdy[id] = val end
 									local rest = M.rdy[id]
-									if rest ~= nil and math.abs(val - rest) < 0.03 then table.insert(out, kv[2]) end
+									-- recarga zerada (Size.X = 0) = pronta na hora, sem esperar estabilizar
+									if val < 0.01 or (rest ~= nil and math.abs(val - rest) < 0.03) then table.insert(out, kv[2]) end
 								elseif fr then
 									table.insert(out, kv[2])
 								end
@@ -13048,7 +13055,8 @@ function showMainPanel()
 							local frames = sk and tool and sk:FindFirstChild(tool.Name)
 							if frames then
 								for _, kv in ipairs(KEYS) do
-									if frames:FindFirstChild(kv[1]) then table.insert(out, kv[2]) end
+									local f = frames:FindFirstChild(kv[1])
+									if f and not skillLocked(f) then table.insert(out, kv[2]) end
 								end
 							end
 						end)
