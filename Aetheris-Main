@@ -20,6 +20,15 @@ local GAMES = {
 		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/BloxFrts",
 		features = {"Auto Farm", "Lock-On", "ESP", "Auto Boss", "Boat", "FPS Boost"},
 	},
+	{
+		name = "Rivals",
+		subtitle = "FPS Duels  ·  1v1 to 5v5",
+		universeId = 6035872082, -- if wrong, the loader finds the real one from the place id by itself
+		placeIds = {[17625359962] = true},
+		homePlaceId = 17625359962,
+		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/Rivls",
+		features = {"Combat", "ESP", "Utilities"},
+	},
 }
 
 -----------------------------------------------------------------
@@ -426,11 +435,13 @@ local function buildCard(game_, order)
 	cardRefs[game_.name] = card
 	corner(card, 12)
 	local cardStroke = stroke(card, LINE, 1, 0)
-	local iconUrl = "rbxthumb://type=GameIcon&id=" .. tostring(game_.universeId) .. "&w=150&h=150"
+	local uid = game_.universeId
+	local function iconFor(id) return "rbxthumb://type=GameIcon&id=" .. tostring(id) .. "&w=150&h=150" end
+	local iconUrl = iconFor(uid)
 
 	-- banner: the game icon, faded into the card
 	local banner = new("Frame", {Size = UDim2.new(1, 0, 0, 64), BackgroundColor3 = CARD2, BorderSizePixel = 0, ClipsDescendants = true}, card)
-	new("ImageLabel", {
+	local bannerImg = new("ImageLabel", {
 		Size = UDim2.new(1, 0, 1.6, 0), Position = UDim2.new(0, 0, -0.3, 0), BackgroundTransparency = 1,
 		ScaleType = Enum.ScaleType.Crop, Image = iconUrl, ImageTransparency = 0.45,
 	}, banner)
@@ -543,6 +554,17 @@ local function buildCard(game_, order)
 	label(card, game_.subtitle, 9, UDim2.new(0, 68, 0, 80), UDim2.new(0.5, -40, 0, 12), GRAY)
 	local hubInfo = label(card, "", 8, UDim2.new(0.5, 0, 0, 80), UDim2.new(0.5, -12, 0, 12), GRAY, Enum.Font.GothamMedium, Enum.TextXAlignment.Right)
 
+	-- find the real universe id from the place id (keeps icon + stats right even if the id above is off)
+	task.spawn(function()
+		local body = httpGet("https://apis.roblox.com/universes/v1/places/" .. tostring(game_.homePlaceId) .. "/universe")
+		local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
+		if ok and type(data) == "table" and tonumber(data.universeId) and tonumber(data.universeId) ~= uid then
+			uid = tonumber(data.universeId)
+			if bannerImg.Parent then bannerImg.Image = iconFor(uid) end
+			if iconImg and iconImg.Parent then iconImg.Image = iconFor(uid) end
+		end
+	end)
+
 	-- live stats (players now, visits, favorites) from the Roblox games API
 	local stats = new("TextLabel", {
 		Position = UDim2.new(0, 12, 0, 98), Size = UDim2.new(1, -24, 0, 14), BackgroundTransparency = 1,
@@ -558,7 +580,7 @@ local function buildCard(game_, order)
 	end
 	task.spawn(function()
 		while card.Parent do
-			local body = httpGet("https://games.roblox.com/v1/games?universeIds=" .. tostring(game_.universeId))
+			local body = httpGet("https://games.roblox.com/v1/games?universeIds=" .. tostring(uid))
 			local ok, data = pcall(function() return HttpService:JSONDecode(body) end)
 			local info = ok and type(data) == "table" and type(data.data) == "table" and data.data[1]
 			if info and stats.Parent then
