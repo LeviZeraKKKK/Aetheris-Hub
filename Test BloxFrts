@@ -116,6 +116,203 @@ do
 	end
 end
 
+-- ===== AetherisSkill: módulo único de skills (global) =====
+-- Lê os dados do jogo (PlayerGui.MovesetModules.<arma>.LegacyDataAggregate: Cost/Lvl/Cooldown), confere maestria, energia e recarga,
+-- solta a skill da FRUTA chamando direto Global.casFunc (a mesma função das teclas/botões do celular), confirma pela barra de recarga
+-- e cai para o teclado virtual quando não for fruta ou a chamada direta não confirmar.
+do
+	local RSv = game:GetService("ReplicatedStorage")
+	local Plr = game:GetService("Players").LocalPlayer
+	local VIMs
+	pcall(function() VIMs = game:GetService("VirtualInputManager") end)
+	local S = {cache = setmetatable({}, {__mode = "k"}), dbg = 0, aimPos = nil, aimT = 0}
+	AetherisSkill = S
+	local KEYS = {Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}
+	local function curTool()
+		local c = Plr.Character
+		return c and c:FindFirstChildOfClass("Tool")
+	end
+	S.tool = curTool
+	local function log(msg)
+		S.dbg = S.dbg + 1
+		if S.dbg <= 40 then print("[Aetheris Skill] " .. msg) end
+	end
+	function S.data(tool)
+		if not tool then return nil end
+		local c = S.cache[tool]
+		if c then return c end
+		local ok, res = pcall(function()
+			local mm = Plr.PlayerGui:FindFirstChild("MovesetModules")
+			local f = mm and mm:FindFirstChild(tool.Name)
+			local agg = f and f:FindFirstChild("LegacyDataAggregate")
+			return agg and require(agg)
+		end)
+		if ok and type(res) == "table" then S.cache[tool] = res return res end
+		return nil
+	end
+	local function awakenedKey(tool, data, key)
+		local am = tool:FindFirstChild("AwakenedMoves")
+		if am and am:FindFirstChild(key) and type(data.Awakening) == "table" then return true end
+		return false
+	end
+	local function field(tool, data, key, name)
+		local src = data[name]
+		if awakenedKey(tool, data, key) and type(data.Awakening[name]) == "table" and data.Awakening[name][key] ~= nil then src = data.Awakening[name] end
+		local v = type(src) == "table" and src[key] or nil
+		if type(v) == "function" then local ok, r = pcall(v, tool) v = ok and r or nil end
+		return v
+	end
+	local function tipName(tool)
+		local t = tool.ToolTip
+		return (t == "Blox Fruit") and "Fruit" or tostring(t)
+	end
+	-- maestria insuficiente
+	function S.locked(tool, key)
+		local ok, res = pcall(function()
+			local d = S.data(tool)
+			local lv = tool:FindFirstChild("Level")
+			local need = d and type(d.Lvl) == "table" and d.Lvl[key]
+			return need and lv and lv.Value < need or false
+		end)
+		return ok and res == true
+	end
+	-- energia insuficiente
+	function S.noEnergy(tool, key)
+		local ok, res = pcall(function()
+			local d = S.data(tool)
+			local c = Plr.Character
+			local en = c and c:FindFirstChild("Energy")
+			if not (d and en) then return false end
+			local cost = field(tool, d, key, "Cost")
+			if type(cost) ~= "number" then return false end
+			if c:GetAttribute("MasterpieceAll") or c:GetAttribute("Masterpiece" .. tipName(tool)) then cost = 0 end
+			return en.Value < cost
+		end)
+		return ok and res == true
+	end
+	-- recarga pelo atributo do personagem (<Tecla><Arma>CooldownClient = hora do último uso): true = ainda recarregando
+	function S.coolingAttr(tool, key)
+		local ok, res = pcall(function()
+			local d = S.data(tool)
+			local c = Plr.Character
+			if not (d and c) then return false end
+			local t = c:GetAttribute(key .. string.gsub(tool.ToolTip, " ", "") .. "CooldownClient")
+			if type(t) ~= "number" then return false end
+			local base = field(tool, d, key, "Cooldown")
+			if type(base) ~= "number" then return false end
+			local tt = tipName(tool)
+			local f = 1 - ((c:GetAttribute(tt .. "Cooldown") or 0) + (c:GetAttribute("AllCooldown") or 0) + (c:GetAttribute(tt .. key .. "Cooldown") or 0))
+			if f <= 0 then return false end
+			local total = base * (tool:GetAttribute("Cooldown" .. key) or 1) * 1.5 * f
+			return tick() - t < total - 0.05
+		end)
+		return ok and res == true
+	end
+	local function cdFrame(tool, key)
+		local ok, fr = pcall(function()
+			local sk = Plr.PlayerGui:FindFirstChild("Main"):FindFirstChild("Skills")
+			local f = sk and sk:FindFirstChild(tool.Name)
+			local k = f and f:FindFirstChild(key)
+			return k and k:FindFirstChild("Cooldown")
+		end)
+		return ok and fr or nil
+	end
+	-- recarga pela barra da tela (Size.X > 0 = recarregando)
+	function S.coolingGui(tool, key)
+		local cd = cdFrame(tool, key)
+		return cd ~= nil and cd:IsA("GuiObject") and cd.Visible and cd.Size.X.Scale > 0.02
+	end
+	function S.usable(tool, key)
+		if not tool then return true end
+		return not (S.locked(tool, key) or S.noEnergy(tool, key) or S.coolingAttr(tool, key))
+	end
+	function S.aim(pos) S.aimPos, S.aimT = pos, tick() end
+	local gl
+	local function casFn()
+		if not gl then
+			local ok, g = pcall(function() return require(RSv:WaitForChild("Global", 2)) end)
+			if ok and type(g) == "table" then gl = g end
+		end
+		return gl and type(gl.casFunc) == "function" and gl.casFunc or nil
+	end
+	local function waitHolding(tool, maxT)
+		local h = tool:FindFirstChild("Holding")
+		local t0 = tick()
+		while h and h.Value == true and tick() - t0 < maxT do task.wait(0.05) end
+	end
+	local function confirmed(tool, key, h)
+		local t0 = tick()
+		while tick() - t0 < 0.6 do
+			if S.coolingGui(tool, key) then return true end
+			if h and h.Value == true then return true end
+			task.wait(0.05)
+		end
+		return false
+	end
+	local function viaVim(k, hold)
+		if not VIMs then return end
+		pcall(function() VIMs:SendKeyEvent(true, k, false, game) end)
+		task.wait(hold or 0.1)
+		pcall(function() VIMs:SendKeyEvent(false, k, false, game) end)
+	end
+	-- solta UMA skill (k = Enum.KeyCode). opts: hold, force. Retorna true se o jogo mostrou que a skill saiu.
+	function S.cast(k, opts)
+		opts = opts or {}
+		local tool = curTool()
+		local key = k.Name
+		if tool and not opts.force and (S.locked(tool, key) or S.noEnergy(tool, key)) then return false end
+		local hold = opts.hold or 0.1
+		local h = tool and tool:FindFirstChild("Holding")
+		local hasFrame = tool and cdFrame(tool, key) ~= nil
+		local cf = tool and tool.ToolTip == "Blox Fruit" and casFn() or nil
+		if cf then
+			-- mira: posição do alvo no Mouse.Hit só durante a skill (restaura depois)
+			local restore
+			if S.aimPos and tick() - S.aimT < 1.5 then
+				pcall(function()
+					local m = require(RSv:WaitForChild("Mouse", 1))
+					local had = rawget(m, "Hit")
+					m.Hit = CFrame.new(S.aimPos)
+					restore = function() pcall(function() m.Hit = had end) end
+				end)
+			end
+			local ev = Instance.new("BindableEvent")
+			local inp = {KeyCode = k, UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.Begin,
+				Changed = ev.Event, Position = Vector3.new(), Delta = Vector3.new()}
+			task.spawn(function() pcall(cf, "DevilFruit", Enum.UserInputState.Begin, inp, k) end)
+			local okc = hasFrame and confirmed(tool, key, h) or (not hasFrame)
+			task.wait(math.max(hold - 0.05, 0.05))
+			inp.UserInputState = Enum.UserInputState.End
+			pcall(function() ev:Fire("UserInputState") end)
+			task.delay(1.5, function() ev:Destroy() end)
+			waitHolding(tool, 2.5)
+			if restore then restore() end
+			if okc then log(tool.Name .. " " .. key .. ": direto, confirmada") return true end
+			log(tool.Name .. " " .. key .. ": direto não confirmou, tentando teclado virtual")
+		end
+		viaVim(k, hold)
+		if not tool then return true end
+		if not hasFrame then return true end
+		local okv = confirmed(tool, key, h)
+		if okv then waitHolding(tool, 2.5) end
+		log(tool.Name .. " " .. key .. ": teclado virtual " .. (okv and "confirmada" or "NÃO confirmou (recarga/energia/maestria?)"))
+		return okv
+	end
+	-- usa todas as skills disponíveis agora (pula bloqueadas, sem energia e em recarga)
+	function S.pressAll(opts)
+		local n = 0
+		for _, k in ipairs(KEYS) do
+			local tool = curTool()
+			if tool and (S.coolingGui(tool, k.Name) or S.coolingAttr(tool, k.Name)) then
+				-- em recarga: pula
+			else
+				if S.cast(k, opts) then n = n + 1 end
+			end
+		end
+		return n
+	end
+end
+
 -- ===== HUD de funções ativas: mini-painel no canto da tela com o estado de cada função ligada =====
 -- API (global): AetherisHud.set(nome, texto) mostra/atualiza a linha; AetherisHud.clear(nome) remove;
 -- AetherisHud.watch(nome, ativoFn, textoFn) acompanha uma função sozinha (a cada 0.4s).
@@ -12610,11 +12807,8 @@ function showMainPanel()
 								if BossLogic.hitEvent then pcall(function() BossLogic.hitEvent:FireServer(part, {}) end) end
 								if SB.skills and SB.weapon ~= "Sword" and tick() - SB.lastSkill > 1.3 then
 									SB.lastSkill = tick()
-									for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
-										pcall(function() VIM:SendKeyEvent(true, k, false, game) end)
-										task.wait(0.08)
-										pcall(function() VIM:SendKeyEvent(false, k, false, game) end)
-									end
+									pcall(function() AetherisSkill.aim(part.Position) end)
+										AetherisSkill.pressAll()
 								end
 							else
 								AetherisHud.set("Sea Beast", "procurando monstro")
@@ -12713,11 +12907,8 @@ function showMainPanel()
 									if BossLogic.hitEvent then pcall(function() BossLogic.hitEvent:FireServer(part, {}) end) end
 									if H.skills and H.weapon ~= "Sword" and tick() - H.lastSkill > 1.3 then
 										H.lastSkill = tick()
-										for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
-											pcall(function() VIM:SendKeyEvent(true, k, false, game) end)
-											task.wait(0.08)
-											pcall(function() VIM:SendKeyEvent(false, k, false, game) end)
-										end
+										pcall(function() AetherisSkill.aim(part.Position) end)
+										AetherisSkill.pressAll()
 									end
 								else
 									AetherisHud.set(hudKey, "procurando")
@@ -13005,12 +13196,20 @@ function showMainPanel()
 					-- se não achar a barra, usa um tempo fixo por arma
 					local KEYS = {{"Z", Enum.KeyCode.Z}, {"X", Enum.KeyCode.X}, {"C", Enum.KeyCode.C}, {"V", Enum.KeyCode.V}}
 					M.rdy, M.usedAt, M.rdyS = {}, {}, {}
-					-- skill bloqueada (maestria baixa): no celular o botão Mobile do frame só fica visível quando a maestria basta
-					local UISvc = game:GetService("UserInputService")
-					local function skillLocked(fr)
-						if not UISvc.TouchEnabled then return false end
-						local mb = fr and fr:FindFirstChild("Mobile")
-						return mb ~= nil and mb:IsA("GuiObject") and mb.Visible == false
+					-- skill bloqueada: o jogo recusa a skill se tool.Level.Value < maestria exigida ("Skill locked! Mastery Lv. N required").
+					-- A maestria exigida aparece no texto "Mas. N" do frame da tecla na barra de skills.
+					local function skillLocked(fr, tool)
+							if AetherisSkill.locked(tool, fr and fr.Name or "") then return true end
+						local ok, res = pcall(function()
+							local lv = tool and tool:FindFirstChild("Level")
+							local lt = fr and fr:FindFirstChild("Level")
+							if lv and lt and lt:IsA("TextLabel") then
+								local n = tonumber(string.match(lt.Text or "", "%d+"))
+								if n and lv.Value < n then return true end
+							end
+							return false
+						end)
+						return ok and res == true
 					end
 					local function readyKeys(w, tool)
 						local out = {}
@@ -13025,7 +13224,7 @@ function showMainPanel()
 							for _, kv in ipairs(KEYS) do
 								local fr = frames:FindFirstChild(kv[1])
 								local cd = fr and fr:FindFirstChild("Cooldown")
-								if fr and skillLocked(fr) then
+								if fr and skillLocked(fr, tool) then
 									-- bloqueada: não usa
 								elseif fr and cd and cd:IsA("GuiObject") then
 									local val = cd.Visible and cd.Size.X.Scale or 0
@@ -13037,7 +13236,7 @@ function showMainPanel()
 									if tick() - st.since > 0.8 then M.rdy[id] = val end
 									local rest = M.rdy[id]
 									-- recarga zerada (Size.X = 0) = pronta na hora, sem esperar estabilizar
-									if val < 0.01 or (rest ~= nil and math.abs(val - rest) < 0.03) then table.insert(out, kv[2]) end
+									if (val < 0.01 or (rest ~= nil and math.abs(val - rest) < 0.03)) and not AetherisSkill.coolingAttr(tool, kv[1]) and not AetherisSkill.noEnergy(tool, kv[1]) then table.insert(out, kv[2]) end
 								elseif fr then
 									table.insert(out, kv[2])
 								end
@@ -13059,7 +13258,7 @@ function showMainPanel()
 							if frames then
 								for _, kv in ipairs(KEYS) do
 									local f = frames:FindFirstChild(kv[1])
-									if f and not skillLocked(f) then table.insert(out, kv[2]) end
+									if f and not skillLocked(f, tool) then table.insert(out, kv[2]) end
 								end
 							end
 						end)
@@ -13069,13 +13268,12 @@ function showMainPanel()
 					local function pressKeys(keys, w, hold)
 						M.usedAt[w] = tick()
 						for _, k in ipairs(keys) do
-							pcall(function() VIM:SendKeyEvent(true, k, false, game) end)
-							task.wait(hold or 0.08)
-							pcall(function() VIM:SendKeyEvent(false, k, false, game) end)
+							AetherisSkill.cast(k, {hold = hold})
 						end
 					end
 					local function aimAt(pos)
 						local cam = workspace.CurrentCamera
+						pcall(function() AetherisSkill.aim(pos) end)
 						if not cam then return nil end
 						pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, pos) end)
 						local v, onScreen = cam:WorldToViewportPoint(pos)
@@ -15515,11 +15713,8 @@ function showMainPanel()
 						CK.lastSkill = tick()
 						local VIM = game:GetService("VirtualInputManager")
 						task.spawn(function()
-							for _, k in ipairs({Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}) do
-								pcall(function() VIM:SendKeyEvent(true, k, false, game) end)
-								task.wait(0.08)
-								pcall(function() VIM:SendKeyEvent(false, k, false, game) end)
-							end
+							pcall(function() AetherisSkill.aim(part.Position) end)
+										AetherisSkill.pressAll()
 						end)
 					end
 				end
@@ -16146,11 +16341,7 @@ function showMainPanel()
 					local k = keys[E.skillIdx]
 					E.skillIdx = (E.skillIdx % #keys) + 1
 					if E.skillKeys[k.Name] and not (tool and tool:GetAttribute("DisabledSkill" .. k.Name) == true) then
-						if VIM then
-							pcall(function() VIM:SendKeyEvent(true, k, false, game) end)
-							task.wait(E.skillHold)
-							pcall(function() VIM:SendKeyEvent(false, k, false, game) end)
-						end
+						AetherisSkill.cast(k, {hold = E.skillHold})
 						return
 					end
 				end
