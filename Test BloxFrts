@@ -277,11 +277,22 @@ do
 		local t0 = tick()
 		while h and h.Value == true and tick() - t0 < maxT do task.wait(0.05) end
 	end
-	local function confirmed(tool, key, h)
+	-- a skill "saiu" se qualquer sinal do jogo aparecer: recarga na tela, Holding/Busy ligados, energia caiu ou o atributo de uso mudou
+	local function snap(tool, key)
+		local c = Plr.Character
+		local en = c and c:FindFirstChild("Energy")
+		local at = c and c:GetAttribute(key .. string.gsub(tool.ToolTip, " ", "") .. "CooldownClient")
+		return {en = en and en.Value or nil, at = at}
+	end
+	local function confirmed(tool, key, h, s0)
 		local t0 = tick()
-		while tick() - t0 < 0.6 do
+		while tick() - t0 < 1.0 do
 			if S.coolingGui(tool, key) then return true end
 			if h and h.Value == true then return true end
+			if S.busy() then return true end
+			local s1 = snap(tool, key)
+			if s0 and s0.en and s1.en and s1.en < s0.en - 0.5 then return true end
+			if s0 and s1.at ~= s0.at then return true end
 			task.wait(0.05)
 		end
 		return false
@@ -326,8 +337,10 @@ do
 			local ev = Instance.new("BindableEvent")
 			local inp = {KeyCode = k, UserInputType = Enum.UserInputType.Keyboard, UserInputState = Enum.UserInputState.Begin,
 				Changed = ev.Event, Position = Vector3.new(), Delta = Vector3.new()}
-			task.spawn(function() pcall(cf, "DevilFruit", Enum.UserInputState.Begin, inp, k) end)
-			local okc = hasFrame and confirmed(tool, key, h) or (not hasFrame)
+			local s0 = snap(tool, key)
+			local callErr
+			task.spawn(function() local okp, er = pcall(cf, "DevilFruit", Enum.UserInputState.Begin, inp, k) if not okp then callErr = er end end)
+			local okc = confirmed(tool, key, h, s0)
 			task.wait(math.max(hold - 0.05, 0.05))
 			inp.UserInputState = Enum.UserInputState.End
 			pcall(function() ev:Fire("UserInputState") end)
@@ -335,12 +348,18 @@ do
 			waitHolding(tool, 2.5)
 			if restore then restore() end
 			if okc then log(tool.Name .. " " .. key .. ": direto, confirmada") return true end
-			log(tool.Name .. " " .. key .. ": direto não confirmou, tentando teclado virtual")
+			if not callErr then
+				-- a chamada direta rodou sem erro: provavelmente a skill saiu (recarga/energia podem ter impedido). Não repete no teclado virtual.
+				log(tool.Name .. " " .. key .. ": direto sem erro, sem sinal de uso (recarga/energia/maestria?) — não repetiu")
+				return false
+			end
+			log(tool.Name .. " " .. key .. ": direto deu erro (" .. tostring(callErr) .. "), tentando teclado virtual")
 		end
+		local s0v = tool and snap(tool, key)
 		viaVim(k, hold)
 		if not tool then return true end
 		if not hasFrame then return true end
-		local okv = confirmed(tool, key, h)
+		local okv = confirmed(tool, key, h, s0v)
 		if okv then waitHolding(tool, 2.5) end
 		log(tool.Name .. " " .. key .. ": teclado virtual " .. (okv and "confirmada" or "NÃO confirmou (recarga/energia/maestria?)"))
 		return okv
@@ -12986,8 +13005,8 @@ function showMainPanel()
 					local M = {on = false, token = 0, level = 3, speed = 120, band = 1500, boatName = "PirateBrigade",
 						targets = {["Sea Beast"] = true}, boat = nil, dock = nil, heading = nil, height = 0, weapons = {Melee = true}, calib = {}, wIdx = 1, wSwitch = 0, skills = true, fh = 45, fbv = nil, held = false, lastSkill = 0, lastEquip = 0, combo = 1, curW = nil, fightingType = nil,
 						fightSince = nil, lastBuy = 0, told = {}, turned = {}, lvlObj = nil, lvlScan = 0, lvlSrc = "estimado", bv = nil}
-					local TYPES = {"Sea Beast", "Terrorshark", "Piranha", "Shark", "Leviathan", "Fish Crew", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship"}
-					local TOGGLE = {["Sea Beast"] = "Auto Sea Beast", ["Terrorshark"] = "Auto Terrorshark", ["Piranha"] = "Auto Piranha", ["Shark"] = "", ["Leviathan"] = "", ["Fish Crew"] = "", ["Pirate Brigade"] = "", ["Pirate Grand Brigade"] = "", ["Ghost Ship"] = ""}
+					local TYPES = {"Sea Beast", "Terrorshark", "Piranha", "Shark", "Fish Crew", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship"}
+					local TOGGLE = {["Sea Beast"] = "Auto Sea Beast", ["Terrorshark"] = "Auto Terrorshark", ["Piranha"] = "Auto Piranha", ["Shark"] = "", ["Fish Crew"] = "", ["Pirate Brigade"] = "", ["Pirate Grand Brigade"] = "", ["Ghost Ship"] = ""}
 					local BOATS = {
 						{"PirateBrigade", "Pirate Brigade"}, {"PirateGrandBrigade", "Pirate Grand Brigade"}, {"PirateSloop", "Pirate Sloop"},
 						{"MarineBrigade", "Marine Brigade"}, {"MarineGrandBrigade", "Marine Grand Brigade"}, {"Beast Hunter", "Beast Hunter"},
@@ -13647,6 +13666,31 @@ end
 						end)
 						return mv
 					end
+					-- "joystick pra frente" sem teclado virtual: o jogo lê o movimento do PlayerModule (ControlModule) e dele sai o ThrottleFloat do assento.
+					-- Troca o GetMoveVector do controle ativo (teclado/joystick) por "frente" enquanto o Marítimo navega, e devolve o original ao parar.
+					local function joyForce(on)
+						local ok = pcall(function()
+							if not M.pmod then M.pmod = require(player:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)) end
+							local ctl = M.pmod:GetControls()
+							local ac = ctl and ctl.activeController
+							if M.joyPatched and M.joyPatched ~= ac then
+								pcall(function() M.joyPatched.GetMoveVector = nil end)
+								M.joyPatched = nil
+							end
+							if on then
+								if not ac then error("sem controle ativo") end
+								if M.joyPatched ~= ac then
+									ac.GetMoveVector = function() return Vector3.new(0, 0, -1) end
+									M.joyPatched = ac
+								end
+							elseif M.joyPatched then
+								pcall(function() M.joyPatched.GetMoveVector = nil end)
+								M.joyPatched = nil
+							end
+						end)
+						return ok
+					end
+					M.joyForce = joyForce
 					-- a velocidade e a altura vêm do "Modificar Barco" (AetherisBoat): aqui só gira o casco e segura o Throttle
 					local function applyDrive()
 						local d = M.driveDir
@@ -13664,6 +13708,17 @@ end
 								pcall(AetherisBoat.setEnabled, true)
 							end
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
+							-- manda o sinal de "joystick pra frente" direto ao controle do jogo (sem teclado virtual)
+							if not joyForce(true) and not M.kicked then
+								-- se o controle do jogo não estiver acessível: aperta W e solta uma vez (teclado virtual) como alternativa
+								M.kicked = true
+								task.spawn(function()
+									local vimk = game:GetService("VirtualInputManager")
+									pcall(function() vimk:SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
+									task.wait(0.4)
+									pcall(function() vimk:SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
+								end)
+							end
 							-- o jogo zera o Throttle do assento a cada frame; força a aceleração no "Modificar Barco" para ele passar da velocidade padrão
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, true) end
 							local pos = hull.Position
@@ -13697,11 +13752,15 @@ end
 								end
 								if mv then
 									if typeof(mv.Velocity) == "Instance" then mv.Velocity.Value = spd else mv.Velocity = spd end
+								-- o jogo "trava" o acelerador no Movement depois que o jogador aperta W/joystick e solta: faz o mesmo aqui
+								if typeof(mv.Throttle) == "Instance" then mv.Throttle.Value = 1 else mv.Throttle = 1 end
 								end
 							end)
 						else
 							if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
+							M.kicked = false
+							joyForce(false)
 							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
 							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
 							if tick() - (M.mvAt or 0) > 1 then
@@ -14064,6 +14123,7 @@ end
 							M.driveDir = nil
 							pcall(applyDrive)
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
+							if M.joyForce then pcall(M.joyForce, false) end
 							if AetherisBoat and M.prev then
 								pcall(function()
 									AetherisBoat.setHeight(M.prev.height or 0)
@@ -14285,30 +14345,79 @@ end
 						end)
 					end, false)
 					rows = rowsOf(function()
-						local ddT
-						local function labelT()
-							local names = {}
-							for _, t in ipairs(TYPES) do if M.targets[t] then table.insert(names, t) end end
-							return #names > 0 and table.concat(names, ", ") or "Nenhum"
-						end
-						ddT = AetherisDropdown(sec, {
-							prefix = "Caçar: ",
-							label = labelT(),
-							value = "multi",
-							maxRows = 3,
-							boxWidth = 130,
-							getOptions = function()
-								local o = {}
-								for _, t in ipairs(TYPES) do table.insert(o, {label = (M.targets[t] and "✔ " or "☐ ") .. t, value = t}) end
-								return o
-							end,
-							onSelect = function(v)
-								if table.find(TYPES, v) then
-									M.targets[v] = not M.targets[v] or nil
-									ddT.setValue("multi", labelT())
+						do
+							local box = Instance.new("Frame")
+							local nRows = math.ceil(#TYPES / 2)
+							box.Size = UDim2.new(1, 0, 0, 22 + nRows * 30 + 4)
+							box.BackgroundColor3 = Color3.fromRGB(14, 20, 34)
+							box.BorderSizePixel = 0
+							box.Parent = sec
+							local bc = Instance.new("UICorner")
+							bc.CornerRadius = UDim.new(0, 9)
+							bc.Parent = box
+							local bs = Instance.new("UIStroke")
+							bs.Color = Color3.fromRGB(40, 56, 88)
+							bs.Thickness = 1
+							bs.Transparency = 0.4
+							bs.Parent = box
+							local head = Instance.new("TextLabel")
+							head.BackgroundTransparency = 1
+							head.Position = UDim2.new(0, 10, 0, 3)
+							head.Size = UDim2.new(1, -20, 0, 16)
+							head.Font = Enum.Font.GothamBold
+							head.TextSize = 10
+							head.TextXAlignment = Enum.TextXAlignment.Left
+							head.TextColor3 = Color3.fromRGB(150, 170, 210)
+							head.Parent = box
+							local grid = Instance.new("Frame")
+							grid.BackgroundTransparency = 1
+							grid.Position = UDim2.new(0, 6, 0, 22)
+							grid.Size = UDim2.new(1, -12, 1, -26)
+							grid.Parent = box
+							local gl = Instance.new("UIGridLayout")
+							gl.CellSize = UDim2.new(0.5, -3, 0, 26)
+							gl.CellPadding = UDim2.new(0, 6, 0, 4)
+							gl.SortOrder = Enum.SortOrder.LayoutOrder
+							gl.Parent = grid
+							local chips = {}
+							local function refresh()
+								local cnt = 0
+								for t, c in pairs(chips) do
+									local on = M.targets[t] == true
+									if on then cnt = cnt + 1 end
+									c.btn.BackgroundColor3 = on and Color3.fromRGB(30, 110, 78) or Color3.fromRGB(22, 30, 48)
+									c.btn.TextColor3 = on and Color3.fromRGB(235, 255, 245) or Color3.fromRGB(150, 160, 185)
+									c.btn.Text = (on and "✔  " or "") .. t
+									c.stroke.Color = on and Color3.fromRGB(70, 200, 140) or Color3.fromRGB(44, 58, 88)
+									c.stroke.Transparency = on and 0.1 or 0.5
 								end
-							end,
-						})
+								head.Text = "CAÇAR  ·  " .. cnt .. " selecionado" .. (cnt == 1 and "" or "s")
+							end
+							for i, t in ipairs(TYPES) do
+								local rb = Instance.new("TextButton")
+								pcall(AetherisBtnStyle, rb)
+								rb.LayoutOrder = i
+								rb.BorderSizePixel = 0
+								rb.AutoButtonColor = false
+								rb.Font = Enum.Font.GothamMedium
+								rb.TextSize = 9
+								rb.TextTruncate = Enum.TextTruncate.AtEnd
+								rb.Parent = grid
+								local rc = Instance.new("UICorner")
+								rc.CornerRadius = UDim.new(0, 7)
+								rc.Parent = rb
+								local st = Instance.new("UIStroke")
+								st.Thickness = 1
+								st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+								st.Parent = rb
+								chips[t] = {btn = rb, stroke = st}
+								rb.MouseButton1Click:Connect(function()
+									M.targets[t] = (not M.targets[t]) or nil
+									refresh()
+								end)
+							end
+							refresh()
+						end
 						local ddL
 						ddL = AetherisDropdown(sec, {
 							prefix = "Chegar até: ",
