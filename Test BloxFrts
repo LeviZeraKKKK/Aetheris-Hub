@@ -308,7 +308,7 @@ do
 		opts = opts or {}
 		local tool = curTool()
 		local key = k.Name
-		if tool and not opts.force and (S.locked(tool, key) or S.noEnergy(tool, key)) then return false end
+		if tool and not opts.force and (S.locked(tool, key) or S.noEnergy(tool, key) or S.coolingGui(tool, key) or S.coolingAttr(tool, key)) then return false end
 		local hold = opts.hold or 0.1
 		local h = tool and tool:FindFirstChild("Holding")
 		local hasFrame = tool and (cdFrame(tool, key) ~= nil or S.mobileBtn(key) ~= nil)
@@ -376,6 +376,100 @@ do
 			end
 		end
 		return n
+	end
+end
+
+-- ===== AetherisCombo: skills + mira compartilhadas (Farm Level, Kill Boss, Mastery, Cake...) =====
+-- Usa o mesmo sistema do Auto Marítimo (AetherisSkill): só solta skill pronta, com maestria e energia, mirando no alvo.
+-- Modo "Automático": todas as skills que o jogo mostra como prontas. Modo manual: só as teclas escolhidas no dropdown.
+do
+	local C = {cfgs = {}}
+	AetherisCombo = C
+	local ORDER = {"Z", "X", "C", "V"}
+	local CODES = {Z = Enum.KeyCode.Z, X = Enum.KeyCode.X, C = Enum.KeyCode.C, V = Enum.KeyCode.V}
+	function C.cfg(name)
+		local c = C.cfgs[name]
+		if not c then
+			c = {on = false, auto = true, keys = {Z = true, X = true, C = true, V = true}, gap = 0.8, hold = 0.1, last = 0, busy = false}
+			C.cfgs[name] = c
+		end
+		return c
+	end
+	local function hasKey(tool, k)
+		local d = AetherisSkill.data(tool)
+		if d and type(d.Cost) == "table" and type(d.Lvl) == "table" then
+			return d.Cost[k] ~= nil or d.Lvl[k] ~= nil
+		end
+		return true
+	end
+	-- solta as skills (em segundo plano). pos = posição do alvo para mirar; force = ignora o interruptor e o intervalo
+	function C.fire(name, pos, force)
+		local c = C.cfg(name)
+		if c.busy then return end
+		if not force and (not c.on or tick() - c.last < c.gap) then return end
+		c.busy, c.last = true, tick()
+		task.spawn(function()
+			pcall(function()
+				local tool = AetherisSkill.tool()
+				if not tool then return end
+				if pos then
+					AetherisSkill.aim(pos)
+					local cam = workspace.CurrentCamera
+					if cam then pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, pos) end) end
+				end
+				for _, k in ipairs(ORDER) do
+					if (c.auto or c.keys[k]) and tool:GetAttribute("DisabledSkill" .. k) ~= true and hasKey(tool, k) then
+						if pos then AetherisSkill.aim(pos) end
+						AetherisSkill.cast(CODES[k], {hold = c.hold})
+					end
+				end
+			end)
+			c.busy = false
+		end)
+	end
+	local function label(c)
+		if c.auto then return "Automático" end
+		local n = {}
+		for _, k in ipairs(ORDER) do if c.keys[k] then table.insert(n, k) end end
+		return #n > 0 and table.concat(n, ", ") or "Nenhuma"
+	end
+	-- interface: (toggle opcional) + dropdown "Skills: Automático / escolher"
+	function C.ui(sec, name, title, noToggle, addToggle)
+		local c = C.cfg(name)
+		if not noToggle then
+			addToggle(sec, title .. ": usar skills", function(state) c.on = state end, false)
+		end
+		local dd
+		dd = AetherisDropdown(sec, {
+			prefix = "Skills: ",
+			label = label(c),
+			value = "multi",
+			maxRows = 5,
+			boxWidth = 120,
+			getOptions = function()
+				local o = {{label = (c.auto and "✔ " or "☐ ") .. "Automático (lidas do jogo)", value = "auto"}}
+				for _, k in ipairs(ORDER) do
+					table.insert(o, {label = ((not c.auto and c.keys[k]) and "✔ " or "☐ ") .. "Skill " .. k, value = k})
+				end
+				return o
+			end,
+			onSelect = function(v)
+				if v == "auto" then
+					c.auto = true
+					for _, k in ipairs(ORDER) do c.keys[k] = true end
+				elseif CODES[v] then
+					if c.auto then
+						c.auto = false
+						for _, k in ipairs(ORDER) do c.keys[k] = false end
+						c.keys[v] = true
+					else
+						c.keys[v] = not c.keys[v]
+					end
+				end
+				dd.setValue("multi", label(c))
+			end,
+		})
+		return dd
 	end
 end
 
@@ -10897,6 +10991,7 @@ function showMainPanel()
 			local extras = {}
 			for i = 2, #targets do table.insert(extras, {targets[i].char, targets[i].part}) end
 			pcall(function() Q.hitEvent:FireServer(targets[1].part, extras) end)
+			pcall(function() AetherisCombo.fire("farm", targets[1].part.Position) end)
 		end
 
 		-- Noclip e voo
@@ -11587,6 +11682,7 @@ function showMainPanel()
 				local extras = {}
 				for i = 2, #targets do table.insert(extras, {targets[i].char, targets[i].part}) end
 				pcall(function() Q.hitEvent:FireServer(targets[1].part, extras) end)
+				pcall(function() AetherisCombo.fire("boss", targets[1].part.Position) end)
 			end
 
 			-- GUARD: se enabled=false, não faz nada
@@ -12307,6 +12403,7 @@ function showMainPanel()
 					if weaponLabels[v] then weaponDD.setValue(v, weaponLabels[v], weaponIcons[v]); applyWeapon(v) end
 			end)
 
+		AetherisCombo.ui(secAFL, "farm", "Farm Level", false, addToggle)
 		addSlider(secAFL, "Ataque Range", 10, 300, 80, function(val) Q.aoeRange = val end, 0, " studs")
 		addSlider(secAFL, "Velocidade de voo", 10, 300, 270, function(val) Q.flySpeed = val end, 0)
 		addSlider(secAFL, "Altura sobre o inimigo", 2, 30, 6, function(val) Q.hoverHeight = val end, 0, " studs")
@@ -12370,6 +12467,7 @@ function showMainPanel()
 			end)
 
 			addToggle(secBoss, "Pegar quest do boss", function(state) BossLogic.wantQuest = state end, false)
+			AetherisCombo.ui(secBoss, "boss", "Kill Boss", false, addToggle)
 
 			-- ===== Elite e Sea Beast (aba Auto): ao ligar um, aparecem as opções dele =====
 			do
@@ -12813,7 +12911,7 @@ function showMainPanel()
 
 				-- ----- Auto Sea Beast -----
 				-- Quando aparece um Sea Beast (Workspace.SeaBeasts), voa até ficar acima dele e ataca.
-				local SB = {on = false, token = 0, height = 45, skills = false, lastSkill = 0, combo = 1, bv = nil, weapon = "Melee", lastEquip = 0}
+				local SB = {on = false, token = 0, height = 100, skills = false, lastSkill = 0, combo = 1, bv = nil, weapon = "Melee", lastEquip = 0}
 				local function liveBeast()
 					local f = workspace:FindFirstChild("SeaBeasts")
 					if not f then return nil end
@@ -12890,7 +12988,7 @@ function showMainPanel()
 				beastRows = rowsOf(function()
 					weaponDD(function(v) SB.weapon = v end)
 					addToggle(sec, "Sea Beast: usar skills", function(state) SB.skills = state end, false)
-					addSlider(sec, "Sea Beast: altura", 15, 120, 45, function(v) SB.height = v end, 0, " studs")
+					addSlider(sec, "Sea Beast: altura", 15, 300, 100, function(v) SB.height = v end, 0, " studs")
 				end)
 				setVis(beastRows, false)
 
@@ -12990,11 +13088,11 @@ function showMainPanel()
 					rows = rowsOf(function()
 						weaponDD(function(v) H.weapon = v end)
 						addToggle(sec, title .. ": usar skills", function(state) H.skills = state end, false)
-						addSlider(sec, title .. ": altura", 10, 120, defHeight, function(v) H.height = v end, 0, " studs")
+						addSlider(sec, title .. ": altura", 10, 300, defHeight, function(v) H.height = v end, 0, " studs")
 					end)
 					setVis(rows, false)
 				end
-				makeHunter("Auto Terrorshark", {"terrorshark"}, 45)
+				makeHunter("Auto Terrorshark", {"terrorshark"}, 100)
 				makeHunter("Auto Piranha", {"piranha"}, 25)
 
 				-- ----- Auto Marítimo -----
@@ -13003,7 +13101,7 @@ function showMainPanel()
 				do
 					local RS = game:GetService("ReplicatedStorage")
 					local M = {on = false, token = 0, level = 3, speed = 120, band = 1500, boatName = "PirateBrigade",
-						targets = {["Sea Beast"] = true}, boat = nil, dock = nil, heading = nil, height = 0, weapons = {Melee = true}, calib = {}, wIdx = 1, wSwitch = 0, skills = true, fh = 45, fbv = nil, held = false, lastSkill = 0, lastEquip = 0, combo = 1, curW = nil, fightingType = nil,
+						targets = {["Sea Beast"] = true}, boat = nil, dock = nil, heading = nil, height = 0, weapons = {Melee = true}, calib = {}, wIdx = 1, wSwitch = 0, skills = true, fh = 45, fhBig = 100, fbv = nil, held = false, lastSkill = 0, lastEquip = 0, combo = 1, curW = nil, fightingType = nil,
 						fightSince = nil, lastBuy = 0, told = {}, turned = {}, lvlObj = nil, lvlScan = 0, lvlSrc = "estimado", bv = nil}
 					local TYPES = {"Sea Beast", "Terrorshark", "Piranha", "Shark", "Fish Crew", "Pirate Brigade", "Pirate Grand Brigade", "Ghost Ship"}
 					local TOGGLE = {["Sea Beast"] = "Auto Sea Beast", ["Terrorshark"] = "Auto Terrorshark", ["Piranha"] = "Auto Piranha", ["Shark"] = "", ["Fish Crew"] = "", ["Pirate Brigade"] = "", ["Pirate Grand Brigade"] = "", ["Ghost Ship"] = ""}
@@ -13327,9 +13425,9 @@ end
 							end
 							if anyBtn then return out end
 						end
-						-- sem barra de skills: considera pronta de novo 7s depois do último uso
-						if tick() - (M.usedAt[w] or 0) > 7 then
-							for _, kv in ipairs(KEYS) do table.insert(out, kv[2]) end
+						-- sem barra de skills: usa só os dados do jogo (maestria, energia e recarga pelo atributo)
+						for _, kv in ipairs(KEYS) do
+							if AetherisSkill.usable(tool, kv[1]) then table.insert(out, kv[2]) end
 						end
 						return out
 					end
@@ -13351,7 +13449,6 @@ end
 									if AetherisSkill.mobileBtn(kv[1]) and not AetherisSkill.locked(tool, kv[1]) then table.insert(out, kv[2]) end
 								end
 							end
-							if #out == 0 then for _, kv in ipairs(KEYS) do table.insert(out, kv[2]) end end
 							return out
 					end
 					local function pressKeys(keys, w, hold)
@@ -13382,7 +13479,7 @@ end
 							M.fbv.Parent = hrp
 						end
 						-- Sea Beast: fica obrigatoriamente 300 studs acima do monstro; os outros usam o slider
-						local fhNow = (e.t == "Sea Beast") and 300 or M.fh
+						local fhNow = (e.t == "Sea Beast" or e.t == "Terrorshark") and M.fhBig or M.fh
 						local d = (part.Position + Vector3.new(0, fhNow, 0)) - hrp.Position
 						M.fbv.Velocity = d.Magnitude > 6 and d.Unit * math.min(d.Magnitude * 3, 300) or Vector3.zero
 						-- escolhe a arma da vez: usa as skills dela; quando estão em cooldown passa para outra marcada
@@ -13691,6 +13788,12 @@ end
 						return ok
 					end
 					M.joyForce = joyForce
+					M.releaseW = function()
+						if M.wHeld then
+							M.wHeld = false
+							pcall(function() game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
+						end
+					end
 					-- a velocidade e a altura vêm do "Modificar Barco" (AetherisBoat): aqui só gira o casco e segura o Throttle
 					local function applyDrive()
 						local d = M.driveDir
@@ -13708,16 +13811,10 @@ end
 								pcall(AetherisBoat.setEnabled, true)
 							end
 							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
-							-- manda o sinal de "joystick pra frente" direto ao controle do jogo (sem teclado virtual)
-							if not joyForce(true) and not M.kicked then
-								-- se o controle do jogo não estiver acessível: aperta W e solta uma vez (teclado virtual) como alternativa
-								M.kicked = true
-								task.spawn(function()
-									local vimk = game:GetService("VirtualInputManager")
-									pcall(function() vimk:SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
-									task.wait(0.4)
-									pcall(function() vimk:SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
-								end)
+							-- segura a tecla W (teclado virtual) enquanto o barco anda sozinho; solta ao parar
+							if not M.wHeld then
+								M.wHeld = true
+								pcall(function() game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
 							end
 							-- o jogo zera o Throttle do assento a cada frame; força a aceleração no "Modificar Barco" para ele passar da velocidade padrão
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, true) end
@@ -13761,6 +13858,7 @@ end
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
 							M.kicked = false
 							joyForce(false)
+							M.releaseW()
 							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
 							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
 							if tick() - (M.mvAt or 0) > 1 then
@@ -14124,6 +14222,7 @@ end
 							pcall(applyDrive)
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
 							if M.joyForce then pcall(M.joyForce, false) end
+							if M.releaseW then pcall(M.releaseW) end
 							if AetherisBoat and M.prev then
 								pcall(function()
 									AetherisBoat.setHeight(M.prev.height or 0)
@@ -14675,7 +14774,8 @@ table.insert(o, {label = lab, value = b[1]})
 							end
 							pcall(refreshSlots)
 						end)
-						addSlider(sec, "Marítimo: altura sobre o monstro", 15, 120, 45, function(v) M.fh = v end, 0, " studs")
+						addSlider(sec, "Marítimo: altura sobre o monstro", 15, 300, 45, function(v) M.fh = v end, 0, " studs")
+						addSlider(sec, "Marítimo: altura (Sea Beast / Terrorshark)", 15, 300, 100, function(v) M.fhBig = v end, 0, " studs")
 						addSlider(sec, "Marítimo: velocidade do barco", 40, 300, 120, function(v)
 							M.speed = v
 							if M.on and AetherisBoat then pcall(AetherisBoat.setMaxSpeed, v) end
@@ -15479,7 +15579,7 @@ table.insert(o, {label = lab, value = b[1]})
 				say.mastery("⚔️ " .. qTag .. tag .. " — " .. t.model.Name, Color3.fromRGB(150, 220, 255))
 				flyTo(hrp, t.part.Position + Vector3.new(0, cfg().height, 0))
 				hit(80)
-				if E.masterySkills and (want == "Fruit" or want == "Gun") and E.skillFn and t.dist < E.skillDist and tick() - E.skillAt > E.skillGap then
+				if E.masterySkills and E.skillFn and t.dist < E.skillDist and tick() - E.skillAt > E.skillGap then
 					E.skillAt = tick()
 					task.spawn(E.skillFn)
 				end
@@ -15721,10 +15821,8 @@ table.insert(o, {label = lab, value = b[1]})
 				end)
 				skillRows = rowsOf(function()
 					addToggle(sec, "Ligar o Silent Aim junto (skills)", function(state) E.masterySilent = state end, true)
-					addToggle(sec, "Skill Z", function(state) E.skillKeys.Z = state end, true)
-					addToggle(sec, "Skill X", function(state) E.skillKeys.X = state end, true)
-					addToggle(sec, "Skill C", function(state) E.skillKeys.C = state end, true)
-					addToggle(sec, "Skill V", function(state) E.skillKeys.V = state end, true)
+					AetherisCombo.cfg("mastery").keys = E.skillKeys
+					AetherisCombo.ui(sec, "mastery", "Mastery", true, addToggle)
 					addSlider(sec, "Intervalo entre skills", 0.3, 5, 1.2, function(v) E.skillGap = v end, 1, "s")
 					addSlider(sec, "Tempo segurando a skill", 0.05, 1.5, 0.1, function(v) E.skillHold = v end, 2, "s")
 					addSlider(sec, "Usar skills só a menos de", 10, 300, 60, function(v) E.skillDist = v end, 0, " studs")
@@ -15734,9 +15832,9 @@ table.insert(o, {label = lab, value = b[1]})
 					local w = E.cfg.mastery.weapon
 					local allowed
 					if E.masteryUseQueue then
-						allowed = (E.masteryQueue.Fruit or E.masteryQueue.Gun) and true or false
+						allowed = true
 					else
-						allowed = (w == "Fruit" or w == "Gun")
+						allowed = true
 					end
 					if allowed ~= E.skillsAllowed then
 						E.skillsAllowed = allowed
@@ -16561,19 +16659,30 @@ table.insert(o, {label = lab, value = b[1]})
 				pcall(function() VIM:SendKeyEvent(false, code, false, game) end)
 				return true
 			end
-			E.skillFn = function()
-				-- só as teclas escolhidas no painel e que o jogo não marcou como desativadas (DisabledSkill<tecla>)
-				local keys = {Enum.KeyCode.Z, Enum.KeyCode.X, Enum.KeyCode.C, Enum.KeyCode.V}
+			-- mira no inimigo vivo mais próximo (mesmo sistema do Auto Marítimo): Mouse.Hit durante a skill + câmera virada
+			local function aimNearest()
 				local char = player.Character
-				local tool = char and char:FindFirstChildOfClass("Tool")
-				for _ = 1, #keys do
-					local k = keys[E.skillIdx]
-					E.skillIdx = (E.skillIdx % #keys) + 1
-					if E.skillKeys[k.Name] and not (tool and tool:GetAttribute("DisabledSkill" .. k.Name) == true) then
-						AetherisSkill.cast(k, {hold = E.skillHold})
-						return
+				local hrp = char and char:FindFirstChild("HumanoidRootPart")
+				local folder = workspace:FindFirstChild("Enemies")
+				if not hrp or not folder then return end
+				local bestP, bestD = nil, 250
+				for _, obj in ipairs(folder:GetChildren()) do
+					if obj:IsA("Model") then
+						local hum = obj:FindFirstChildOfClass("Humanoid")
+						local part = obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Head")
+						if hum and hum.Health > 0 and part then
+							local d = (part.Position - hrp.Position).Magnitude
+							if d < bestD then bestP, bestD = part.Position, d end
+						end
 					end
 				end
+				return bestP
+			end
+			E.skillFn = function()
+				local pos = aimNearest()
+				local c = AetherisCombo.cfg("mastery")
+				c.gap, c.hold = 0.3, E.skillHold or 0.1
+				AetherisCombo.fire("mastery", pos, true)
 			end
 			local function clickScreen()
 				if not VIM then return end
@@ -16775,7 +16884,8 @@ table.insert(o, {label = lab, value = b[1]})
 												if p then
 													if aimAt(p) then
 														task.wait(0.06)
-														pressKey(KEYCODES[k])
+														pcall(function() AetherisSkill.aim(typeof(p) == "Vector3" and p or p.Position) end)
+																						AetherisSkill.cast(KEYCODES[k], {hold = 0.1})
 														used = true
 														st.Text = "🔁 Skill " .. k .. " no inimigo"
 														st.TextColor3 = Color3.fromRGB(150, 220, 255)
