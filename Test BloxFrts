@@ -220,7 +220,44 @@ do
 	-- recarga pela barra da tela (Size.X > 0 = recarregando)
 	function S.coolingGui(tool, key)
 		local cd = cdFrame(tool, key)
-		return cd ~= nil and cd:IsA("GuiObject") and cd.Visible and cd.Size.X.Scale > 0.02
+		if cd ~= nil and cd:IsA("GuiObject") and cd.Visible and cd.Size.X.Scale > 0.02 then return true end
+		return S.coolingMobile(key)
+	end
+	-- interface nova do celular: botões Skill_<tecla> em MobileContextButtons; o frame Cooldown fica visível e tem o atributo Percentage (1 -> 0)
+	function S.mobileBtn(key)
+		local ok, b = pcall(function()
+			local mc = Plr.PlayerGui:FindFirstChild("MobileContextButtons")
+			local f = mc and mc:FindFirstChild("ContextButtonFrame")
+			return f and f:FindFirstChild("Skill_" .. key)
+		end)
+		return ok and b or nil
+	end
+	function S.coolingMobile(key)
+		local b = S.mobileBtn(key)
+		if not b then return false end
+		local ok, res = pcall(function()
+			local cd = b:FindFirstChild("Cooldown", true)
+			if not (cd and cd:IsA("GuiObject") and cd.Visible) then return false end
+			local pc = cd:GetAttribute("Percentage")
+			return pc == nil or pc > 0.01
+		end)
+		return ok and res == true
+	end
+	-- personagem ocupado com outra habilidade
+	function S.busy()
+		local c = Plr.Character
+		local b = c and c:FindFirstChild("Busy")
+		return b ~= nil and b.Value == true
+	end
+	-- dados da arma (tipo, carregador, estilo de tiro) pelo módulo de combate do jogo
+	function S.weaponInfo(tool)
+		if not tool then return nil end
+		local ok, info = pcall(function()
+			local cu = require(RSv.Modules.CombatUtil)
+			local nm = cu:GetWeaponName(tool)
+			return cu:GetWeaponData(nm)
+		end)
+		return ok and type(info) == "table" and info or nil
 	end
 	function S.usable(tool, key)
 		if not tool then return true end
@@ -263,8 +300,18 @@ do
 		if tool and not opts.force and (S.locked(tool, key) or S.noEnergy(tool, key)) then return false end
 		local hold = opts.hold or 0.1
 		local h = tool and tool:FindFirstChild("Holding")
-		local hasFrame = tool and cdFrame(tool, key) ~= nil
-		local cf = tool and tool.ToolTip == "Blox Fruit" and casFn() or nil
+		local hasFrame = tool and (cdFrame(tool, key) ~= nil or S.mobileBtn(key) ~= nil)
+		-- espera terminar outra habilidade em andamento (até 1.5s)
+		do local t0 = tick() while S.busy() and tick() - t0 < 1.5 do task.wait(0.05) end end
+		-- teste: tenta a chamada direta em qualquer ferramenta com skills (pasta em MovesetModules), não só fruta
+		local hasMoveset = false
+		if tool then
+			pcall(function()
+				local mm = Plr.PlayerGui:FindFirstChild("MovesetModules")
+				hasMoveset = mm ~= nil and mm:FindFirstChild(tool.Name) ~= nil
+			end)
+		end
+		local cf = tool and (tool.ToolTip == "Blox Fruit" or hasMoveset) and casFn() or nil
 		if cf then
 			-- mira: posição do alvo no Mouse.Hit só durante a skill (restaura depois)
 			local restore
@@ -12945,6 +12992,7 @@ function showMainPanel()
 						{"PirateBrigade", "Pirate Brigade"}, {"PirateGrandBrigade", "Pirate Grand Brigade"}, {"PirateSloop", "Pirate Sloop"},
 						{"MarineBrigade", "Marine Brigade"}, {"MarineGrandBrigade", "Marine Grand Brigade"}, {"Beast Hunter", "Beast Hunter"},
 						{"Dinghy", "Dinghy"}, {"MarineSloop", "Marine Sloop"}, {"Guardian", "Guardian"}, {"Lantern", "Lantern"},
+						{"Miracle", "Miracle"}, {"The Sentinel", "The Sentinel"}, {"Sleigh", "Sleigh"},
 					}
 					-- barcos que você tem: lê o inventário do jogo e casa pelo nome; se não der para ler, mostra todos
 					M.owned, M.ownedKnown = {}, false
@@ -13160,11 +13208,17 @@ function showMainPanel()
 					local WLABEL = {Melee = "Melee", Fruit = "Fruta", Sword = "Espada", Gun = "Arma de fogo"}
 					local VIM = game:GetService("VirtualInputManager")
 					local function releaseClick()
-						if M.held then
-							M.held = false
-							pcall(function() VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0) end)
-						end
-					end
+	if M.gunInput then
+		M.gunInput.UserInputState = Enum.UserInputState.End
+		M.gunInput = nil
+	end
+	if M.held then
+		M.held = false
+		if M.gunDirect == false then
+			pcall(function() VIM:SendMouseButtonEvent(0, 0, 0, false, game, 0) end)
+		end
+	end
+end
 					local function stopFight()
 						releaseClick()
 						if M.fbv then pcall(function() M.fbv:Destroy() end) M.fbv = nil end
@@ -13236,12 +13290,23 @@ function showMainPanel()
 									if tick() - st.since > 0.8 then M.rdy[id] = val end
 									local rest = M.rdy[id]
 									-- recarga zerada (Size.X = 0) = pronta na hora, sem esperar estabilizar
-									if (val < 0.01 or (rest ~= nil and math.abs(val - rest) < 0.03)) and not AetherisSkill.coolingAttr(tool, kv[1]) and not AetherisSkill.noEnergy(tool, kv[1]) then table.insert(out, kv[2]) end
+									if (val < 0.01 or (rest ~= nil and math.abs(val - rest) < 0.03)) and not AetherisSkill.coolingMobile(kv[1]) and not AetherisSkill.coolingAttr(tool, kv[1]) and not AetherisSkill.noEnergy(tool, kv[1]) then table.insert(out, kv[2]) end
 								elseif fr then
 									table.insert(out, kv[2])
 								end
 							end
 							return out
+						end
+						-- interface nova do celular: usa os botões Skill_<tecla> (recarga pelo atributo Percentage)
+						do
+							local anyBtn = false
+							for _, kv in ipairs(KEYS) do
+								if AetherisSkill.mobileBtn(kv[1]) then
+									anyBtn = true
+									if not AetherisSkill.coolingMobile(kv[1]) and not AetherisSkill.locked(tool, kv[1]) and not AetherisSkill.noEnergy(tool, kv[1]) and not AetherisSkill.coolingAttr(tool, kv[1]) then table.insert(out, kv[2]) end
+								end
+							end
+							if anyBtn then return out end
 						end
 						-- sem barra de skills: considera pronta de novo 7s depois do último uso
 						if tick() - (M.usedAt[w] or 0) > 7 then
@@ -13262,8 +13327,13 @@ function showMainPanel()
 								end
 							end
 						end)
-						if #out == 0 then for _, kv in ipairs(KEYS) do table.insert(out, kv[2]) end end
-						return out
+						if #out == 0 then
+								for _, kv in ipairs(KEYS) do
+									if AetherisSkill.mobileBtn(kv[1]) and not AetherisSkill.locked(tool, kv[1]) then table.insert(out, kv[2]) end
+								end
+							end
+							if #out == 0 then for _, kv in ipairs(KEYS) do table.insert(out, kv[2]) end end
+							return out
 					end
 					local function pressKeys(keys, w, hold)
 						M.usedAt[w] = tick()
@@ -13343,15 +13413,43 @@ function showMainPanel()
 						end
 						if not equipped then return end
 						if w == "Gun" then
-							-- tiro normal da arma: mira no monstro e segura o clique
-							local x, y = aimAt(part.Position)
-							if x then
-								pcall(function() VIM:SendMouseMoveEvent(x, y, game) end)
-								if not M.held then
-									M.held = true
-									pcall(function() VIM:SendMouseButtonEvent(x, y, 0, true, game, 0) end)
-								end
-							end
+							-- tiro da arma: mira no monstro e atira chamando direto o CombatController do jogo (sem mouse virtual);
+-- se a chamada direta falhar 3 vezes seguidas, volta para o clique virtual
+local x, y = aimAt(part.Position)
+if x then
+	if M.gunDirect ~= false then
+		local info = AetherisSkill.weaponInfo(tool)
+		local gap = (info and info.ShootStyle == "Gatling") and 0.05 or 0.1
+		M.held = true
+		if tick() - (M.gunT or 0) > gap and not M.gunBusy then
+			M.gunT, M.gunBusy = tick(), true
+			task.spawn(function()
+				local ok = pcall(function()
+					M.cc = M.cc or require(RS.Controllers.CombatController)
+					if not M.gunInput then
+						M.gunInput = {UserInputType = Enum.UserInputType.MouseButton1, UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(x, y, 0), Delta = Vector3.new()}
+					end
+					M.gunInput.Position = Vector3.new(x, y, 0)
+					M.cc:Attack(tool, M.gunInput)
+				end)
+				if ok then M.gunFails = 0 else
+					M.gunFails = (M.gunFails or 0) + 1
+					if M.gunFails >= 3 then
+						M.gunDirect = false
+						warn("[Aetheris Marítimo] tiro direto falhou, usando clique virtual")
+					end
+				end
+				M.gunBusy = false
+			end)
+		end
+	else
+		pcall(function() VIM:SendMouseMoveEvent(x, y, game) end)
+		if not M.held then
+			M.held = true
+			pcall(function() VIM:SendMouseButtonEvent(x, y, 0, true, game, 0) end)
+		end
+	end
+end
 						else
 							releaseClick()
 							M.combo = (M.combo % 4) + 1
@@ -13723,13 +13821,30 @@ function showMainPanel()
 					end
 
 					-- NPC vendedor de barcos (posição fixa) e Tiki (se a pasta Locations não tiver, usa o vendedor como referência)
-					local DEALER_POS = Vector3.new(-16928.927734375, 5.408538818359375, 434.61968994140625)
-					local function tikiRef() return dockSpot() or DEALER_POS end
+					local SEA3_DEALER_POS = Vector3.new(-16928.927734375, 5.408538818359375, 434.61968994140625)
+					local function seaNum()
+						local ok, n = pcall(function() return AetherisSea and AetherisSea() end)
+						return (ok and tonumber(n)) or 3
+					end
+					-- porto/vendedor de barcos do mar atual (3º mar: posição fixa; 2º mar: procura o "Boat Dealer" no mapa)
+					local function portDealer()
+						if seaNum() == 3 then return SEA3_DEALER_POS end
+						return findDealer(nil)
+					end
+					local function tikiRef()
+						if seaNum() == 3 then return dockSpot() or SEA3_DEALER_POS end
+						local d = portDealer()
+						if d then return d end
+						local c = player.Character
+						local hr = c and c:FindFirstChild("HumanoidRootPart")
+						mTell("port2", "Auto Marítimo: vendedor de barcos do 2º mar não encontrado no mapa (chegue perto do porto inicial e tente de novo).")
+						return hr and hr.Position or Vector3.new()
+					end
 					local function buyBoat(hrp)
 						if tick() - M.lastBuy < 6 then return end
 						M.lastBuy = tick()
 						local dock = tikiRef()
-						local dealer = DEALER_POS
+						local dealer = portDealer() or dock
 						do
 							pcall(function() player:RequestStreamAroundAsync(dealer) end)
 							flyTo(hrp, dealer + Vector3.new(0, 25, 0), 300, 10, 40)
@@ -14008,7 +14123,7 @@ function showMainPanel()
 										M.contChecked = true
 										local hl = hullOf(boat)
 										M.atTiki, M.boatChecked = true, true
-										M.tikiPos, M.dealerPos, M.dock = tkRef, DEALER_POS, tkRef
+										M.tikiPos, M.dealerPos, M.dock = tkRef, portDealer() or tkRef
 										if hl then
 											local lk = hl.CFrame.LookVector
 											local fl = Vector3.new(lk.X, 0, lk.Z)
@@ -14017,7 +14132,7 @@ function showMainPanel()
 										status("já navegando: continuando")
 									elseif not M.atTiki and (hrp.Position - tkRef).Magnitude < 700 then
 										-- já está no Tiki Outpost: não precisa voar até lá, só compra o barco
-										M.atTiki, M.tikiPos, M.dealerPos = true, tkRef, DEALER_POS
+										M.atTiki, M.tikiPos, M.dealerPos = true, tkRef, portDealer() or tkRef
 									elseif not M.atTiki then
 										-- obrigatório: primeiro vai voando até o Tiki Outpost
 										setTargets(false)
@@ -14030,7 +14145,7 @@ function showMainPanel()
 											flyTo(hrp, tiki + Vector3.new(0, 30, 0), 300, 40, 60)
 											if (hrp.Position - tiki).Magnitude < 400 then
 												M.atTiki, M.tikiPos = true, tiki
-												M.dealerPos = DEALER_POS
+												M.dealerPos = portDealer() or tkRef
 											end
 										else
 											mTell("tiki", "Auto Marítimo: Tiki Outpost não encontrado (precisa estar no 3º mar). Usando o vendedor de barco mais próximo.")
@@ -14090,7 +14205,7 @@ function showMainPanel()
 												if hull then
 													if not M.dock then M.dock = hull.Position end
 													local lg, le = readLevel(hull.Position)
-													local goal = M.level
+													local goal = (seaNum() == 3) and M.level or 99 -- 2º mar não tem nível de perigo: nunca para
 													local lvl = lg or le
 													local cal = M.calib[goal]
 													local reached
@@ -14220,7 +14335,12 @@ function showMainPanel()
 								local o, seen = {}, {}
 								for _, b in ipairs(BOATS) do
 									seen[normName(b[1])] = true
-									table.insert(o, {label = b[2], value = b[1]})
+									local lab = b[2]
+pcall(function()
+	local bi = require(RS.Modules.BoatInfo).List[b[1]]
+	if bi then lab = lab .. " · " .. tostring(bi.Cost) .. (bi.Unlockable and " 🔒" or "") .. (bi.RequiresFastBoat and " ⚡" or "") end
+end)
+table.insert(o, {label = lab, value = b[1]})
 								end
 								-- barcos extras que existirem no jogo (ReplicatedStorage/Boats)
 								pcall(function()
