@@ -479,6 +479,58 @@ do
 	end
 end
 
+-- ===== bloqueio por mar: funções que só existem em certos mares não ligam fora deles =====
+task.spawn(function()
+	local lp = game:GetService("Players").LocalPlayer
+	while true do
+		local c = lp.Character
+		if c and c:FindFirstChild("HasBuso") then AetherisBusoSeen = true break end
+		task.wait(3)
+	end
+end)
+function AetherisSeaBlocked(name)
+	local ok, n = pcall(function() return AetherisSea and AetherisSea() end)
+	n = (ok and tonumber(n)) or 3
+	local only3 = {["Auto Elite"] = true, ["Auto Rip Indra"] = true, ["Auto Cake Prince"] = true}
+	local msg
+	if only3[name] and n ~= 3 then msg = name .. " só funciona no Sea 3"
+	elseif name == "Auto Marítimo" and n == 1 then msg = "Auto Marítimo só funciona no Sea 2 e no Sea 3" end
+	-- Raid não existe no Sea 1
+	if name == "Raid Automática" and n == 1 then msg = "Raid só existe no Sea 2 e no Sea 3" end
+	-- Haki e raça: confere se o jogador tem antes de ligar
+	if not msg then
+		local lp = game:GetService("Players").LocalPlayer
+		local char = lp and lp.Character
+		local function tagged(t) local ok2, r = pcall(function() return char and char:HasTag(t) end) return ok2 and r == true end
+		local function raceTool()
+			local bp = lp and lp:FindFirstChild("Backpack")
+			for _, t in ipairs({"Last Resort", "Agility", "Water Body", "Heavenly Blood", "Heightened Senses", "Energy Core", "Primordial Reign"}) do
+				if (bp and bp:FindFirstChild(t)) or (char and char:FindFirstChild(t)) then return true end
+			end
+			return false
+		end
+		if name == "Auto Aura" then
+			local data = lp and lp:FindFirstChild("Data")
+			local has = tagged("Buso") or (char and char:FindFirstChild("HasBuso") ~= nil) or (data and data:FindFirstChild("Buso") ~= nil) or AetherisBusoSeen
+			if not has then msg = "Auto Aura: você ainda não tem o Haki do Armamento (Buso)" end
+		elseif name == "Auto Observação" then
+			if not tagged("Ken") then msg = "Auto Observação: você ainda não tem o Haki da Observação (Ken)" end
+		elseif name == "Auto Habilidade da Raça (V3)" then
+			if not raceTool() then msg = "Habilidade da Raça: você ainda não tem a Raça V3" end
+		elseif name == "Auto Raça V4" then
+			if not (char and char:FindFirstChild("RaceEnergy")) then msg = "Auto Raça V4: você ainda não tem a Raça V4" end
+		end
+	end
+	if msg then
+		if AetherisNotify then pcall(AetherisNotify, msg, Color3.fromRGB(255, 190, 120), 3) end
+		task.defer(function()
+			if AetherisToggleByName and AetherisToggleByName[name] then pcall(AetherisToggleByName[name], false) end
+		end)
+		return true
+	end
+	return false
+end
+
 -- ===== HUD de funções ativas: mini-painel no canto da tela com o estado de cada função ligada =====
 -- API (global): AetherisHud.set(nome, texto) mostra/atualiza a linha; AetherisHud.clear(nome) remove;
 -- AetherisHud.watch(nome, ativoFn, textoFn) acompanha uma função sozinha (a cada 0.4s).
@@ -7511,9 +7563,9 @@ function showMainPanel()
 			end)
 		end
 
-		addToggle(secAuto, "Auto Aura", function(state) A.setAura(state) end, false)
-		addToggle(secAuto, "Auto Observação", function(state) K.setAuto(state) end, false)
-		addToggle(secAuto, "Auto Habilidade da Raça (V3)", function(state) A.setRace(state) end, false)
+		addToggle(secAuto, "Auto Aura", function(state) if state and AetherisSeaBlocked("Auto Aura") then return end A.setAura(state) end, false)
+		addToggle(secAuto, "Auto Observação", function(state) if state and AetherisSeaBlocked("Auto Observação") then return end K.setAuto(state) end, false)
+		addToggle(secAuto, "Auto Habilidade da Raça (V3)", function(state) if state and AetherisSeaBlocked("Auto Habilidade da Raça (V3)") then return end A.setRace(state) end, false)
 
 		screenGui.Destroying:Connect(function()
 			A.auraToken = A.auraToken + 1
@@ -11233,6 +11285,29 @@ function showMainPanel()
 			return Q.spawnPart
 		end
 
+		-- o mob da quest atual existe neste mar? (procura nos pontos de spawn e nos inimigos vivos). nil = não deu para saber
+		function Q.mobInSea()
+			local key = Q.taskType and Q.taskType:lower()
+			if not key then return nil end
+			local res
+			pcall(function()
+				local origin = workspace:FindFirstChild("_WorldOrigin")
+				local folder = origin and origin:FindFirstChild("EnemySpawns")
+				if not folder or #folder:GetChildren() == 0 then return end
+				res = false
+				for _, obj in ipairs(folder:GetChildren()) do
+					if obj.Name:lower():find(key, 1, true) then res = true return end
+				end
+				local en = workspace:FindFirstChild("Enemies")
+				if en then
+					for _, m in ipairs(en:GetChildren()) do
+						if m.Name:lower():find(key, 1, true) then res = true return end
+					end
+				end
+			end)
+			return res
+		end
+
 		function Q.searchMove()
 			local char = player.Character
 			local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -11291,7 +11366,15 @@ function showMainPanel()
 					else
 						if Q.searchSince == 0 then Q.searchSince = tick() end
 						local searched = tick() - Q.searchSince
+						if searched > 4 and Q.mobInSea() == false then
+							Q.updateStatus("(!) " .. tostring(Q.taskType) .. " não existe neste mar\n" .. tostring(Q.questName), Color3.fromRGB(255, 190, 90))
+							if Q.seaWarned ~= Q.questName then
+								Q.seaWarned = Q.questName
+								if AetherisNotify then pcall(AetherisNotify, "Farm Level: o mob '" .. tostring(Q.taskType) .. "' não existe no mar atual", Color3.fromRGB(255, 190, 120), 4) end
+							end
+						else
 						Q.updateStatus("🔍 " .. tostring(Q.questName) .. "\nProcurando inimigos... " .. math.floor(searched) .. "s", Color3.fromRGB(200, 200, 100))
+						end
 						Q.searchMove()
 					end
 				else
@@ -12863,6 +12946,7 @@ function showMainPanel()
 				end
 				local eliteRows
 				addToggle(sec, "Auto Elite", function(state)
+					if state and AetherisSeaBlocked("Auto Elite") then return end
 					EL.on = state
 					if eliteRows then setVis(eliteRows, state) end
 					EL.token = EL.token + 1
@@ -14222,6 +14306,7 @@ end
 					end)
 					screenGui.Destroying:Connect(function() driveConn:Disconnect() end)
 					addToggle(sec, "Auto Marítimo", function(state)
+						if state and AetherisSeaBlocked("Auto Marítimo") then return end
 						M.on = state
 						if rows then setVis(rows, state) end
 						M.token = M.token + 1
@@ -14415,7 +14500,7 @@ end
 														-- desvio: se tem terra à frente escolhe o lado mais livre e mantém por 3s (sem ficar girando)
 														if tick() >= (M.turnUntil or 0) then M.heading = M.base end
 														-- encalhado: quase não andou em 2.5s navegando -> força uma curva de 90 graus
-														if not M.stuckT or tick() - M.stuckT >= 2.5 then
+														if seaNum() ~= 2 and (not M.stuckT or tick() - M.stuckT >= 2.5) then
 															if M.stuckPos and (hull.Position - M.stuckPos).Magnitude < 8 and M.stuckT and M.wasSailing then
 																M.heading = rotate(M.heading, (M.stuckFlip and 90 or -90))
 																M.stuckFlip = not M.stuckFlip
@@ -14423,7 +14508,7 @@ end
 															end
 															M.stuckPos, M.stuckT = hull.Position, tick()
 														end
-														if rayDist(boat, M.heading, 200) < 160 then
+														if seaNum() ~= 2 and rayDist(boat, M.heading, 200) < 160 then
 															local bestA, bestD = 0, -1
 															for _, ang in ipairs({0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180}) do
 																local dv = rayDist(boat, rotate(M.base, ang), 220)
@@ -14455,6 +14540,87 @@ end
 						end)
 					end, false)
 					rows = rowsOf(function()
+						-- ===== aviso "Sea 3": itens que só funcionam no 3º mar aparecem com um ícone de alerta quando você está em outro mar =====
+						local chipsRefresh
+						local SEA3ONLY = {["Terrorshark"] = true, ["Fish Crew"] = true}
+						local WARN_IMAGE = "" -- se tiver o id de uma imagem de alerta, coloque aqui (ex.: "rbxassetid://123"); vazio = ícone desenhado
+						local sea3Tags = {}
+						local function warnIcon(parent, px)
+							if WARN_IMAGE ~= "" then
+								local im = Instance.new("ImageLabel")
+								im.BackgroundTransparency = 1
+								im.Size = UDim2.new(0, px, 0, px)
+								im.Image = WARN_IMAGE
+								im.ImageColor3 = Color3.fromRGB(255, 200, 70)
+								im.Parent = parent
+								return im
+							end
+							local ic = Instance.new("Frame")
+							ic.Size = UDim2.new(0, px, 0, px)
+							ic.BackgroundColor3 = Color3.fromRGB(255, 190, 60)
+							ic.BorderSizePixel = 0
+							ic.Parent = parent
+							local cr = Instance.new("UICorner")
+							cr.CornerRadius = UDim.new(1, 0)
+							cr.Parent = ic
+							local ex = Instance.new("TextLabel")
+							ex.BackgroundTransparency = 1
+							ex.Size = UDim2.new(1, 0, 1, 0)
+							ex.Font = Enum.Font.GothamBlack
+							ex.Text = "!"
+							ex.TextSize = px - 3
+							ex.TextColor3 = Color3.fromRGB(40, 28, 6)
+							ex.Parent = ic
+							return ic
+						end
+						local function sea3Tag(obj, offX, txt, wid)
+							if not obj then return end
+							local tag = Instance.new("Frame")
+							tag.Name = "AetherisSea3Tag"
+							tag.AnchorPoint = Vector2.new(1, 0.5)
+							tag.Position = UDim2.new(1, offX or -6, 0.5, 0)
+							tag.Size = UDim2.new(0, wid or 56, 0, 16)
+							tag.BackgroundColor3 = Color3.fromRGB(58, 44, 12)
+							tag.BorderSizePixel = 0
+							tag.ZIndex = 20
+							tag.Visible = false
+							tag.Parent = obj
+							local tc = Instance.new("UICorner")
+							tc.CornerRadius = UDim.new(0, 6)
+							tc.Parent = tag
+							local ts = Instance.new("UIStroke")
+							ts.Color = Color3.fromRGB(255, 190, 60)
+							ts.Transparency = 0.35
+							ts.Parent = tag
+							local ic = warnIcon(tag, 12)
+							ic.Position = UDim2.new(0, 4, 0.5, -6)
+							ic.ZIndex = 21
+							local tl = Instance.new("TextLabel")
+							tl.BackgroundTransparency = 1
+							tl.Position = UDim2.new(0, 19, 0, 0)
+							tl.Size = UDim2.new(1, -21, 1, 0)
+							tl.Font = Enum.Font.GothamBold
+							tl.Text = txt or "Sea 3"
+							tl.TextSize = 9
+							tl.TextColor3 = Color3.fromRGB(255, 205, 100)
+							tl.TextXAlignment = Enum.TextXAlignment.Left
+							tl.ZIndex = 21
+							tl.Parent = tag
+							if txt then return tag end
+							table.insert(sea3Tags, tag)
+							tag.Visible = seaNum() ~= 3
+							return tag
+						end
+						local function grabRows(build)
+							local seen = {}
+							for _, c in ipairs(sec:GetChildren()) do seen[c] = true end
+							build()
+							local out = {}
+							for _, c in ipairs(sec:GetChildren()) do
+								if not seen[c] and c:IsA("GuiObject") then table.insert(out, c) end
+							end
+							return out
+						end
 						do
 							local box = Instance.new("Frame")
 							local nRows = math.ceil(#TYPES / 2)
@@ -14494,12 +14660,18 @@ end
 								local cnt = 0
 								for t, c in pairs(chips) do
 									local on = M.targets[t] == true
-									if on then cnt = cnt + 1 end
+									if on and not (c.tag and seaNum() ~= 3) then cnt = cnt + 1 end
 									c.btn.BackgroundColor3 = on and Color3.fromRGB(30, 110, 78) or Color3.fromRGB(22, 30, 48)
 									c.btn.TextColor3 = on and Color3.fromRGB(235, 255, 245) or Color3.fromRGB(150, 160, 185)
 									c.btn.Text = (on and "✔  " or "") .. t
 									c.stroke.Color = on and Color3.fromRGB(70, 200, 140) or Color3.fromRGB(44, 58, 88)
 									c.stroke.Transparency = on and 0.1 or 0.5
+									if c.tag and seaNum() ~= 3 then
+										c.btn.BackgroundColor3 = Color3.fromRGB(24, 24, 30)
+										c.btn.TextColor3 = Color3.fromRGB(110, 112, 128)
+										c.btn.Text = t
+										c.stroke.Color = Color3.fromRGB(70, 60, 30)
+									end
 								end
 								head.Text = "CAÇAR  ·  " .. cnt .. " selecionado" .. (cnt == 1 and "" or "s")
 							end
@@ -14521,14 +14693,28 @@ end
 								st.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 								st.Parent = rb
 								chips[t] = {btn = rb, stroke = st}
+								if SEA3ONLY[t] then
+									rb.TextXAlignment = Enum.TextXAlignment.Left
+									local pd = Instance.new("UIPadding")
+									pd.PaddingLeft = UDim.new(0, 8)
+									pd.PaddingRight = UDim.new(0, 62)
+									pd.Parent = rb
+									chips[t].tag = sea3Tag(rb, -4)
+								end
 								rb.MouseButton1Click:Connect(function()
+									if SEA3ONLY[t] and seaNum() ~= 3 then
+										if AetherisNotify then AetherisNotify(t .. " só aparece no Sea 3", Color3.fromRGB(255, 190, 120), 2) end
+										return
+									end
 									M.targets[t] = (not M.targets[t]) or nil
 									refresh()
 								end)
 							end
 							refresh()
+							chipsRefresh = refresh
 						end
 						local ddL
+						local lvRows = grabRows(function()
 						ddL = AetherisDropdown(sec, {
 							prefix = "Chegar até: ",
 							label = "Nível 3",
@@ -14542,6 +14728,8 @@ end
 							end,
 							onSelect = function(v) M.level = tonumber(v) or 3 end,
 						})
+						end)
+						if lvRows[1] then sea3Tag(lvRows[1], -126) end
 						local ddB
 						ddB = AetherisDropdown(sec, {
 							prefix = "Barco: ",
@@ -14812,6 +15000,7 @@ table.insert(o, {label = lab, value = b[1]})
 							rc.Parent = rb
 							rb.MouseButton1Click:Connect(fn)
 						end
+						local calRows = grabRows(function()
 						mkBtn("Marítimo: marcar este ponto como o nível escolhido", function()
 							local b = M.boat and M.boat.Parent and M.boat
 							local hl = b and hullOf(b)
@@ -14828,6 +15017,66 @@ table.insert(o, {label = lab, value = b[1]})
 							if AetherisNotify then AetherisNotify("Pontos marcados apagados", Color3.fromRGB(150, 220, 255), 2) end
 						end)
 						addSlider(sec, "Marítimo: studs por nível (se não ler o nível)", 500, 6000, 1500, function(v) M.band = v end, 0)
+						end)
+						for i, o in ipairs(calRows) do
+							if o:IsA("TextButton") then
+								o.TextXAlignment = Enum.TextXAlignment.Left
+								local pd = Instance.new("UIPadding")
+								pd.PaddingLeft = UDim.new(0, 8)
+								pd.Parent = o
+								sea3Tag(o, -6)
+							else
+								sea3Tag(o, -58)
+							end
+						end
+						-- etiquetas nos botões de outras funções (achados pelo texto do rótulo): só no Sea 3, e Auto Marítimo só no Sea 2/3
+						local SEATAGS = {
+							{name = "Auto Elite", txt = "Sea 3", wid = 56, cond = function() return seaNum() ~= 3 end},
+							{name = "Auto Rip Indra", txt = "Sea 3", wid = 56, cond = function() return seaNum() ~= 3 end},
+							{name = "Auto Cake Prince", txt = "Sea 3", wid = 56, cond = function() return seaNum() ~= 3 end},
+							{name = "Auto Marítimo", txt = "Sea 2/3", wid = 64, cond = function() return seaNum() == 1 end},
+							{name = "Raid Automática", txt = "Sea 2/3", wid = 64, cond = function() return seaNum() == 1 end},
+						}
+						local function scanSeaTags()
+							local pending = 0
+							for _, it in ipairs(SEATAGS) do
+								if not it.tag or not it.tag.Parent then
+									pending = pending + 1
+									for _, d in ipairs(screenGui:GetDescendants()) do
+										if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text == it.name then
+											local row = d.Parent
+											if not (row and (row:IsA("Frame") or row:IsA("TextButton"))) then row = d end
+											it.tag = sea3Tag(row, -52, it.txt, it.wid)
+											if it.tag then pending = pending - 1 end
+											break
+										end
+									end
+								end
+							end
+							return pending
+						end
+						task.spawn(function()
+							local tries = 0
+							while screenGui and screenGui.Parent and tries < 15 do
+								tries = tries + 1
+								task.wait(2)
+								if pcall(scanSeaTags) then end
+							end
+						end)
+						-- mostra/esconde os avisos "Sea 3" conforme o mar atual
+						task.spawn(function()
+							while screenGui and screenGui.Parent do
+								for _, it in ipairs(SEATAGS) do
+									if it.tag and it.tag.Parent then it.tag.Visible = it.cond() end
+								end
+								local off = seaNum() ~= 3
+								for _, tg in ipairs(sea3Tags) do
+									if tg.Parent then tg.Visible = off end
+								end
+								pcall(function() if chipsRefresh then chipsRefresh() end end)
+								task.wait(2)
+							end
+						end)
 					end)
 					setVis(rows, false)
 				end
@@ -16071,6 +16320,7 @@ table.insert(o, {label = lab, value = b[1]})
 					return rows
 				end
 				addToggle(sec, "Auto Cake Prince", function(state)
+					if state and AetherisSeaBlocked("Auto Cake Prince") then return end
 					CK.on = state
 					if ckRows then for _, x in ipairs(ckRows) do x.Visible = state end end
 					CK.token = CK.token + 1
@@ -16449,6 +16699,7 @@ table.insert(o, {label = lab, value = b[1]})
 					return rows
 				end
 				addToggle(sec, "Auto Rip Indra", function(state)
+					if state and AetherisSeaBlocked("Auto Rip Indra") then return end
 					RI.on = state
 					if riRows then for _, x in ipairs(riRows) do x.Visible = state end end
 					RI.token = RI.token + 1
@@ -16550,6 +16801,7 @@ table.insert(o, {label = lab, value = b[1]})
 				local sec = createSection(page, "Raid Automática", sectionIcons.FarmAutomation)
 				bindStatus("raid", tiny(sec, "💤 Desligado"))
 				addToggle(sec, "Raid Automática", function(state)
+					if state and AetherisSeaBlocked("Raid Automática") then return end
 					if state then start("raid") else stopMode("raid") end
 				end, false)
 				setters.raid = toggleSetter(sec, "Raid Automática")
@@ -16755,6 +17007,7 @@ table.insert(o, {label = lab, value = b[1]})
 					for _, r in ipairs(combatRows) do r.Visible = show end
 				end
 				addToggle(sec, "Auto Raça V4", function(state)
+					if state and AetherisSeaBlocked("Auto Raça V4") then return end
 					V.token = V.token + 1
 					showCombatRow(state)
 					if not state then return end
