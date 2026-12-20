@@ -353,7 +353,13 @@ do
 				log(tool.Name .. " " .. key .. ": direto sem erro, sem sinal de uso (recarga/energia/maestria?) — não repetiu")
 				return false
 			end
-			log(tool.Name .. " " .. key .. ": direto deu erro (" .. tostring(callErr) .. "), tentando teclado virtual")
+			log(tool.Name .. " " .. key .. ": direto deu erro (" .. tostring(callErr) .. ") — sem teclado virtual")
+			return false
+		end
+		-- sem chamada direta possível (ferramenta sem módulo de skills): só aí usa o teclado virtual
+		if tool and not opts.vim and (tool.ToolTip == "Blox Fruit" or hasMoveset) then
+			log(tool.Name .. " " .. key .. ": chamada direta indisponível — sem teclado virtual")
+			return false
 		end
 		local s0v = tool and snap(tool, key)
 		viaVim(k, hold)
@@ -16825,15 +16831,13 @@ table.insert(o, {label = lab, value = b[1]})
 						end
 						return best
 					end
-					-- Mira só com o cursor (não gira a câmera): leva o mouse até onde o inimigo aparece na tela.
+					-- Mira do Auto Marítimo: gira a câmera para o inimigo e define a mira da skill (Mouse.Hit durante o uso), sem mouse virtual
 					local function aimAt(part)
-						if not VIM then return nil end
 						local cam = workspace.CurrentCamera
-						if not cam then return nil end
-						local v, onScreen = cam:WorldToViewportPoint(part.Position)
-						if not onScreen or v.Z <= 0 then return nil end
-						pcall(function() VIM:SendMouseMoveEvent(v.X, v.Y, game) end)
-						return v
+						if not cam or not part then return nil end
+						pcall(function() AetherisSkill.aim(part.Position) end)
+						pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, part.Position) end)
+						return true
 					end
 					local function active()
 						return Q.enabled and weaponOk() and not Q.retreating
@@ -16842,6 +16846,7 @@ table.insert(o, {label = lab, value = b[1]})
 					local st = tiny(sec, "💤 Rotação desligada")
 					addToggle(sec, "Rotação de Skills", function(state)
 						R.token = R.token + 1
+						if R.gunInput then R.gunInput.UserInputState = Enum.UserInputState.End R.gunInput = nil end
 						if not state then st.Text = "💤 Rotação desligada"; st.TextColor3 = Color3.fromRGB(150, 150, 180) return end
 						if not VIM then note("Seu executor não tem VirtualInputManager", Color3.fromRGB(255, 120, 120)) end
 						local my = R.token
@@ -16852,7 +16857,48 @@ table.insert(o, {label = lab, value = b[1]})
 									st.TextColor3 = Color3.fromRGB(190, 190, 230)
 									task.wait(0.5)
 								else
-									if R.mode == "Click" then
+									if R.mode == "Click" and Q.weapon == "Gun" then
+										-- Arma de fogo: fica atirando no inimigo mais próximo chamando direto o CombatController (sem clique virtual)
+										local p = pickTarget()
+										local gtool = player.Character and player.Character:FindFirstChildOfClass("Tool")
+										if p and gtool and R.gunDirect ~= false then
+											pcall(function() AetherisSkill.aim(p.Position) end)
+											local cam = workspace.CurrentCamera
+											local gx, gy = 0, 0
+											if cam then
+												pcall(function() cam.CFrame = CFrame.lookAt(cam.CFrame.Position, p.Position) end)
+												local v = cam:WorldToViewportPoint(p.Position)
+												gx, gy = v.X, v.Y
+											end
+											local info = AetherisSkill.weaponInfo(gtool)
+											local gap = (info and info.ShootStyle == "Gatling") and 0.05 or 0.1
+											if tick() - (R.gunT or 0) > gap and not R.gunBusy then
+												R.gunT, R.gunBusy = tick(), true
+												task.spawn(function()
+													local okg = pcall(function()
+														R.cc = R.cc or require(game:GetService("ReplicatedStorage").Controllers.CombatController)
+														if not R.gunInput then
+															R.gunInput = {UserInputType = Enum.UserInputType.MouseButton1, UserInputState = Enum.UserInputState.Begin, KeyCode = Enum.KeyCode.Unknown, Position = Vector3.new(gx, gy, 0), Delta = Vector3.new()}
+														end
+														R.gunInput.Position = Vector3.new(gx, gy, 0)
+														R.cc:Attack(gtool, R.gunInput)
+													end)
+													if okg then R.gunFails = 0 else
+														R.gunFails = (R.gunFails or 0) + 1
+														if R.gunFails >= 3 then R.gunDirect = false warn("[Aetheris Rotação] tiro direto falhou 3 vezes") end
+													end
+													R.gunBusy = false
+												end)
+											end
+											st.Text = "🔫 Click (atirando)"
+											st.TextColor3 = Color3.fromRGB(150, 220, 255)
+										else
+											if R.gunInput then R.gunInput.UserInputState = Enum.UserInputState.End R.gunInput = nil end
+											st.Text = (R.gunDirect == false) and "❌ Tiro direto indisponível" or "⏳ Sem inimigo no alcance"
+											st.TextColor3 = Color3.fromRGB(190, 190, 230)
+										end
+										task.wait(0.03)
+									elseif R.mode == "Click" then
 										-- mesmo ataque do Melee/Espada: RegisterAttack + RegisterHit nos inimigos próximos
 										if tick() - Q.lastHit >= Q.hitDelay and Q.hitEvent then
 											local targets = Q.scanEnemies(Q.aoeRange)
