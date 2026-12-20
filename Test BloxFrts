@@ -13816,13 +13816,17 @@ end
 								pcall(AetherisBoat.setAccel, 80)
 								pcall(AetherisBoat.setEnabled, true)
 							end
-							if seat then pcall(function() seat.Throttle = 1 seat.Steer = 0 end) end
-							-- segura a tecla W (teclado virtual) enquanto o barco anda sozinho; solta ao parar
-							if not M.wHeld then
-								M.wHeld = true
-								pcall(function() game:GetService("VirtualInputManager"):SendKeyEvent(true, Enum.KeyCode.W, false, game) end)
+							-- diagnóstico do "Modificar Barco" no HUD (se não passar da velocidade padrão, este texto diz o motivo)
+							if tick() - (M.modDiagT or 0) > 0.5 then
+								M.modDiagT = tick()
+								pcall(function()
+									local st = AetherisBoat.getStatus()
+									if not st.enabled then AetherisBoat.setEnabled(true) end
+									AetherisHud.set("Barco (mod)", (st.attached and "anexado" or "NÃO anexado") .. " · vel " .. math.floor(st.speed or 0) .. "/" .. math.floor(st.maxSpeed or 0) .. " · acel " .. tostring(st.accelerating) .. " (" .. tostring(st.source) .. ")")
+								end)
 							end
-							-- o jogo zera o Throttle do assento a cada frame; força a aceleração no "Modificar Barco" para ele passar da velocidade padrão
+							-- sem sinais para o JOGO (com joystick/acelerador o jogo segura a velocidade padrão); só liga a aceleração DENTRO do "Modificar Barco",
+							-- que é o mesmo estado de "soltou o joystick": o mod anda sozinho na velocidade escolhida
 							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, true) end
 							local pos = hull.Position
 							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
@@ -13855,8 +13859,6 @@ end
 								end
 								if mv then
 									if typeof(mv.Velocity) == "Instance" then mv.Velocity.Value = spd else mv.Velocity = spd end
-								-- o jogo "trava" o acelerador no Movement depois que o jogador aperta W/joystick e solta: faz o mesmo aqui
-								if typeof(mv.Throttle) == "Instance" then mv.Throttle.Value = 1 else mv.Throttle = 1 end
 								end
 							end)
 						else
@@ -13985,6 +13987,7 @@ end
 
 					-- NPC vendedor de barcos (posição fixa) e Tiki (se a pasta Locations não tiver, usa o vendedor como referência)
 					local SEA3_DEALER_POS = Vector3.new(-16928.927734375, 5.408538818359375, 434.61968994140625)
+					local SEA2_DEALER_POS = Vector3.new(-12.414993286132812, 6.6247100830078125, 2959.39599609375)
 					local function seaNum()
 						local ok, n = pcall(function() return AetherisSea and AetherisSea() end)
 						return (ok and tonumber(n)) or 3
@@ -13992,6 +13995,7 @@ end
 					-- porto/vendedor de barcos do mar atual (3º mar: posição fixa; 2º mar: procura o "Boat Dealer" no mapa)
 					local function portDealer()
 						if seaNum() == 3 then return SEA3_DEALER_POS end
+						if seaNum() == 2 then return SEA2_DEALER_POS end
 						return findDealer(nil)
 					end
 					local function tikiRef()
@@ -14241,6 +14245,7 @@ end
 							end
 							dropBV()
 							AetherisHud.clear("Marítimo")
+							pcall(function() AetherisHud.clear("Barco (mod)") end)
 							return
 						end
 						M.heading, M.fightingType, M.fightSince = nil, nil, nil
