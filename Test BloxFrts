@@ -1450,6 +1450,30 @@ do
 		{"Comprar isca agora", "Buy bait now"},
 		{"Comprando isca…", "Buying bait…"},
 		{"Isca", "Bait"},
+		{"SERVIDOR", "SERVER"},
+		{"JOGADOR", "PLAYER"},
+		{"EVENTOS", "EVENTS"},
+		{"BOSSES VIVOS (MUNDO TODO)", "LIVE BOSSES (WHOLE WORLD)"},
+		{"LUA CHEIA", "FULL MOON"},
+		{"GUIA", "GUIDE"},
+		{"FILTROS", "FILTERS"},
+		{"SERVIDORES", "SERVERS"},
+		{"Navegador de servidores", "Server browser"},
+		{"AUTO PESCA", "AUTO FISHING"},
+		{"De frente para a água, com a vara na mão e isca equipada.", "Face the water, with the rod in hand and bait equipped."},
+		{"INICIAR", "START"},
+		{"PARAR", "STOP"},
+		{"PEIXES", "FISH"},
+		{"POR HORA", "PER HOUR"},
+		{"TEMPO", "TIME"},
+		{"PESCARIA", "FISHING"},
+		{"EQUIPAMENTO", "GEAR"},
+		{"VENDA", "SELLING"},
+		{"AVANÇADO", "ADVANCED"},
+		{"Nenhuma", "None"},
+		{"Pegue a vara na mão", "Hold the rod in your hand"},
+		{"Quantidade por compra", "Amount per purchase"},
+		{"Comprando isca… (1/3)", "Buying bait… (1/3)"},
 		{"Gravar compra de isca (faça manual 1x)", "Record bait purchase (do it once manually)"},
 		{"Vara", "Rod"},
 		{"Selecione a vara", "Select a rod"},
@@ -4266,7 +4290,7 @@ function showMainPanel()
 		end)
 
 		-- Duas colunas com uma linha vertical no meio (a aba Info tem layout próprio).
-		if name ~= "Info" and name ~= "Information" then
+		if name ~= "Info" and name ~= "Information" and name ~= "Pesca" and name ~= "Server" then
 			local holder = Instance.new("Frame")
 			holder.Name = "Columns"
 			holder.Size = UDim2.new(1, -4, 0, 0)
@@ -4951,6 +4975,27 @@ function showMainPanel()
 
 		-- Barra azul no item ativo + troca do título/ícone do cabeçalho.
 		local accentBars = {}
+		-- o ícone do cabeçalho copia o ícone atual da aba (inclusive os trocados por Lucide depois do download)
+		local function syncPageIcon(data)
+			local ti = data.Button:FindFirstChild("TabImageIcon")
+			if ti then
+				pageIcon.Image = ti.Image
+				pageIcon.ImageRectOffset = ti.ImageRectOffset
+				pageIcon.ImageRectSize = ti.ImageRectSize
+			else
+				pageIcon.Image = data.Icon.Image
+				pageIcon.ImageRectOffset = data.Icon.Offset
+				pageIcon.ImageRectSize = data.Icon.RectSize or Vector2.new(48, 48)
+			end
+		end
+		for _, data in ipairs(tabButtonsList) do
+			local ti = data.Button:FindFirstChild("TabImageIcon")
+			if ti then
+				ti:GetPropertyChangedSignal("Image"):Connect(function()
+					if activeTitleData == data then syncPageIcon(data) end
+				end)
+			end
+		end
 		for i, data in ipairs(tabButtonsList) do
 			local bar = Instance.new("Frame")
 			bar.Name = "ActiveBar"
@@ -4968,9 +5013,7 @@ function showMainPanel()
 				searchBox.Text = ""
 				activeTitleData = data
 				pageTitle.Text = tabTextFor(data)
-				pageIcon.Image = data.Icon.Image
-				pageIcon.ImageRectOffset = data.Icon.Offset
-				pageIcon.ImageRectSize = data.Icon.RectSize or Vector2.new(48, 48)
+				syncPageIcon(data)
 				for j, b in ipairs(accentBars) do
 					TweenService:Create(b, TweenInfo.new(0.18), {BackgroundTransparency = (j == i) and 0 or 1}):Play()
 				end
@@ -19546,36 +19589,62 @@ table.insert(o, {label = lab, value = b[1]})
 						}, parent)
 					end
 
-					local card = mk("Frame", {
-						Name = "InfoCard", Size = UDim2.new(1, -4, 1, -16), BackgroundColor3 = Color3.fromRGB(11, 14, 24),
-						BackgroundTransparency = 0.1, BorderSizePixel = 0, ClipsDescendants = true,
-					}, infoPage)
-					round(card, 10)
-					mk("UIStroke", {Color = Color3.fromRGB(70, 82, 150), Transparency = 0.45, Thickness = 1}, card)
-
-					label(card, "ℹ  Informações", UDim2.new(0, 10, 0, 5), UDim2.new(0.4, 0, 0, 14), ACC, nil, true).TextSize = 10
-					label(card, "Aetheris Hub · Script por Noahzin · Executores: Delta, Arceus X", UDim2.new(0.4, 0, 0, 7), UDim2.new(0.6, -10, 0, 12), GRAYT, Enum.TextXAlignment.Right)
-					mk("Frame", {Position = UDim2.new(0, 8, 0, 22), Size = UDim2.new(1, -16, 0, 1), BackgroundColor3 = Color3.fromRGB(70, 82, 150), BackgroundTransparency = 0.6, BorderSizePixel = 0}, card)
-
-					local body = mk("Frame", {Position = UDim2.new(0, 8, 0, 27), Size = UDim2.new(1, -16, 1, -33), BackgroundTransparency = 1, BorderSizePixel = 0}, card)
-					local function row(y, h)
-						return mk("Frame", {Position = UDim2.new(0, 0, y, 0), Size = UDim2.new(1, 0, h, -3), BackgroundTransparency = 1, BorderSizePixel = 0}, body)
+					-- Layout "dashboard": cards com cabeçalho, em linhas; a página rola
+					local P_BG, P_STROKE = Color3.fromRGB(15, 21, 33), Color3.fromRGB(30, 38, 56)
+					do
+						local pl = infoPage:FindFirstChildOfClass("UIListLayout")
+						if pl then pl.Padding = UDim.new(0, 8) end
+						mk("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 8)}, infoPage)
 					end
-					local function block(parent, x, w, title)
+					local card = infoPage
+					local orderN = 0
+					local function newRow(height)
+						orderN = orderN + 1
+						return mk("Frame", {Name = "InfoRow" .. orderN, LayoutOrder = orderN, Size = UDim2.new(1, -6, 0, height), BackgroundTransparency = 1, BorderSizePixel = 0}, infoPage)
+					end
+					-- painel com cabeçalho (título em caixa alta + linha fina)
+					local function panel(parent, x, w, title, gap)
 						local f = mk("Frame", {
-							Position = UDim2.new(x, 2, 0, 0), Size = UDim2.new(w, -4, 1, 0), BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-							BackgroundTransparency = 0.95, BorderSizePixel = 0, ClipsDescendants = true,
+							Position = UDim2.new(x, x > 0 and (gap or 4) or 0, 0, 0), Size = UDim2.new(w, -(gap or 4) * (w < 1 and 1 or 0), 1, 0),
+							BackgroundColor3 = P_BG, BorderSizePixel = 0, ClipsDescendants = true,
 						}, parent)
-						round(f, 6)
-						mk("UIStroke", {Color = Color3.fromRGB(90, 100, 160), Transparency = 0.8, Thickness = 1}, f)
-						label(f, title, UDim2.new(0, 7, 0, 3), UDim2.new(1, -14, 0, 11), ACC, nil, true)
+						round(f, 10)
+						mk("UIStroke", {Color = P_STROKE, Thickness = 1}, f)
+						local t = label(f, title, UDim2.new(0, 14, 0, 0), UDim2.new(0.7, 0, 0, 26), GRAYT, nil, true)
+						t.TextYAlignment = Enum.TextYAlignment.Center
+						mk("Frame", {Position = UDim2.new(0, 14, 0, 26), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = P_STROKE, BorderSizePixel = 0}, f)
 						return f
 					end
-					-- bloco "nome ..... valor" com os valores atualizados ao vivo
+					-- lista "nome ..... valor": cada linha é um par de labels; .Text recebe os valores separados por \n
 					local function kvBlock(parent, x, w, title, keys)
-						local f = block(parent, x, w, title)
-						label(f, table.concat(keys, "\n"), UDim2.new(0, 7, 0, 16), UDim2.new(0.5, -7, 1, -18), GRAYT)
-						return label(f, "", UDim2.new(0.4, 0, 0, 16), UDim2.new(0.6, -7, 1, -18), WHITET, Enum.TextXAlignment.Right)
+						local f = panel(parent, x, w, title)
+						local vals = {}
+						for i, k in ipairs(keys) do
+							local y = 30 + (i - 1) * 20
+							if i > 1 then
+								mk("Frame", {Position = UDim2.new(0, 14, 0, y - 1), Size = UDim2.new(1, -28, 0, 1), BackgroundColor3 = P_STROKE, BackgroundTransparency = 0.5, BorderSizePixel = 0}, f)
+							end
+							local kl = label(f, k, UDim2.new(0, 14, 0, y), UDim2.new(0.55, -14, 0, 19), GRAYT)
+							kl.TextYAlignment = Enum.TextYAlignment.Center
+							kl.TextWrapped = false
+							kl.TextTruncate = Enum.TextTruncate.AtEnd
+							kl.TextSize = 9
+							local vl = label(f, "--", UDim2.new(0.4, 0, 0, y), UDim2.new(0.6, -14, 0, 19), WHITET, Enum.TextXAlignment.Right, true)
+							vl.TextYAlignment = Enum.TextYAlignment.Center
+							vl.TextWrapped = false
+							vl.TextTruncate = Enum.TextTruncate.AtEnd
+							vl.TextSize = 9
+							vals[i] = vl
+						end
+						return setmetatable({}, {__newindex = function(_, key, v)
+							if key == "Text" then
+								local n = 0
+								for line in (tostring(v) .. "\n"):gmatch("(.-)\n") do
+									n = n + 1
+									if vals[n] then vals[n].Text = line end
+								end
+							end
+						end})
 					end
 					local function fmt(n)
 						local str = tostring(math.floor(tonumber(n) or 0))
@@ -19615,64 +19684,71 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 
 					-- Linha 1: Servidor | Jogador | Sessão
-					local r1 = row(0, 0.34)
-					local vServer = kvBlock(r1, 0, 1 / 3, "Servidor", {"Jogadores", "Mar", "Ping", "Tempo no servidor", "Job ID"})
-					local vPlayer = kvBlock(r1, 1 / 3, 1 / 3, "Jogador", {"Nível", "Beli", "Fragmentos", "Raça", "Bounty/Honra"})
-					local vSess = kvBlock(r1, 2 / 3, 1 / 3, "Sessão", {"Tempo de uso", "Auto Farm Level", "Auto Kill Boss", "Tarefa extra"})
+					local r1 = newRow(26 + 5 * 20 + 10)
+					local vServer = kvBlock(r1, 0, 1 / 3, "SERVIDOR", {"Jogadores", "Mar", "Ping", "Tempo no servidor", "Job ID"})
+					local vPlayer = kvBlock(r1, 1 / 3, 1 / 3, "JOGADOR", {"Nível", "Beli", "Fragmentos", "Raça", "Bounty/Honra"})
+					local vSess = kvBlock(r1, 2 / 3, 1 / 3, "SESSÃO", {"Tempo de uso", "Auto Farm Level", "Auto Kill Boss", "Tarefa extra"})
 
-					-- Linha 2: Eventos (chips em grade, com Ir)
-					local r2 = row(0.34, 0.32)
-					local evBlock = block(r2, 0, 1, "Eventos")
-					local travelLbl = label(evBlock, "Toque em Ir para voar até o evento", UDim2.new(0, 52, 0, 4), UDim2.new(1, -150, 0, 10), GRAYT)
+					-- Linha 2: Eventos (grade de chips com Ir)
+					local nEv = #API.list
+					local r2 = newRow(26 + math.ceil(nEv / 3) * 27 + 10)
+					local evBlock = panel(r2, 0, 1, "EVENTOS")
+					local travelLbl = label(evBlock, "Toque em Ir para voar até o evento", UDim2.new(0, 70, 0, 8), UDim2.new(1, -190, 0, 10), GRAYT)
 					bindStatus("travel", travelLbl)
 					local announce = false
 					local annBtn = mk("TextButton", {
-						AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 2), Size = UDim2.new(0, 82, 0, 12),
-						BackgroundColor3 = Color3.fromRGB(56, 132, 255), BackgroundTransparency = 0.8, BorderSizePixel = 0, AutoButtonColor = false,
+						AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 5), Size = UDim2.new(0, 92, 0, 16),
+						BackgroundColor3 = Color3.fromRGB(34, 40, 60), BorderSizePixel = 0, AutoButtonColor = false,
 						Font = currentGlobalFont, Text = "🔔 Avisar: não", TextColor3 = WHITET, TextSize = 8,
 					}, evBlock)
-					round(annBtn, 4)
+					round(annBtn, 8)
 					annBtn.MouseButton1Click:Connect(function()
 						announce = not announce
 						annBtn.Text = announce and "🔔 Avisar: sim" or "🔔 Avisar: não"
-						annBtn.BackgroundTransparency = announce and 0.5 or 0.8
+						annBtn.BackgroundColor3 = announce and Color3.fromRGB(70, 78, 108) or Color3.fromRGB(34, 40, 60)
 					end)
-					local grid = mk("Frame", {Position = UDim2.new(0, 5, 0, 17), Size = UDim2.new(1, -10, 1, -20), BackgroundTransparency = 1, BorderSizePixel = 0}, evBlock)
-					mk("UIGridLayout", {CellSize = UDim2.new(0.25, -3, 0.5, -2), CellPadding = UDim2.new(0, 3, 0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, grid)
+					local grid = mk("Frame", {Position = UDim2.new(0, 12, 0, 33), Size = UDim2.new(1, -24, 1, -40), BackgroundTransparency = 1, BorderSizePixel = 0}, evBlock)
+					mk("UIGridLayout", {CellSize = UDim2.new(1 / 3, -4, 0, 24), CellPadding = UDim2.new(0, 6, 0, 3), SortOrder = Enum.SortOrder.LayoutOrder}, grid)
 					local chips = {}
 					for i, ev in ipairs(API.list) do
-						local chip = mk("Frame", {BackgroundColor3 = Color3.fromRGB(19, 20, 30), BackgroundTransparency = 0.3, BorderSizePixel = 0, LayoutOrder = i}, grid)
-						round(chip, 4)
-						local dot = mk("Frame", {Position = UDim2.new(0, 5, 0.5, -2), Size = UDim2.new(0, 4, 0, 4), BackgroundColor3 = Color3.fromRGB(80, 80, 100), BorderSizePixel = 0}, chip)
+						local chip = mk("Frame", {BackgroundColor3 = Color3.fromRGB(26, 32, 50), BorderSizePixel = 0, LayoutOrder = i}, grid)
+						round(chip, 8)
+						local dot = mk("Frame", {Position = UDim2.new(0, 8, 0.5, -3), Size = UDim2.new(0, 6, 0, 6), BackgroundColor3 = Color3.fromRGB(80, 80, 100), BorderSizePixel = 0}, chip)
 						round(dot, 4)
-						local nm = label(chip, ev[1], UDim2.new(0, 13, 0, 0), UDim2.new(1, -34, 1, 0), GRAYT)
+						local nm = label(chip, ev[1], UDim2.new(0, 20, 0, 0), UDim2.new(1, -46, 1, 0), GRAYT)
 						nm.TextYAlignment = Enum.TextYAlignment.Center
 						nm.TextWrapped = false
 						nm.TextTruncate = Enum.TextTruncate.AtEnd
+						nm.TextSize = 9
 						local go = mk("TextButton", {
-							AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -3, 0.5, 0), Size = UDim2.new(0, 18, 0, 11),
-							BackgroundColor3 = Color3.fromRGB(56, 132, 255), BackgroundTransparency = 0.5, BorderSizePixel = 0, AutoButtonColor = false,
-							Font = Enum.Font.GothamBold, Text = "Ir", TextColor3 = Color3.fromRGB(255, 255, 255), TextSize = 8, Visible = false,
+							AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0), Size = UDim2.new(0, 22, 0, 16),
+							BackgroundColor3 = Color3.fromRGB(70, 200, 120), BorderSizePixel = 0, AutoButtonColor = false,
+							Font = Enum.Font.GothamBold, Text = "Ir", TextColor3 = Color3.fromRGB(10, 24, 16), TextSize = 8, Visible = false,
 						}, chip)
-						round(go, 3)
+						round(go, 6)
 						go.MouseButton1Click:Connect(function() API.startGo(ev) end)
 						chips[i] = {dot = dot, nm = nm, go = go, active = false}
 					end
 
-					-- Linha 3: Bosses vivos | Guia
-					local r3 = row(0.66, 0.34)
-					r3.Size = UDim2.new(1, 0, 0.34, 0)
-					local bossBlock = block(r3, 0, 0.36, "Bosses vivos (mundo todo)")
-					local bossLbl = label(bossBlock, "Procurando...", UDim2.new(0, 7, 0, 16), UDim2.new(1, -14, 1, -18), WHITET)
-					local moonBlock = block(r3, 0.36, 0.24, "Lua Cheia")
-					local moonLbl = label(moonBlock, "...", UDim2.new(0, 7, 0, 16), UDim2.new(1, -14, 1, -18), WHITET)
-					local guide = block(r3, 0.6, 0.4, "Guia")
-					label(guide, "• Right Ctrl esconde/mostra o painel · a lupa busca funções · ★ favorita seções.\n"
+					-- Linha 3: Bosses vivos | Lua Cheia
+					local r3 = newRow(26 + 5 * 14 + 14)
+					local bossBlock = panel(r3, 0, 0.62, "BOSSES VIVOS (MUNDO TODO)")
+					local bossLbl = label(bossBlock, "Procurando...", UDim2.new(0, 14, 0, 32), UDim2.new(1, -28, 1, -38), WHITET)
+					bossLbl.TextSize = 9
+					local moonBlock = panel(r3, 0.62, 0.38, "LUA CHEIA")
+					local moonLbl = label(moonBlock, "...", UDim2.new(0, 14, 0, 32), UDim2.new(1, -28, 1, -38), WHITET)
+					moonLbl.TextSize = 9
+
+					-- Linha 4: Guia
+					local r4 = newRow(26 + 5 * 14 + 14)
+					local guide = panel(r4, 0, 1, "GUIA")
+					local gl = label(guide, "• Right Ctrl esconde/mostra o painel · a lupa busca funções · ★ favorita seções.\n"
 						.. "• Config > Save salva suas opções; Auto Load carrega ao executar.\n"
 						.. "• Novo: Material, Raid, Eventos, Raça V4, Skills, Guardar/Comprar fruta, Anti Stun, Silent Aim.\n"
 						.. "• Algumas funções dependem de nomes do jogo: veja o status da seção ou o F9.\n"
 						.. "• Use por sua conta e risco.",
-						UDim2.new(0, 7, 0, 16), UDim2.new(1, -14, 1, -18), GRAYT)
+						UDim2.new(0, 14, 0, 32), UDim2.new(1, -28, 1, -38), GRAYT)
+					gl.TextSize = 9
 
 					local BOSSES = {"Rip_Indra", "Dough King", "Soul Reaper", "Darkbeard", "Cake Prince", "Cake Queen", "Cursed Captain",
 						"Tyrant of the Skies", "Order", "Longma", "Stone", "Island Empress", "Greybeard", "Don Swan", "Diamond", "Jeremy",
@@ -20785,7 +20861,7 @@ table.insert(o, {label = lab, value = b[1]})
 			local RS = game:GetService("ReplicatedStorage")
 			local RunS = game:GetService("RunService")
 			local lp = Players.LocalPlayer
-			local FS = {skill = false, rod = nil, chest = true, buyBait = false, bait = "Basic Bait", auto = false, instant = false, perfect = true, sell = false, sellEvery = 10, react = 0.25, catches = 0, fails = 0, status = "Parado", lastProgress = 0}
+			local FS = {baitQty = 10, skill = false, rod = nil, chest = true, buyBait = false, bait = "Basic Bait", auto = false, instant = false, perfect = true, sell = false, sellEvery = 10, react = 0.25, catches = 0, fails = 0, status = "Parado", lastProgress = 0}
 			AetherisFish = FS
 
 			local function getCtl()
@@ -20828,6 +20904,11 @@ table.insert(o, {label = lab, value = b[1]})
 			local function setStatus(s)
 				FS.status = s
 				if FS.statusLabel then FS.statusLabel.Text = s end
+				if FS.statusDot then
+					local warnState = string.find(s, "Sem ", 1, true) or string.find(s, "Pegue", 1, true) or string.find(s, "Ocupado", 1, true) or string.find(s, "combate", 1, true)
+					FS.statusDot.BackgroundColor3 = (not FS.auto) and Color3.fromRGB(110, 120, 145) or (warnState and Color3.fromRGB(240, 190, 70) or Color3.fromRGB(80, 220, 130))
+				end
+				if FS.refreshBtn then FS.refreshBtn() end
 				if AetherisHud then
 					if FS.auto then pcall(AetherisHud.set, "Pesca", s .. "  (" .. FS.catches .. ")") else pcall(AetherisHud.clear, "Pesca") end
 				end
@@ -21036,18 +21117,10 @@ table.insert(o, {label = lab, value = b[1]})
 				local okN, Net = pcall(function() return require(RS.Modules.Net) end)
 				local craft = nil
 				if okN then pcall(function() craft = Net:RemoteFunction("Craft") end) end
+				-- chamada confirmada em jogo (gravada): Craft:InvokeServer("Craft", <isca>, 1, {})
 				if craft then
-					local okC, recipe = pcall(function() return craft:InvokeServer("Check", name) end)
-					warn("[Aetheris Pesca] Check " .. name .. ": " .. tostring(okC) .. " / " .. tostring(recipe))
-					for _, act in ipairs({"Craft", "Purchase"}) do
-						local ok1, r1 = pcall(function() return craft:InvokeServer(act, name) end)
-						warn("[Aetheris Pesca] " .. act .. ": " .. tostring(ok1) .. " / " .. tostring(r1))
-						if ok1 and r1 then break end
-					end
-				end
-				if okJ then
-					local ok2, r2 = pcall(function() return jobs.InvokeServer("FishingNPC", "Bait", "Equip", name) end)
-					warn("[Aetheris Pesca] Equip isca: " .. tostring(ok2) .. " / " .. tostring(r2))
+					local ok1, r1 = pcall(function() return craft:InvokeServer("Craft", name, FS.baitQty or 1, {}) end)
+					warn("[Aetheris Pesca] Craft " .. name .. ": " .. tostring(ok1) .. " / " .. tostring(r1))
 				end
 				task.wait(0.6)
 				return hasBait()
@@ -21186,30 +21259,29 @@ table.insert(o, {label = lab, value = b[1]})
 						local ok, err = pcall(function()
 							closeDialogue()
 							if FS.skill and st.currentFishingRod then trySkill(st) end
-							if not st.currentFishingRod then
-								local rod, equipped = findRod()
-								if not rod then
-									setStatus("Sem vara no inventário")
-									task.wait(2)
+							-- só pesca com a vara na mão; sem ela, fica esperando (não equipa sozinho)
+							local rodTool, rodHeld = findRod()
+							if not st.currentFishingRod or not rodHeld then
+								if not st.playing and not st.isBiting and not st.bobber then
+									setStatus("Pegue a vara na mão")
+									task.wait(0.5)
 									return
 								end
-								if not equipped then
-									local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
-									if hum then hum:EquipTool(rod) end
+							end
+							local midCatch = st.playing or st.isBiting
+							if not midCatch and not hasBait() and FS.buyBait then
+								for try = 1, 3 do
+									setStatus("Comprando isca… (" .. try .. "/3)")
+									buyBait()
+									if hasBait() then break end
+									task.wait(1.5)
 								end
-								setStatus("Equipando vara…")
-								task.wait(0.8)
-								return
 							end
-							if not hasBait() and FS.buyBait then
-								setStatus("Comprando isca…")
-								buyBait()
-							end
-							if not hasBait() then
+							if not midCatch and not hasBait() then
 								setStatus("Sem isca equipada")
 								FS.auto = false
 								if AetherisNotify then AetherisNotify("Auto Pesca parou: sem isca.", Color3.fromRGB(255, 180, 120), 4) end
-								if AetherisToggleByName and AetherisToggleByName["Auto Pesca"] then pcall(AetherisToggleByName["Auto Pesca"], false) end
+								if FS.setAuto then FS.setAuto(false) end
 								return
 							end
 							if st.playing then
@@ -21270,106 +21342,239 @@ table.insert(o, {label = lab, value = b[1]})
 				end
 			end)
 
-			local sec = createSection(fPage, "Auto Pesca", sectionIcons.Filters)
-
-			local function row(text)
-				local f = Instance.new("Frame")
-				f.Size = UDim2.new(1, 0, 0, 22)
-				f.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-				f.BackgroundTransparency = 0.3
-				f.Parent = sec
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0, 5)
-				c.Parent = f
-				local t = Instance.new("TextLabel")
-				t.BackgroundTransparency = 1
-				t.Size = UDim2.new(1, -16, 1, 0)
-				t.Position = UDim2.new(0, 8, 0, 0)
-				t.Font = Enum.Font.Gotham
-				t.TextSize = 10
-				t.TextColor3 = Color3.fromRGB(190, 195, 215)
-				t.TextXAlignment = Enum.TextXAlignment.Left
-				t.TextTruncate = Enum.TextTruncate.AtEnd
-				t.Text = text
-				t.Parent = f
-				return t, f
+			-----------------------------------------------------------------
+			-- INTERFACE: painel próprio (sem sections): hero com iniciar/parar, números ao vivo e cards
+			-----------------------------------------------------------------
+			local P_BG, P_STROKE, P_GRAY = Color3.fromRGB(15, 21, 33), Color3.fromRGB(30, 38, 56), Color3.fromRGB(110, 120, 145)
+			local P_GOOD, P_WARN = Color3.fromRGB(80, 220, 130), Color3.fromRGB(240, 190, 70)
+			local WHITE = Color3.new(1, 1, 1)
+			local function round(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o return c end
+			local function stroke(o, col, th) local s = Instance.new("UIStroke") s.Color = col or P_STROKE s.Thickness = th or 1 s.Parent = o return s end
+			local function lbl(parent, text, size, pos, dim, color, font, align)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Position = pos
+				l.Size = dim
+				l.Font = font or Enum.Font.GothamMedium
+				l.Text = text
+				l.TextColor3 = color or WHITE
+				l.TextSize = size
+				l.TextXAlignment = align or Enum.TextXAlignment.Left
+				l.TextYAlignment = Enum.TextYAlignment.Center
+				l.TextTruncate = Enum.TextTruncate.AtEnd
+				l.Parent = parent
+				return l
 			end
 
-			addToggle(sec, "Auto Pesca", function(v)
+			fPage:SetAttribute("AetherisKeySection", "Pesca")
+			do
+				local pl = fPage:FindFirstChildOfClass("UIListLayout")
+				if pl then pl.Padding = UDim.new(0, 8) end
+				local pp = Instance.new("UIPadding")
+				pp.PaddingTop = UDim.new(0, 2)
+				pp.PaddingBottom = UDim.new(0, 8)
+				pp.Parent = fPage
+			end
+
+			-- hero: estado + botão grande de iniciar/parar
+			local hero = Instance.new("Frame")
+			hero.Name = "PescaHero"
+			hero.Size = UDim2.new(1, -6, 0, 88)
+			hero.BackgroundColor3 = Color3.new(1, 1, 1)
+			hero.BorderSizePixel = 0
+			hero.LayoutOrder = 1
+			hero.Parent = fPage
+			round(hero, 10)
+			stroke(hero, P_STROKE, 1)
+			do
+				local g = Instance.new("UIGradient")
+				g.Color = ColorSequence.new(Color3.fromRGB(30, 36, 56), Color3.fromRGB(14, 18, 29))
+				g.Rotation = 25
+				g.Parent = hero
+			end
+			lbl(hero, "AUTO PESCA", 8, UDim2.new(0, 14, 0, 10), UDim2.new(0.5, 0, 0, 10), P_GRAY, Enum.Font.GothamBold)
+			local dotF = Instance.new("Frame")
+			dotF.Size = UDim2.new(0, 8, 0, 8)
+			dotF.Position = UDim2.new(0, 14, 0, 31)
+			dotF.BackgroundColor3 = P_GRAY
+			dotF.BorderSizePixel = 0
+			dotF.Parent = hero
+			round(dotF, 8)
+			FS.statusDot = dotF
+			FS.statusLabel = lbl(hero, "Parado", 14, UDim2.new(0, 28, 0, 24), UDim2.new(1, -150, 0, 22), WHITE, Enum.Font.GothamBold)
+			lbl(hero, "De frente para a água, com a vara na mão e isca equipada.", 8, UDim2.new(0, 14, 0, 56), UDim2.new(1, -28, 0, 24), P_GRAY)
+			local startBtn = Instance.new("TextButton")
+			AetherisBtnStyle(startBtn)
+			startBtn.AnchorPoint = Vector2.new(1, 0)
+			startBtn.Position = UDim2.new(1, -14, 0, 22)
+			startBtn.Size = UDim2.new(0, 88, 0, 30)
+			startBtn.BorderSizePixel = 0
+			startBtn.AutoButtonColor = false
+			startBtn.Font = Enum.Font.GothamBold
+			startBtn.TextSize = 11
+			startBtn.Parent = hero
+			round(startBtn, 9)
+			local function paintBtn()
+				if FS.auto then
+					startBtn.Text = "PARAR"
+					startBtn.BackgroundColor3 = Color3.fromRGB(200, 70, 80)
+					startBtn.TextColor3 = WHITE
+				else
+					startBtn.Text = "INICIAR"
+					startBtn.BackgroundColor3 = Color3.fromRGB(70, 200, 120)
+					startBtn.TextColor3 = Color3.fromRGB(10, 24, 16)
+				end
+			end
+			FS.refreshBtn = paintBtn
+			function FS.setAuto(v)
+				v = v == true
+				if v and FS.auto and FS.running then paintBtn() return end
 				FS.auto = v
 				if v then
+					FS.t0 = tick()
 					task.spawn(runLoop)
 				else
+					FS.activeSecs = (FS.activeSecs or 0) + (FS.t0 and (tick() - FS.t0) or 0)
+					FS.t0 = nil
 					setStatus("Parado")
 				end
-			end, false, "Auto Pesca")
+				paintBtn()
+			end
+			startBtn.MouseButton1Click:Connect(function() FS.setAuto(not FS.auto) end)
+			paintBtn()
 
-			local stLbl = row("Parado")
-			FS.statusLabel = stLbl
-			local ctLbl
+			-- números ao vivo
+			local tilesRow = Instance.new("Frame")
+			tilesRow.Name = "PescaStats"
+			tilesRow.Size = UDim2.new(1, -6, 0, 52)
+			tilesRow.BackgroundTransparency = 1
+			tilesRow.LayoutOrder = 2
+			tilesRow.Parent = fPage
 			do
-				local t0, f = row("0")
-				ctLbl = t0
-				FS.catchLabel = ctLbl
-				-- linha de contagem: título à esquerda, número à direita
-				ctLbl.TextXAlignment = Enum.TextXAlignment.Right
-				local lt = Instance.new("TextLabel")
-				lt.BackgroundTransparency = 1
-				lt.Size = UDim2.new(0.6, 0, 1, 0)
-				lt.Position = UDim2.new(0, 8, 0, 0)
-				lt.Font = Enum.Font.Gotham
-				lt.TextSize = 10
-				lt.TextColor3 = Color3.fromRGB(190, 195, 215)
-				lt.TextXAlignment = Enum.TextXAlignment.Left
-				lt.Text = "Peixes pescados"
-				lt.Parent = f
+				local tl = Instance.new("UIListLayout")
+				tl.FillDirection = Enum.FillDirection.Horizontal
+				tl.Padding = UDim.new(0, 6)
+				tl.SortOrder = Enum.SortOrder.LayoutOrder
+				tl.Parent = tilesRow
+			end
+			local function tile(order, title, value)
+				local t = Instance.new("Frame")
+				t.LayoutOrder = order
+				t.Size = UDim2.new(0.25, -4.5, 1, 0)
+				t.BackgroundColor3 = P_BG
+				t.BorderSizePixel = 0
+				t.Parent = tilesRow
+				round(t, 10)
+				stroke(t, P_STROKE, 1)
+				lbl(t, title, 7, UDim2.new(0, 10, 0, 8), UDim2.new(1, -14, 0, 9), P_GRAY, Enum.Font.GothamBold)
+				return lbl(t, value, 13, UDim2.new(0, 10, 0, 22), UDim2.new(1, -14, 0, 20), WHITE, Enum.Font.GothamBold)
+			end
+			local tCatch = tile(1, "PEIXES", "0")
+			local tRate = tile(2, "POR HORA", "--")
+			local tTime = tile(3, "TEMPO", "0s")
+			local tBait = tile(4, "ISCA", "--")
+			FS.catchLabel = tCatch
+			task.spawn(function()
+				while tilesRow.Parent do
+					tCatch.Text = tostring(FS.catches)
+					local secs = (FS.activeSecs or 0) + ((FS.auto and FS.t0) and (tick() - FS.t0) or 0)
+					tTime.Text = secs >= 3600 and string.format("%dh %02dm", secs // 3600, (secs % 3600) // 60) or (secs >= 60 and string.format("%dm %02ds", secs // 60, secs % 60) or (math.floor(secs) .. "s"))
+					tRate.Text = (secs >= 30 and FS.catches > 0) and tostring(math.floor(FS.catches / secs * 3600 + 0.5)) or "--"
+					local okB, b = pcall(function() return lp.Data.FishingData:GetAttribute("SelectedBait") end)
+					tBait.Text = (okB and b and b ~= "None") and tostring(b):gsub(" Bait$", "") or "Nenhuma"
+					task.wait(1)
+				end
+			end)
+
+			-- cards com cabeçalho; o corpo é uma lista vertical onde entram toggles, sliders e dropdowns do hub
+			local function card(order, title)
+				local c = Instance.new("Frame")
+				c.Name = "PescaCard" .. order
+				c.Size = UDim2.new(1, -6, 0, 0)
+				c.AutomaticSize = Enum.AutomaticSize.Y
+				c.BackgroundColor3 = P_BG
+				c.BorderSizePixel = 0
+				c.LayoutOrder = order
+				c.Parent = fPage
+				round(c, 10)
+				stroke(c, P_STROKE, 1)
+				local cl = Instance.new("UIListLayout")
+				cl.SortOrder = Enum.SortOrder.LayoutOrder
+				cl.Parent = c
+				local head = Instance.new("Frame")
+				head.LayoutOrder = 0
+				head.Size = UDim2.new(1, 0, 0, 26)
+				head.BackgroundTransparency = 1
+				head.Parent = c
+				lbl(head, title, 8, UDim2.new(0, 14, 0, 0), UDim2.new(0.7, 0, 1, 0), P_GRAY, Enum.Font.GothamBold)
+				local line = Instance.new("Frame")
+				line.AnchorPoint = Vector2.new(0, 1)
+				line.Size = UDim2.new(1, -28, 0, 1)
+				line.Position = UDim2.new(0, 14, 1, 0)
+				line.BackgroundColor3 = P_STROKE
+				line.BorderSizePixel = 0
+				line.Parent = head
+				local body = Instance.new("Frame")
+				body.Name = "Body"
+				body.LayoutOrder = 1
+				body.Size = UDim2.new(1, 0, 0, 0)
+				body.AutomaticSize = Enum.AutomaticSize.Y
+				body.BackgroundTransparency = 1
+				body.Parent = c
+				body:SetAttribute("AetherisKeySection", "Pesca")
+				local bl = Instance.new("UIListLayout")
+				bl.SortOrder = Enum.SortOrder.LayoutOrder
+				bl.Padding = UDim.new(0, 4)
+				bl.Parent = body
+				local bp = Instance.new("UIPadding")
+				bp.PaddingTop = UDim.new(0, 8)
+				bp.PaddingBottom = UDim.new(0, 10)
+				bp.PaddingLeft = UDim.new(0, 12)
+				bp.PaddingRight = UDim.new(0, 12)
+				bp.Parent = body
+				return body
+			end
+			local function btnRow(parent, items)
+				local r = Instance.new("Frame")
+				r.Size = UDim2.new(1, 0, 0, 24)
+				r.BackgroundTransparency = 1
+				r.Parent = parent
+				local n = #items
+				for i, it in ipairs(items) do
+					local b = Instance.new("TextButton")
+					AetherisBtnStyle(b)
+					b.Size = n == 1 and UDim2.new(1, 0, 1, 0) or UDim2.new(1 / n, -4, 1, 0)
+					b.Position = UDim2.new((i - 1) / n, (i - 1) > 0 and 2 or 0, 0, 0)
+					b.BackgroundColor3 = Color3.fromRGB(26, 32, 50)
+					b.BorderSizePixel = 0
+					b.AutoButtonColor = false
+					b.Font = Enum.Font.GothamMedium
+					b.TextSize = 9
+					b.TextColor3 = Color3.fromRGB(200, 208, 228)
+					b.Text = it[1]
+					b.Parent = r
+					round(b, 8)
+					stroke(b, Color3.fromRGB(44, 52, 76), 1)
+					b.MouseButton1Click:Connect(it[2])
+				end
+				return r
+			end
+			local function say(msg, good)
+				if AetherisNotify then AetherisNotify(msg, good and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
 			end
 
-			addToggle(sec, "Pegar baús do minigame", function(v) FS.chest = v end, true, "Pesca Baus")
-			addToggle(sec, "Auto comprar isca", function(v) FS.buyBait = v end, false, "Pesca Comprar Isca")
-			do
-				local baitDD = AetherisDropdown(sec, {
-					title = "Isca",
-					label = FS.bait,
-					value = FS.bait,
-					maxRows = 5,
-					getOptions = function()
-						local o = {}
-						for _, b in ipairs(BAITS) do table.insert(o, {label = b, value = b}) end
-						return o
-					end,
-					onSelect = function(v) FS.bait = v end,
-				})
-				registerConfigBinding(sec, "Pesca Isca", function() return FS.bait end, function(v)
-					if type(v) == "string" and table.find(BAITS, v) then FS.bait = v baitDD.setValue(v, v) end
-				end)
-			end
-			addToggle(sec, "Lançamento perfeito", function(v) FS.perfect = v end, true, "Pesca Perfeito")
-			addToggle(sec, "Minigame instantâneo (arriscado)", function(v) FS.instant = v end, false, "Pesca Instantaneo")
-			addSlider(sec, "Atraso de reação", 0, 10, 3, function(v) FS.react = v / 10 end, 0, " x0.1s")
-			addToggle(sec, "Vender peixes automaticamente", function(v) FS.sell = v end, false, "Pesca Vender")
-			addSlider(sec, "Vender a cada (peixes)", 1, 50, 10, function(v) FS.sellEvery = math.max(1, math.floor(v)) end, 0, "")
+			-- card: pescaria
+			local cPesca = card(3, "PESCARIA")
+			addToggle(cPesca, "Pegar baús do minigame", function(v) FS.chest = v end, true, "Pesca Baus")
+			addToggle(cPesca, "Lançamento perfeito", function(v) FS.perfect = v end, true, "Pesca Perfeito")
+			addToggle(cPesca, "Minigame instantâneo (arriscado)", function(v) FS.instant = v end, false, "Pesca Instantaneo")
+			addToggle(cPesca, "Auto usar habilidade da vara", function(v) FS.skill = v end, false, "Pesca Habilidade")
+			addSlider(cPesca, "Atraso de reação", 0, 10, 3, function(v) FS.react = v / 10 end, 0, " x0.1s")
 
-			local function btn(text, cb)
-				local b = Instance.new("TextButton")
-				AetherisBtnStyle(b)
-				b.Size = UDim2.new(1, 0, 0, 22)
-				b.BackgroundColor3 = Color3.fromRGB(34, 36, 52)
-				b.BorderSizePixel = 0
-				b.AutoButtonColor = false
-				b.Font = Enum.Font.GothamBold
-				b.TextSize = 10
-				b.TextColor3 = Color3.fromRGB(230, 232, 245)
-				b.Text = text
-				b.Parent = sec
-				local c = Instance.new("UICorner")
-				c.CornerRadius = UDim.new(0, 5)
-				c.Parent = b
-				b.MouseButton1Click:Connect(cb)
-				return b
-			end
+			-- card: equipamento
+			local cEquip = card(4, "EQUIPAMENTO")
 			do
-				local rodDD = AetherisDropdown(sec, {
+				AetherisDropdown(cEquip, {
 					title = "Vara",
 					placeholder = "Selecione a vara",
 					maxRows = 6,
@@ -21381,35 +21586,54 @@ table.insert(o, {label = lab, value = b[1]})
 					end,
 					onSelect = function(v) FS.rod = v end,
 				})
+				btnRow(cEquip, {{"Comprar / equipar vara", function() task.spawn(function()
+					if not FS.rod then say("Selecione uma vara primeiro.", false) return end
+					local ok, msg = rodAction(FS.rod)
+					say(msg or "", ok)
+				end) end}})
+				local baitDD = AetherisDropdown(cEquip, {
+					title = "Isca",
+					label = FS.bait,
+					value = FS.bait,
+					maxRows = 5,
+					getOptions = function()
+						local o = {}
+						for _, b in ipairs(BAITS) do table.insert(o, {label = b, value = b}) end
+						return o
+					end,
+					onSelect = function(v) FS.bait = v end,
+				})
+				registerConfigBinding(cEquip, "Pesca Isca", function() return FS.bait end, function(v)
+					if type(v) == "string" and table.find(BAITS, v) then FS.bait = v baitDD.setValue(v, v) end
+				end)
+				addToggle(cEquip, "Auto comprar isca", function(v) FS.buyBait = v end, false, "Pesca Comprar Isca")
+				addSlider(cEquip, "Quantidade por compra", 1, 50, 10, function(v) FS.baitQty = math.max(1, math.floor(v)) end, 0, "")
+				btnRow(cEquip, {{"Comprar isca agora", function() task.spawn(function()
+					local ok = buyBait()
+					say(ok and "Isca equipada." or "Não consegui comprar/equipar (veja o F9).", ok)
+				end) end}})
 			end
-			btn("Comprar / equipar vara", function() task.spawn(function()
-				if not FS.rod then
-					if AetherisNotify then AetherisNotify("Selecione uma vara primeiro.", Color3.fromRGB(255, 180, 120), 3) end
-					return
-				end
-				local ok, msg = rodAction(FS.rod)
-				if AetherisNotify then AetherisNotify(msg or "", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
-			end) end)
-			addToggle(sec, "Auto usar habilidade da vara", function(v) FS.skill = v end, false, "Pesca Habilidade")
-			addToggle(sec, "Gravar compra de isca (faça manual 1x)", function(v)
+
+			-- card: venda
+			local cSell = card(5, "VENDA")
+			addToggle(cSell, "Vender peixes automaticamente", function(v) FS.sell = v end, false, "Pesca Vender")
+			addSlider(cSell, "Vender a cada (peixes)", 1, 50, 10, function(v) FS.sellEvery = math.max(1, math.floor(v)) end, 0, "")
+			btnRow(cSell, {{"Vender peixes agora", function() task.spawn(function()
+				if not sellFish() then say("Não consegui vender (chegue perto do pescador).", false) end
+			end) end}})
+
+			-- card: avançado
+			local cAdv = card(6, "AVANÇADO")
+			addToggle(cAdv, "Gravar compra de isca (faça manual 1x)", function(v)
 				if v then
-					if not startLearning() then
-						if AetherisNotify then AetherisNotify("Seu executor não tem hookmetamethod.", Color3.fromRGB(255, 180, 120), 4) end
-						return
-					end
-					if AetherisNotify then AetherisNotify("Gravando: compre e equipe uma isca no NPC, depois desligue.", Color3.fromRGB(150, 220, 255), 5) end
+					if not startLearning() then say("Seu executor não tem hookmetamethod.", false) return end
+					say("Gravando: compre e equipe uma isca no NPC, depois desligue.", true)
 				else
 					local n = stopLearning()
-					if AetherisNotify then AetherisNotify(n and n > 0 and ("Gravado (" .. n .. " chamadas). Agora o auto compra usa isso.") or "Nada gravado.", n and n > 0 and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 5) end
+					say(n and n > 0 and ("Gravado (" .. n .. " chamadas). Agora o auto compra usa isso.") or "Nada gravado.", n and n > 0)
 				end
 			end, false, "Pesca Gravar Isca")
-			btn("Comprar isca agora", function() task.spawn(function()
-				local ok = buyBait()
-				if AetherisNotify then AetherisNotify(ok and "Isca equipada." or "Não consegui comprar/equipar (veja o F9).", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
-			end) end)
-			btn("Vender peixes agora", function() task.spawn(function() if not sellFish() and AetherisNotify then AetherisNotify("Não consegui vender (chegue perto do pescador).", Color3.fromRGB(255, 180, 120), 4) end end) end)
-			btn("Zerar contador", function() FS.catches = 0 FS.soldAt = nil ctLbl.Text = "0" end)
-			row("Fique de frente para a água, com vara e isca equipadas.")
+			btnRow(cAdv, {{"Zerar contador", function() FS.catches = 0 FS.soldAt = nil FS.activeSecs = 0 FS.t0 = FS.auto and tick() or nil end}})
 		end
 	end
 
@@ -21498,9 +21722,16 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== seções =====
-			local secF = createSection(srvPage, "Servidores", sectionIcons.World)
-			local secL = secF -- tudo no mesmo card
-
+			-- ===== painel próprio: hero + cards (sem sections) =====
+			local P_BG, P_STROKE, P_GRAY = Color3.fromRGB(15, 21, 33), Color3.fromRGB(30, 38, 56), Color3.fromRGB(110, 120, 145)
+			do
+				local pl = srvPage:FindFirstChildOfClass("UIListLayout")
+				if pl then pl.Padding = UDim.new(0, 8) end
+				local pp = Instance.new("UIPadding")
+				pp.PaddingTop = UDim.new(0, 2)
+				pp.PaddingBottom = UDim.new(0, 8)
+				pp.Parent = srvPage
+			end
 			local function label(parent, text, size, color, bold)
 				local l = Instance.new("TextLabel")
 				l.BackgroundTransparency = 1
@@ -21513,103 +21744,151 @@ table.insert(o, {label = lab, value = b[1]})
 				l.Parent = parent
 				return l
 			end
-
-			local function subHeader(text, order)
-				local h = Instance.new("TextLabel")
-				h.Size = UDim2.new(1, 0, 0, 14)
-				h.BackgroundTransparency = 1
-				h.Font = Enum.Font.GothamBold
-				h.TextSize = 8
-				h.TextColor3 = Color3.fromRGB(110, 120, 145)
-				h.TextXAlignment = Enum.TextXAlignment.Left
-				h.Text = text
-				h.LayoutOrder = order
-				h.Parent = secF
-				return h
+			local function srvCard(order, title)
+				local c = Instance.new("Frame")
+				c.Name = "ServerCard" .. order
+				c.Size = UDim2.new(1, -6, 0, 0)
+				c.AutomaticSize = Enum.AutomaticSize.Y
+				c.BackgroundColor3 = P_BG
+				c.BorderSizePixel = 0
+				c.LayoutOrder = order
+				c.Parent = srvPage
+				local cc = Instance.new("UICorner")
+				cc.CornerRadius = UDim.new(0, 10)
+				cc.Parent = c
+				local cs = Instance.new("UIStroke")
+				cs.Color = P_STROKE
+				cs.Parent = c
+				local cl = Instance.new("UIListLayout")
+				cl.SortOrder = Enum.SortOrder.LayoutOrder
+				cl.Parent = c
+				local head = Instance.new("Frame")
+				head.LayoutOrder = 0
+				head.Size = UDim2.new(1, 0, 0, 26)
+				head.BackgroundTransparency = 1
+				head.Parent = c
+				local ht = label(head, title, 8, P_GRAY, true)
+				ht.Position = UDim2.new(0, 14, 0, 0)
+				ht.Size = UDim2.new(0.7, 0, 1, 0)
+				local line = Instance.new("Frame")
+				line.AnchorPoint = Vector2.new(0, 1)
+				line.Size = UDim2.new(1, -28, 0, 1)
+				line.Position = UDim2.new(0, 14, 1, 0)
+				line.BackgroundColor3 = P_STROKE
+				line.BorderSizePixel = 0
+				line.Parent = head
+				local body = Instance.new("Frame")
+				body.Name = "Body"
+				body.LayoutOrder = 1
+				body.Size = UDim2.new(1, 0, 0, 0)
+				body.AutomaticSize = Enum.AutomaticSize.Y
+				body.BackgroundTransparency = 1
+				body.Parent = c
+				body:SetAttribute("AetherisKeySection", "Servidores")
+				local bl = Instance.new("UIListLayout")
+				bl.SortOrder = Enum.SortOrder.LayoutOrder
+				bl.Padding = UDim.new(0, 4)
+				bl.Parent = body
+				local bp = Instance.new("UIPadding")
+				bp.PaddingTop = UDim.new(0, 8)
+				bp.PaddingBottom = UDim.new(0, 10)
+				bp.PaddingLeft = UDim.new(0, 12)
+				bp.PaddingRight = UDim.new(0, 12)
+				bp.Parent = body
+				return body
 			end
 
-			-- barra do topo: quantos servidores aparecem + botão Atualizar
+			-- hero: título, status e botão Atualizar
 			local topBar = Instance.new("Frame")
-			topBar.Name = "ServerTopBar"
-			topBar.Size = UDim2.new(1, 0, 0, 26)
-			topBar.BackgroundTransparency = 1
-			topBar.LayoutOrder = -10
-			topBar.Parent = secF
-			local status = Instance.new("TextLabel")
-			status.Size = UDim2.new(1, -92, 1, 0)
-			status.BackgroundTransparency = 1
-			status.Font = Enum.Font.Gotham
-			status.TextSize = 10
-			status.TextColor3 = Color3.fromRGB(150, 160, 190)
-			status.TextXAlignment = Enum.TextXAlignment.Left
-			status.TextTruncate = Enum.TextTruncate.AtEnd
-			status.Text = "Toque em Atualizar para carregar os servidores"
-			status.Parent = topBar
+			topBar.Name = "ServerHero"
+			topBar.Size = UDim2.new(1, -6, 0, 64)
+			topBar.BackgroundColor3 = Color3.new(1, 1, 1)
+			topBar.BorderSizePixel = 0
+			topBar.LayoutOrder = 1
+			topBar.Parent = srvPage
+			do
+				local hc = Instance.new("UICorner")
+				hc.CornerRadius = UDim.new(0, 10)
+				hc.Parent = topBar
+				local hs = Instance.new("UIStroke")
+				hs.Color = P_STROKE
+				hs.Parent = topBar
+				local hg = Instance.new("UIGradient")
+				hg.Color = ColorSequence.new(Color3.fromRGB(30, 36, 56), Color3.fromRGB(14, 18, 29))
+				hg.Rotation = 25
+				hg.Parent = topBar
+			end
+			local heroTitle = label(topBar, "Navegador de servidores", 13, Color3.new(1, 1, 1), true)
+			heroTitle.Position = UDim2.new(0, 14, 0, 11)
+			heroTitle.Size = UDim2.new(1, -120, 0, 18)
+			local status = label(topBar, "Toque em Atualizar para carregar os servidores", 9, Color3.fromRGB(150, 160, 190), false)
+			status.Position = UDim2.new(0, 14, 0, 33)
+			status.Size = UDim2.new(1, -120, 0, 16)
 			local bRef = Instance.new("TextButton")
-			bRef.Size = UDim2.new(0, 86, 0, 22)
+			bRef.Size = UDim2.new(0, 88, 0, 30)
 			bRef.AnchorPoint = Vector2.new(1, 0.5)
-			bRef.Position = UDim2.new(1, 0, 0.5, 0)
-			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
+			bRef.Position = UDim2.new(1, -14, 0.5, 0)
+			bRef.BackgroundColor3 = Color3.fromRGB(70, 200, 120)
 			bRef.BorderSizePixel = 0
 			bRef.Font = Enum.Font.GothamBold
 			bRef.TextSize = 10
-			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
+			bRef.TextColor3 = Color3.fromRGB(10, 24, 16)
 			bRef.Text = "Atualizar"
+			bRef.AutoButtonColor = false
 			bRef.Parent = topBar
 			local bRefC = Instance.new("UICorner")
-			bRefC.CornerRadius = UDim.new(0, 7)
+			bRefC.CornerRadius = UDim.new(0, 9)
 			bRefC.Parent = bRef
-			subHeader("FILTROS", -9)
+
+			local secF = srvCard(2, "FILTROS")
+			local secL = srvCard(3, "SERVIDORES")
 
 			-- ===== linhas da lista (reaproveitadas) =====
 			local MAXROWS = 50
 			local function makeRow(i)
 				local row = Instance.new("Frame")
-				row.Size = UDim2.new(1, 0, 0, 50)
-				row.BackgroundColor3 = Color3.fromRGB(16, 22, 36)
+				row.Size = UDim2.new(1, 0, 0, 56)
+				row.BackgroundColor3 = Color3.fromRGB(21, 28, 44)
 				row.BorderSizePixel = 0
 				row.LayoutOrder = 10 + i
 				row.Visible = false
 				row.Parent = secL
 				local rc = Instance.new("UICorner")
-				rc.CornerRadius = UDim.new(0, 8)
+				rc.CornerRadius = UDim.new(0, 9)
 				rc.Parent = row
-				local rs = Instance.new("UIStroke")
-				rs.Color = Color3.fromRGB(44, 58, 88)
-				rs.Transparency = 0.45
-				rs.Parent = row
+				-- faixa lateral: cor do ping
 				local dot = Instance.new("Frame")
-				dot.Size = UDim2.new(0, 6, 0, 6)
-				dot.Position = UDim2.new(0, 7, 0, 9)
+				dot.Size = UDim2.new(0, 3, 1, -16)
+				dot.Position = UDim2.new(0, 8, 0, 8)
 				dot.BackgroundColor3 = Color3.fromRGB(110, 255, 160)
 				dot.BorderSizePixel = 0
 				dot.Parent = row
 				local dc = Instance.new("UICorner")
 				dc.CornerRadius = UDim.new(1, 0)
 				dc.Parent = dot
-				local t1 = label(row, "", 10, Color3.fromRGB(225, 232, 248), true)
-				t1.Position = UDim2.new(0, 18, 0, 3)
-				t1.Size = UDim2.new(1, -86, 0, 14)
+				local t1 = label(row, "", 10, Color3.fromRGB(230, 235, 250), true)
+				t1.Position = UDim2.new(0, 20, 0, 6)
+				t1.Size = UDim2.new(1, -96, 0, 14)
 				local t2 = label(row, "", 9, Color3.fromRGB(150, 165, 200), false)
-				t2.Position = UDim2.new(0, 8, 0, 18)
-				t2.Size = UDim2.new(1, -86, 0, 13)
-				local t3 = label(row, "", 9, Color3.fromRGB(150, 165, 200), false)
-				t3.Position = UDim2.new(0, 8, 0, 32)
-				t3.Size = UDim2.new(1, -86, 0, 13)
+				t2.Position = UDim2.new(0, 20, 0, 21)
+				t2.Size = UDim2.new(1, -96, 0, 13)
+				local t3 = label(row, "", 8, Color3.fromRGB(150, 165, 200), false)
+				t3.Position = UDim2.new(0, 20, 0, 36)
+				t3.Size = UDim2.new(1, -96, 0, 13)
 				local join = Instance.new("TextButton")
-				join.Size = UDim2.new(0, 58, 0, 28)
+				join.Size = UDim2.new(0, 62, 0, 28)
 				join.AnchorPoint = Vector2.new(1, 0.5)
-				join.Position = UDim2.new(1, -8, 0.5, 0)
-				join.BackgroundColor3 = Color3.fromRGB(30, 110, 78)
+				join.Position = UDim2.new(1, -10, 0.5, 0)
+				join.BackgroundColor3 = Color3.fromRGB(70, 200, 120)
 				join.BorderSizePixel = 0
-				join.AutoButtonColor = true
+				join.AutoButtonColor = false
 				join.Font = Enum.Font.GothamBold
 				join.TextSize = 10
-				join.TextColor3 = Color3.fromRGB(235, 255, 245)
+				join.TextColor3 = Color3.fromRGB(10, 24, 16)
 				join.Text = "Entrar"
 				join.Parent = row
 				local jc = Instance.new("UICorner")
-				jc.CornerRadius = UDim.new(0, 7)
+				jc.CornerRadius = UDim.new(0, 8)
 				jc.Parent = join
 				return {row = row, dot = dot, t1 = t1, t2 = t2, t3 = t3, join = join, job = nil}
 			end
@@ -21694,7 +21973,8 @@ table.insert(o, {label = lab, value = b[1]})
 						r.t3.Text = txt
 						r.t3.TextColor3 = (seen[v.job] and (seen[v.job].mirage or (type(seen[v.job].fruits) == "table" and #seen[v.job].fruits > 0))) and Color3.fromRGB(255, 220, 110) or Color3.fromRGB(130, 140, 170)
 						r.join.Text = v.here and "Aqui" or "Entrar"
-						r.join.BackgroundColor3 = v.here and Color3.fromRGB(50, 56, 76) or Color3.fromRGB(30, 110, 78)
+						r.join.BackgroundColor3 = v.here and Color3.fromRGB(50, 56, 76) or Color3.fromRGB(70, 200, 120)
+						r.join.TextColor3 = v.here and Color3.fromRGB(190, 198, 220) or Color3.fromRGB(10, 24, 16)
 					elseif r then
 						r.row.Visible = false
 						r.job = nil
@@ -21823,7 +22103,6 @@ table.insert(o, {label = lab, value = b[1]})
 			info.Text = "Mirage e fruta só aparecem para servidores em que você já esteve com o hub (o jogo não informa isso na lista). O servidor atual mostra ao vivo."
 			info.LayoutOrder = 5
 			info.Parent = secF
-			subHeader("SERVIDORES", 9)
 
 			-- botão Entrar de cada linha (criadas sob demanda no render; liga aqui depois que existirem)
 			task.spawn(function()
