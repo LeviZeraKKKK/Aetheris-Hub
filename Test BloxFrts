@@ -1450,6 +1450,7 @@ do
 		{"Comprar isca agora", "Buy bait now"},
 		{"Comprando isca…", "Buying bait…"},
 		{"Isca", "Bait"},
+		{"Gravar compra de isca (faça manual 1x)", "Record bait purchase (do it once manually)"},
 		{"Vara", "Rod"},
 		{"Selecione a vara", "Select a rod"},
 		{"Comprar / equipar vara", "Buy / equip rod"},
@@ -20896,8 +20897,141 @@ table.insert(o, {label = lab, value = b[1]})
 			local BAITS = {"Basic Bait", "Good Bait", "Kelp Bait", "Frozen Bait", "Epic Bait", "Carnivore Bait", "Abyssal Bait"}
 			-- compra/fabrica a isca escolhida e tenta equipar. As chamadas exatas do servidor não estão nos scripts que li:
 			-- o resultado de cada tentativa vai para o F9 ([Aetheris Pesca]) para eu ajustar se algo falhar.
+			-- GRAVAÇÃO: os scripts do jogo não mostram a chamada que confirma a compra/equipar da isca.
+			-- Ligue "Gravar compra de isca", compre/equipe uma isca manualmente pelo NPC e desligue: o hub guarda as chamadas
+			-- e depois repete trocando só o nome da isca.
+			local BAITSET = {}
+			for _, b in ipairs(BAITS) do BAITSET[b] = true end
+			local REC_FILE = "AetherisHub/pesca_isca_rec.json"
+			local HttpS = game:GetService("HttpService")
+			local function plain(v, depth)
+				local t = type(v)
+				if t == "string" or t == "number" or t == "boolean" then return v, true end
+				if t == "table" and (depth or 0) < 3 then
+					local out = {}
+					for k, x in pairs(v) do
+						if type(k) ~= "string" and type(k) ~= "number" then return nil, false end
+						local pv, ok = plain(x, (depth or 0) + 1)
+						if not ok then return nil, false end
+						out[k] = pv
+					end
+					return out, true
+				end
+				return nil, false
+			end
+			local function relevant(remote, args)
+				if remote.Name == "Craft" then return true end
+				for i = 1, math.min(#args, 5) do
+					local a = args[i]
+					if type(a) == "string" and (a == "Bait" or BAITSET[a]) then return true end
+				end
+				return false
+			end
+			FS.rec = FS.rec or nil
+			pcall(function()
+				if isfile and isfile(REC_FILE) then
+					local d = HttpS:JSONDecode(readfile(REC_FILE))
+					if type(d) == "table" and #d > 0 then FS.rec = d end
+				end
+			end)
+			local function startLearning()
+				if FS.learnHooked == nil then
+					FS.learnHooked = false
+					if hookmetamethod and getnamecallmethod then
+						local old
+						old = hookmetamethod(game, "__namecall", function(self, ...)
+							local m = getnamecallmethod()
+							if FS.learning and not FS.replaying and (m == "InvokeServer" or m == "FireServer") and typeof(self) == "Instance" then
+								local args = table.pack(...)
+								local list = {}
+								for i = 1, args.n do list[i] = args[i] end
+								local okr, rel = pcall(relevant, self, list)
+								if okr and rel then
+									local pargs, ok = plain(list)
+									if ok and #list == args.n then
+										table.insert(FS.learnBuf, {path = self:GetFullName(), method = m, args = pargs})
+									end
+								end
+							end
+							return old(self, ...)
+						end)
+						FS.learnHooked = true
+					end
+				end
+				if not FS.learnHooked then return false end
+				FS.learnBuf = {}
+				FS.learning = true
+				return true
+			end
+			local function stopLearning()
+				FS.learning = false
+				local buf = FS.learnBuf or {}
+				-- tira os "Check" repetidos e deixa só a sequência de ações
+				local seq = {}
+				for _, e in ipairs(buf) do
+					if e.args[1] ~= "Check" and e.args[2] ~= "Check" then table.insert(seq, e) end
+				end
+				if #seq > 0 then
+					FS.rec = seq
+					pcall(function()
+						if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end
+						writefile(REC_FILE, HttpS:JSONEncode(seq))
+					end)
+					for i, e in ipairs(seq) do
+						local okj, js = pcall(function() return HttpS:JSONEncode(e.args) end)
+						warn("[Aetheris Pesca] Gravado #" .. i .. ": " .. e.path .. ":" .. e.method .. " " .. (okj and js or "?"))
+					end
+				end
+				return #seq
+			end
+			local function resolve(path)
+				local cur = game
+				local first = true
+				for part in string.gmatch(path, "[^%.]+") do
+					if first and part == "Game" then
+						first = false
+					else
+						first = false
+						cur = cur and cur:FindFirstChild(part)
+					end
+				end
+				return cur
+			end
+			local function subst(v, name)
+				if type(v) == "string" then return BAITSET[v] and name or v end
+				if type(v) == "table" then
+					local o = {}
+					for k, x in pairs(v) do o[k] = subst(x, name) end
+					return o
+				end
+				return v
+			end
+			local function replayRec(name)
+				FS.replaying = true
+				for i, e in ipairs(FS.rec) do
+					local remote = resolve(e.path)
+					if remote then
+						local args = subst(e.args, name)
+						local ok, r = pcall(function()
+							if e.method == "InvokeServer" then return remote:InvokeServer(table.unpack(args)) end
+							remote:FireServer(table.unpack(args))
+						end)
+						warn("[Aetheris Pesca] Repetindo #" .. i .. " " .. e.path .. ": " .. tostring(ok) .. " / " .. tostring(r))
+					else
+						warn("[Aetheris Pesca] Remote não achado: " .. tostring(e.path))
+					end
+					task.wait(0.35)
+				end
+				FS.replaying = false
+			end
+
 			local function buyBait(name)
 				name = name or FS.bait
+				if FS.rec and #FS.rec > 0 then
+					replayRec(name)
+					task.wait(0.6)
+					return hasBait()
+				end
 				local okJ, jobs = pcall(function() return require(RS.JobsReplicated) end)
 				local okN, Net = pcall(function() return require(RS.Modules.Net) end)
 				local craft = nil
@@ -21257,6 +21391,18 @@ table.insert(o, {label = lab, value = b[1]})
 				if AetherisNotify then AetherisNotify(msg or "", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
 			end) end)
 			addToggle(sec, "Auto usar habilidade da vara", function(v) FS.skill = v end, false, "Pesca Habilidade")
+			addToggle(sec, "Gravar compra de isca (faça manual 1x)", function(v)
+				if v then
+					if not startLearning() then
+						if AetherisNotify then AetherisNotify("Seu executor não tem hookmetamethod.", Color3.fromRGB(255, 180, 120), 4) end
+						return
+					end
+					if AetherisNotify then AetherisNotify("Gravando: compre e equipe uma isca no NPC, depois desligue.", Color3.fromRGB(150, 220, 255), 5) end
+				else
+					local n = stopLearning()
+					if AetherisNotify then AetherisNotify(n and n > 0 and ("Gravado (" .. n .. " chamadas). Agora o auto compra usa isso.") or "Nada gravado.", n and n > 0 and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 5) end
+				end
+			end, false, "Pesca Gravar Isca")
 			btn("Comprar isca agora", function() task.spawn(function()
 				local ok = buyBait()
 				if AetherisNotify then AetherisNotify(ok and "Isca equipada." or "Não consegui comprar/equipar (veja o F9).", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
