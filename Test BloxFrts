@@ -1432,6 +1432,15 @@ do
 		{"FILTROS", "FILTERS"},
 		{"SERVIDORES", "SERVERS"},
 		{"Atualizar", "Refresh"},
+		{"Pegar baús do minigame", "Collect minigame chests"},
+		{"Auto comprar isca", "Auto buy bait"},
+		{"Comprar isca agora", "Buy bait now"},
+		{"Comprando isca…", "Buying bait…"},
+		{"Isca", "Bait"},
+		{"Vara", "Rod"},
+		{"Selecione a vara", "Select a rod"},
+		{"Comprar / equipar vara", "Buy / equip rod"},
+		{"Auto usar habilidade da vara", "Auto use rod skill"},
 		{"Pesca", "Fishing"},
 		{"Auto Pesca", "Auto Fishing"},
 		{"Lançamento perfeito", "Perfect cast"},
@@ -4292,7 +4301,7 @@ function showMainPanel()
 			-- Painel estreito: tira a divisória e empilha tudo de cima a baixo (1 coluna).
 			local function refreshHolder()
 				local hL, hR = AetherisLayoutHeight(leftLayout), AetherisLayoutHeight(rightLayout)
-				if name == "Server" then
+				if name == "Server" or name == "Pesca" then
 					-- aba Server: um card só, em largura total
 					divider.Visible = false
 					leftCol.Size = UDim2.new(1, 0, 0, hL)
@@ -4412,6 +4421,15 @@ function showMainPanel()
 		tabIcon.ScaleType = Enum.ScaleType.Fit
 		tabIcon.Parent = tabButton
 		table.insert(themeImages, tabIcon)
+		if tabInfo.Name == "Pesca" then
+			-- ícone de peixe (Lucide); se não baixar, fica o ícone padrão
+			AetherisIcons.onReady("lu_fish", AetherisIcons.lucide("fish"), function(asset)
+				if not tabIcon.Parent then return end
+				tabIcon.Image = asset
+				tabIcon.ImageRectOffset = Vector2.new(0, 0)
+				tabIcon.ImageRectSize = Vector2.new(0, 0)
+			end)
+		end
 		if tabInfo.Name == "Server" then
 			-- ícone de servidor (dns) do repositório google/material-design-icons; se não baixar, fica o globo
 			AetherisIcons.onReady("lu_server", AetherisIcons.DNS, function(asset)
@@ -20769,7 +20787,7 @@ table.insert(o, {label = lab, value = b[1]})
 			local RS = game:GetService("ReplicatedStorage")
 			local RunS = game:GetService("RunService")
 			local lp = Players.LocalPlayer
-			local FS = {auto = false, instant = false, perfect = true, sell = false, sellEvery = 10, react = 0.25, catches = 0, fails = 0, status = "Parado", lastProgress = 0}
+			local FS = {skill = false, rod = nil, chest = true, buyBait = false, bait = "Basic Bait", auto = false, instant = false, perfect = true, sell = false, sellEvery = 10, react = 0.25, catches = 0, fails = 0, status = "Parado", lastProgress = 0}
 			AetherisFish = FS
 
 			local function getCtl()
@@ -20848,6 +20866,10 @@ table.insert(o, {label = lab, value = b[1]})
 				ctl.IsReeling = function(self, ...)
 					if FS.auto and st.playing then
 						local pos, vel, fish = st.playerPos or 0.5, st.velocity or 0, st.fishPos or 0.5
+						-- baú visível: persegue o baú enquanto a barra do peixe está segura (>40%); ao encher, o jogo abre sozinho
+						if FS.chest and not FS.instant and st.treasurePos and (st.progress or 0) > 0.4 then
+							fish = st.treasurePos + 0.05
+						end
 						return (pos + vel * 4.5) < fish
 					end
 					return FS.origReel(self, ...)
@@ -20872,6 +20894,109 @@ table.insert(o, {label = lab, value = b[1]})
 				end)
 				if ok and res and AetherisNotify then AetherisNotify(tostring(res), Color3.fromRGB(150, 220, 255), 3) end
 				return ok and res
+			end
+
+			local BAITS = {"Basic Bait", "Good Bait", "Kelp Bait", "Frozen Bait", "Epic Bait", "Carnivore Bait", "Abyssal Bait"}
+			-- compra/fabrica a isca escolhida e tenta equipar. As chamadas exatas do servidor não estão nos scripts que li:
+			-- o resultado de cada tentativa vai para o F9 ([Aetheris Pesca]) para eu ajustar se algo falhar.
+			local function buyBait(name)
+				name = name or FS.bait
+				local okJ, jobs = pcall(function() return require(RS.JobsReplicated) end)
+				local okN, Net = pcall(function() return require(RS.Modules.Net) end)
+				local craft = nil
+				if okN then pcall(function() craft = Net:RemoteFunction("Craft") end) end
+				if craft then
+					local okC, recipe = pcall(function() return craft:InvokeServer("Check", name) end)
+					warn("[Aetheris Pesca] Check " .. name .. ": " .. tostring(okC) .. " / " .. tostring(recipe))
+					for _, act in ipairs({"Craft", "Purchase"}) do
+						local ok1, r1 = pcall(function() return craft:InvokeServer(act, name) end)
+						warn("[Aetheris Pesca] " .. act .. ": " .. tostring(ok1) .. " / " .. tostring(r1))
+						if ok1 and r1 then break end
+					end
+				end
+				if okJ then
+					local ok2, r2 = pcall(function() return jobs.InvokeServer("FishingNPC", "Bait", "Equip", name) end)
+					warn("[Aetheris Pesca] Equip isca: " .. tostring(ok2) .. " / " .. tostring(r2))
+				end
+				task.wait(0.6)
+				return hasBait()
+			end
+
+			-- habilidade da vara: quando a carga está cheia, ativa pelo mesmo remote que a tecla Z usa
+			local function trySkill(st)
+				local rod = st.currentFishingRod
+				if not rod or rod:GetAttribute("ActiveSkill") then return end
+				if tick() - (FS.skillAt or 0) < 5 then return end
+				local alpha = 0
+				pcall(function() alpha = require(RS.JobsReplicated.JobTools).Info.GetSkillChargeAlpha(rod) or 0 end)
+				if alpha < 1 then return end
+				FS.skillAt = tick()
+				local ok, r = pcall(function()
+					return require(RS.Modules.Net):RemoteFunction("JobToolAbilities"):InvokeServer("Z", true)
+				end)
+				warn("[Aetheris Pesca] Habilidade: " .. tostring(ok) .. " / " .. tostring(r))
+			end
+
+			-- varas: lê a lista de cada pescador (Check) e compra/equipa pelo mesmo caminho do diálogo do jogo
+			local RODNPCS = {"Fisherman", "Angler", "CorruptedFisherman", "Celestial Fisherman"}
+			local rodList, rodOrder, rodAt = {}, {}, 0
+			local function jobsMod()
+				local ok, j = pcall(function() return require(RS.JobsReplicated) end)
+				return ok and j or nil
+			end
+			local function refreshRods(force)
+				if not force and tick() - rodAt < 20 and #rodOrder > 0 then return end
+				rodAt = tick()
+				local jobs = jobsMod()
+				if not jobs then return end
+				local list, order = {}, {}
+				for _, npc in ipairs(RODNPCS) do
+					local ok, res = pcall(function() return jobs.InvokeServer("FishingNPC", "Rod", "Check", npc) end)
+					if ok and type(res) == "table" then
+						for _, r in pairs(res) do
+							if type(r) == "table" and r.Name and r.Display ~= false then
+								local cur = list[r.Name]
+								if not cur then
+									list[r.Name] = {npc = npc, owned = r.IsOwned, equipped = r.IsEquipped, buyable = r.Buyable, barter = r.Barter}
+									table.insert(order, r.Name)
+								elseif r.IsOwned or r.IsEquipped or r.Buyable then
+									cur.owned = cur.owned or r.IsOwned
+									cur.equipped = cur.equipped or r.IsEquipped
+									if r.Buyable and not cur.owned then cur.buyable = true cur.npc = npc end
+								end
+							end
+						end
+					else
+						warn("[Aetheris Pesca] Rod Check " .. npc .. ": " .. tostring(ok) .. " / " .. tostring(res))
+					end
+				end
+				rodList, rodOrder = list, order
+			end
+			local function rodLabel(name)
+				local r = rodList[name]
+				if not r then return name end
+				if r.equipped then return name .. " (equipada)" end
+				if r.owned then return name .. " (tenho)" end
+				if r.buyable then return name .. " (comprar)" end
+				if r.barter then return name .. " (troca)" end
+				return name .. " (indisponível)"
+			end
+			local function rodAction(name)
+				refreshRods(true)
+				local r = rodList[name]
+				local jobs = jobsMod()
+				if not r or not jobs then return false, "Vara não encontrada" end
+				if r.equipped then return true, "Essa vara já está equipada" end
+				if not r.owned then
+					if not (r.buyable or r.barter) then return false, "Vara indisponível para você" end
+					local ok, res = pcall(function() return jobs.InvokeServer("FishingNPC", "Rod", "Purchase", name, r.npc) end)
+					warn("[Aetheris Pesca] Purchase " .. name .. " (" .. r.npc .. "): " .. tostring(ok) .. " / " .. tostring(res))
+					if not (ok and res) then return false, "Não consegui comprar (veja o F9)" end
+				end
+				local ok2, res2 = pcall(function() return jobs.InvokeServer("FishingNPC", "Rod", "Equip", name) end)
+				warn("[Aetheris Pesca] Equip " .. name .. ": " .. tostring(ok2) .. " / " .. tostring(res2))
+				refreshRods(true)
+				return ok2 and res2 and true or false, (ok2 and res2) and "Vara equipada" or "Não consegui equipar (veja o F9)"
 			end
 
 			local function castOnce(ctl, st)
@@ -20929,6 +21054,7 @@ table.insert(o, {label = lab, value = b[1]})
 						installHooks(ctl, st)
 						local ok, err = pcall(function()
 							closeDialogue()
+							if FS.skill and st.currentFishingRod then trySkill(st) end
 							if not st.currentFishingRod then
 								local rod, equipped = findRod()
 								if not rod then
@@ -20943,6 +21069,10 @@ table.insert(o, {label = lab, value = b[1]})
 								setStatus("Equipando vara…")
 								task.wait(0.8)
 								return
+							end
+							if not hasBait() and FS.buyBait then
+								setStatus("Comprando isca…")
+								buyBait()
 							end
 							if not hasBait() then
 								setStatus("Sem isca equipada")
@@ -21064,6 +21194,25 @@ table.insert(o, {label = lab, value = b[1]})
 				lt.Parent = f
 			end
 
+			addToggle(sec, "Pegar baús do minigame", function(v) FS.chest = v end, true, "Pesca Baus")
+			addToggle(sec, "Auto comprar isca", function(v) FS.buyBait = v end, false, "Pesca Comprar Isca")
+			do
+				local baitDD = AetherisDropdown(sec, {
+					title = "Isca",
+					label = FS.bait,
+					value = FS.bait,
+					maxRows = 5,
+					getOptions = function()
+						local o = {}
+						for _, b in ipairs(BAITS) do table.insert(o, {label = b, value = b}) end
+						return o
+					end,
+					onSelect = function(v) FS.bait = v end,
+				})
+				registerConfigBinding(sec, "Pesca Isca", function() return FS.bait end, function(v)
+					if type(v) == "string" and table.find(BAITS, v) then FS.bait = v baitDD.setValue(v, v) end
+				end)
+			end
 			addToggle(sec, "Lançamento perfeito", function(v) FS.perfect = v end, true, "Pesca Perfeito")
 			addToggle(sec, "Minigame instantâneo (arriscado)", function(v) FS.instant = v end, false, "Pesca Instantaneo")
 			addSlider(sec, "Atraso de reação", 0, 10, 3, function(v) FS.react = v / 10 end, 0, " x0.1s")
@@ -21088,6 +21237,33 @@ table.insert(o, {label = lab, value = b[1]})
 				b.MouseButton1Click:Connect(cb)
 				return b
 			end
+			do
+				local rodDD = AetherisDropdown(sec, {
+					title = "Vara",
+					placeholder = "Selecione a vara",
+					maxRows = 6,
+					getOptions = function()
+						refreshRods()
+						local o = {}
+						for _, n in ipairs(rodOrder) do table.insert(o, {label = rodLabel(n), value = n}) end
+						return o
+					end,
+					onSelect = function(v) FS.rod = v end,
+				})
+			end
+			btn("Comprar / equipar vara", function() task.spawn(function()
+				if not FS.rod then
+					if AetherisNotify then AetherisNotify("Selecione uma vara primeiro.", Color3.fromRGB(255, 180, 120), 3) end
+					return
+				end
+				local ok, msg = rodAction(FS.rod)
+				if AetherisNotify then AetherisNotify(msg or "", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
+			end) end)
+			addToggle(sec, "Auto usar habilidade da vara", function(v) FS.skill = v end, false, "Pesca Habilidade")
+			btn("Comprar isca agora", function() task.spawn(function()
+				local ok = buyBait()
+				if AetherisNotify then AetherisNotify(ok and "Isca equipada." or "Não consegui comprar/equipar (veja o F9).", ok and Color3.fromRGB(150, 220, 255) or Color3.fromRGB(255, 180, 120), 4) end
+			end) end)
 			btn("Vender peixes agora", function() task.spawn(function() if not sellFish() and AetherisNotify then AetherisNotify("Não consegui vender (chegue perto do pescador).", Color3.fromRGB(255, 180, 120), 4) end end) end)
 			btn("Zerar contador", function() FS.catches = 0 FS.soldAt = nil ctLbl.Text = "0" end)
 			row("Fique de frente para a água, com vara e isca equipadas.")
