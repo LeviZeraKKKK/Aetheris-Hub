@@ -1358,7 +1358,7 @@ do
 		{"Comprar?", "Buy?"},
 		{"Comprou ", "Bought "},
 		{"Compra não confirmada: ", "Purchase not confirmed: "},
-		{"✔ Ilha Mirage spawnada: dá para comprar", "✔ Mirage Island spawned: you can buy"},,
+		{"✔ Ilha Mirage spawnada: dá para comprar", "✔ Mirage Island spawned: you can buy"},
 		{"Mirage não", "Mirage NO"},
 		{"❓ Botão da raid não achado (só no 2º/3º mar)", "❓ Raid button not found (only in sea 2/3)"},
 		{"❓ Nenhum inimigo desse material aqui (outro mar?)", "❓ No enemy for this material here (another sea?)"},
@@ -1390,6 +1390,35 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
+		{"Favoritos", "Favorites"},
+		{"Marítimo", "Maritime"},
+		{"Jogo atual", "Current game"},
+		{"Celular", "Mobile"},
+		{"Marinha", "Marines"},
+		{"Pirata", "Pirate"},
+		{"Menor ping", "Lowest ping"},
+		{"Fragmentos", "Fragments"},
+		{"Bounty/Honra", "Bounty/Honor"},
+		{"Ir", "Go"},
+		{"Bosses vivos (mundo todo)", "Live bosses (whole world)"},
+		{"Guia", "Guide"},
+		{"Maior bounty", "Highest bounty"},
+		{"Superior direito", "Top right"},
+		{"Superior esquerdo", "Top left"},
+		{"Inferior direito", "Bottom right"},
+		{"Inferior esquerdo", "Bottom left"},
+		{"Mola", "Spring"},
+		{"Som escolhido", "Chosen sound"},
+		{"Evento terminou", "Event ended"},
+		{"Método:", "Method:"},
+		{"Categoria:", "Category:"},
+		{"Outro", "Other"},
+		{"Osso (Bones)", "Bones"},
+		{"Voar", "Fly"},
+		{"Barra", "Bar"},
+		{"FILTROS", "FILTERS"},
+		{"SERVIDORES", "SERVERS"},
+		{"Atualizar", "Refresh"},
 	}
 	table.sort(raw, function(a, b) return #a[1] > #b[1] end)
 	I.pairs = raw
@@ -4227,6 +4256,15 @@ function showMainPanel()
 			-- Painel estreito: tira a divisória e empilha tudo de cima a baixo (1 coluna).
 			local function refreshHolder()
 				local hL, hR = AetherisLayoutHeight(leftLayout), AetherisLayoutHeight(rightLayout)
+				if name == "Server" then
+					-- aba Server: um card só, em largura total
+					divider.Visible = false
+					leftCol.Size = UDim2.new(1, 0, 0, hL)
+					leftCol.Position = UDim2.new(0, 0, 0, 0)
+					rightCol.Size = UDim2.new(0, 0, 0, 0)
+					holder.Size = UDim2.new(1, -4, 0, hL + hR)
+					return
+				end
 				if contentContainer.AbsoluteSize.X > 0 and contentContainer.AbsoluteSize.X < 310 then
 					divider.Visible = false
 					leftCol.Size = UDim2.new(1, 0, 0, hL)
@@ -6959,32 +6997,52 @@ function showMainPanel()
 		homeCard.Name = "HomeCard"
 		homeCard.Size = UDim2.new(1, -6, 0, 0)
 		homeCard.AutomaticSize = Enum.AutomaticSize.Y
-		homeCard.BackgroundTransparency = 1
+		homeCard.BackgroundColor3 = CARD_BG
+		homeCard.BackgroundTransparency = 0.04
 		homeCard.BorderSizePixel = 0
 		homeCard.LayoutOrder = 1
 		homeCard.Parent = scroll
+		local homeCardCorner = Instance.new("UICorner")
+		homeCardCorner.CornerRadius = UDim.new(0, 10)
+		homeCardCorner.Parent = homeCard
+		local homeCardStroke = Instance.new("UIStroke")
+		homeCardStroke.Color = CARD_STROKE
+		homeCardStroke.Thickness = 1
+		homeCardStroke.Parent = homeCard
+		local homeCardPad = Instance.new("UIPadding")
+		homeCardPad.PaddingTop = UDim.new(0, 4)
+		homeCardPad.PaddingBottom = UDim.new(0, 4)
+		homeCardPad.Parent = homeCard
 		local homeLayout = Instance.new("UIListLayout")
 		homeLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		homeLayout.Padding = UDim.new(0, 5)
+		homeLayout.Padding = UDim.new(0, 0)
 		homeLayout.Parent = homeCard
 
+		-- bloco dentro do card único: sem fundo/borda próprios, com uma linha fina separando do bloco de cima
 		local function makeCard(order, height)
+			if order > 1 then
+				local div = Instance.new("Frame")
+				div.Name = "HomeDivider"
+				div.Size = UDim2.new(1, 0, 0, 1)
+				div.BackgroundColor3 = CARD_STROKE
+				div.BorderSizePixel = 0
+				div.LayoutOrder = order * 10 - 5
+				div.Parent = homeCard
+			end
 			local c = Instance.new("Frame")
-			c.Size = UDim2.new(1, 0, 0, height)
-			c.BackgroundColor3 = CARD_BG
-			c.BackgroundTransparency = 0.04
+			c.Size = UDim2.new(1, 0, 0, height + 8)
+			c.BackgroundTransparency = 1
 			c.BorderSizePixel = 0
-			c.ClipsDescendants = true
-			c.LayoutOrder = order
+			c.LayoutOrder = order * 10
 			c.Parent = homeCard
-			local cc = Instance.new("UICorner")
-			cc.CornerRadius = UDim.new(0, 10)
-			cc.Parent = c
-			local cst = Instance.new("UIStroke")
-			cst.Color = CARD_STROKE
-			cst.Thickness = 1
-			cst.Parent = c
-			return c
+			-- conteúdo do bloco: mesma altura de antes, com 4px de respiro em cima e embaixo
+			local inner = Instance.new("Frame")
+			inner.Name = "Inner"
+			inner.Size = UDim2.new(1, 0, 1, -8)
+			inner.Position = UDim2.new(0, 0, 0, 4)
+			inner.BackgroundTransparency = 1
+			inner.Parent = c
+			return inner
 		end
 
 		local function lbl(parent, text, size, pos, dim, color, font, align)
@@ -7038,23 +7096,11 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		local welcome = makeCard(1, 62)
 		welcome.Name = "Welcome"
-		local glow = Instance.new("Frame")
-		glow.Size = UDim2.new(0.6, 0, 1, 0)
-		glow.Position = UDim2.new(0.4, 0, 0, 0)
-		glow.BackgroundColor3 = currentThemeColor
-		glow.BorderSizePixel = 0
-		glow.Active = false
-		glow.Parent = welcome
-		table.insert(themeSliders, glow)
-		local glowGrad = Instance.new("UIGradient")
-		glowGrad.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82)})
-		glowGrad.Parent = glow
-
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
 		avatar.AnchorPoint = Vector2.new(0, 0.5)
 		avatar.Size = UDim2.new(0, 40, 0, 40)
-		avatar.Position = UDim2.new(0, 10, 0.5, -5)
+		avatar.Position = UDim2.new(0, 12, 0.5, 0)
 		avatar.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
 		avatar.BorderSizePixel = 0
 		avatar.Image = ""
@@ -7064,8 +7110,8 @@ function showMainPanel()
 		avc.CornerRadius = UDim.new(1, 0)
 		avc.Parent = avatar
 		local avs = Instance.new("UIStroke")
-		avs.Color = accentBlue
-		avs.Thickness = 1.5
+		avs.Color = CARD_STROKE
+		avs.Thickness = 1
 		avs.Parent = avatar
 
 		do
@@ -7078,19 +7124,6 @@ function showMainPanel()
 		pill(welcome, "Aetheris Hub", 58, 66).TextColor3 = accentBlue
 		pill(welcome, "Online", 128, 46, GOOD)
 		pill(welcome, "Universal", 178, 54, Color3.fromRGB(120, 200, 255))
-		do
-			-- faixa de destaque azul no topo do card
-			local strip = Instance.new("Frame")
-			strip.Size = UDim2.new(1, 0, 0, 2)
-			strip.BackgroundColor3 = Color3.new(1, 1, 1)
-			strip.BorderSizePixel = 0
-			strip.ZIndex = 3
-			strip.Parent = welcome
-			local sg = Instance.new("UIGradient")
-			sg.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 90, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 190, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 90, 220))})
-			sg.Parent = strip
-		end
-
 		task.spawn(function()
 			local ok, image = pcall(function()
 				return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
@@ -7101,93 +7134,52 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- 2) FPS / Ping + gráfico
 		-----------------------------------------------------------------
-		-- Jogos suportados
+		-- Rodapé: créditos + jogo e executores suportados, tudo num bloco só
 		do
-			local gm = makeCard(5, 30)
-			gm.Name = "SupportedGames"
-			lbl(gm, "JOGOS SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
-			local pid = game.PlaceId
-			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
-			local name = "Blox Fruits"
-			local width = 14 + #name * 5 + 6 + (here and 44 or 0)
-			local chip = Instance.new("Frame")
-			chip.Position = UDim2.new(0, 12, 0, 14)
-			chip.Size = UDim2.new(0, width, 0, 14)
-			chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
-			chip.BorderSizePixel = 0
-			chip.Parent = gm
-			local cc = Instance.new("UICorner")
-			cc.CornerRadius = UDim.new(0, 6)
-			cc.Parent = chip
-			local cs = Instance.new("UIStroke")
-			cs.Color = Color3.fromRGB(70, 90, 190)
-			cs.Transparency = 0.3
-			cs.Thickness = 1
-			cs.Parent = chip
-			local dot = Instance.new("Frame")
-			dot.Size = UDim2.new(0, 4, 0, 4)
-			dot.Position = UDim2.new(0, 6, 0.5, -2)
-			dot.BackgroundColor3 = here and GOOD or GRAY
-			dot.BorderSizePixel = 0
-			dot.Parent = chip
-			local dc = Instance.new("UICorner")
-			dc.CornerRadius = UDim.new(1, 0)
-			dc.Parent = dot
-			local t = lbl(chip, name .. (here and "  •  jogando agora" or ""), 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(220, 228, 250), Enum.Font.GothamBold)
-			AetherisBlueGradient(t, 0)
-		end
-
-		-- Executores suportados
-		do
-			local ex = makeCard(6, 30)
-			ex.Name = "SupportedExecutors"
-			lbl(ex, "EXECUTORES SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
-			local x = 14
-			for _, name in ipairs({"Delta", "Arceus X"}) do
-				local width = 14 + #name * 5 + 6
-				local chip = Instance.new("Frame")
-				chip.Position = UDim2.new(0, x, 0, 14)
-				chip.Size = UDim2.new(0, width, 0, 14)
-				chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
-				chip.BorderSizePixel = 0
-				chip.Parent = ex
-				local cc = Instance.new("UICorner")
-				cc.CornerRadius = UDim.new(0, 6)
-				cc.Parent = chip
-				local cs = Instance.new("UIStroke")
-				cs.Color = Color3.fromRGB(70, 90, 190)
-				cs.Transparency = 0.3
-				cs.Thickness = 1
-				cs.Parent = chip
-				local dot = Instance.new("Frame")
-				dot.Size = UDim2.new(0, 4, 0, 4)
-				dot.Position = UDim2.new(0, 6, 0.5, -2)
-				dot.BackgroundColor3 = GOOD
-				dot.BorderSizePixel = 0
-				dot.Parent = chip
-				local dc = Instance.new("UICorner")
-				dc.CornerRadius = UDim.new(1, 0)
-				dc.Parent = dot
-				local t = lbl(chip, name, 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(220, 228, 250), Enum.Font.GothamBold)
-				AetherisBlueGradient(t, 0)
-				x = x + width + 5
-			end
-		end
-
-		-- Créditos
-		do
-			local credits = makeCard(7, 34)
-			credits.Name = "Credits"
+			local about = makeCard(6, 52)
+			about.Name = "About"
 			local logo = Instance.new("ImageLabel")
 			logo.Size = UDim2.new(0, 22, 0, 22)
-			logo.Position = UDim2.new(0, 12, 0.5, -11)
+			logo.Position = UDim2.new(0, 12, 0, 1)
 			logo.BackgroundTransparency = 1
 			logo.Image = "rbxassetid://92797653374824"
 			logo.ScaleType = Enum.ScaleType.Fit
-			logo.Parent = credits
-			local nameL = lbl(credits, "Aetheris Hub", 11, UDim2.new(0, 42, 0, 5), UDim2.new(1, -52, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-			AetherisBlueGradient(nameL, 0)
-			lbl(credits, "Script feito por Noahzin", 8, UDim2.new(0, 42, 0, 19), UDim2.new(1, -52, 0, 12), GRAY, Enum.Font.GothamMedium)
+			logo.Parent = about
+			lbl(about, "Aetheris Hub", 11, UDim2.new(0, 40, 0, 1), UDim2.new(1, -52, 0, 13), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			lbl(about, "Script feito por Noahzin", 8, UDim2.new(0, 40, 0, 14), UDim2.new(1, -52, 0, 10), GRAY, Enum.Font.GothamMedium)
+			local pid = game.PlaceId
+			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
+			local x = 12
+			local function chip(name, dotColor)
+				local width = 14 + #name * 5 + 8
+				local c = Instance.new("Frame")
+				c.Position = UDim2.new(0, x, 0, 32)
+				c.Size = UDim2.new(0, width, 0, 14)
+				c.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
+				c.BorderSizePixel = 0
+				c.Parent = about
+				local cc = Instance.new("UICorner")
+				cc.CornerRadius = UDim.new(0, 5)
+				cc.Parent = c
+				local cs = Instance.new("UIStroke")
+				cs.Color = Color3.fromRGB(40, 52, 76)
+				cs.Thickness = 1
+				cs.Parent = c
+				local dot = Instance.new("Frame")
+				dot.Size = UDim2.new(0, 4, 0, 4)
+				dot.Position = UDim2.new(0, 6, 0.5, -2)
+				dot.BackgroundColor3 = dotColor
+				dot.BorderSizePixel = 0
+				dot.Parent = c
+				local dc = Instance.new("UICorner")
+				dc.CornerRadius = UDim.new(1, 0)
+				dc.Parent = dot
+				lbl(c, name, 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(190, 200, 220), Enum.Font.GothamMedium)
+				x = x + width + 5
+			end
+			chip("Blox Fruits", here and GOOD or GRAY)
+			chip("Delta", GOOD)
+			chip("Arceus X", GOOD)
 		end
 
 		local acct = {}
@@ -20823,8 +20815,8 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== seções =====
-			local secF = createSection(srvPage, "Filtros", sectionIcons.Filters)
-			local secL = createSection(srvPage, "Servidores", sectionIcons.World)
+			local secF = createSection(srvPage, "Servidores", sectionIcons.World)
+			local secL = secF -- tudo no mesmo card
 
 			local function label(parent, text, size, color, bold)
 				local l = Instance.new("TextLabel")
@@ -20839,8 +20831,29 @@ table.insert(o, {label = lab, value = b[1]})
 				return l
 			end
 
+			local function subHeader(text, order)
+				local h = Instance.new("TextLabel")
+				h.Size = UDim2.new(1, 0, 0, 14)
+				h.BackgroundTransparency = 1
+				h.Font = Enum.Font.GothamBold
+				h.TextSize = 8
+				h.TextColor3 = Color3.fromRGB(110, 120, 145)
+				h.TextXAlignment = Enum.TextXAlignment.Left
+				h.Text = text
+				h.LayoutOrder = order
+				h.Parent = secF
+				return h
+			end
+
+			-- barra do topo: quantos servidores aparecem + botão Atualizar
+			local topBar = Instance.new("Frame")
+			topBar.Name = "ServerTopBar"
+			topBar.Size = UDim2.new(1, 0, 0, 26)
+			topBar.BackgroundTransparency = 1
+			topBar.LayoutOrder = -10
+			topBar.Parent = secF
 			local status = Instance.new("TextLabel")
-			status.Size = UDim2.new(1, 0, 0, 18)
+			status.Size = UDim2.new(1, -92, 1, 0)
 			status.BackgroundTransparency = 1
 			status.Font = Enum.Font.Gotham
 			status.TextSize = 10
@@ -20848,7 +20861,22 @@ table.insert(o, {label = lab, value = b[1]})
 			status.TextXAlignment = Enum.TextXAlignment.Left
 			status.TextTruncate = Enum.TextTruncate.AtEnd
 			status.Text = "Toque em Atualizar para carregar os servidores"
-			status.Parent = secL
+			status.Parent = topBar
+			local bRef = Instance.new("TextButton")
+			bRef.Size = UDim2.new(0, 86, 0, 22)
+			bRef.AnchorPoint = Vector2.new(1, 0.5)
+			bRef.Position = UDim2.new(1, 0, 0.5, 0)
+			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
+			bRef.BorderSizePixel = 0
+			bRef.Font = Enum.Font.GothamBold
+			bRef.TextSize = 10
+			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
+			bRef.Text = "Atualizar"
+			bRef.Parent = topBar
+			local bRefC = Instance.new("UICorner")
+			bRefC.CornerRadius = UDim.new(0, 7)
+			bRefC.Parent = bRef
+			subHeader("FILTROS", -9)
 
 			-- ===== linhas da lista (reaproveitadas) =====
 			local MAXROWS = 50
@@ -21063,23 +21091,6 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== controles =====
-			local rowBtn = Instance.new("Frame")
-			rowBtn.Size = UDim2.new(1, 0, 0, 30)
-			rowBtn.BackgroundTransparency = 1
-			rowBtn.LayoutOrder = 1
-			rowBtn.Parent = secF
-			local bRef = Instance.new("TextButton")
-			bRef.Size = UDim2.new(1, 0, 1, -4)
-			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
-			bRef.BorderSizePixel = 0
-			bRef.Font = Enum.Font.GothamBold
-			bRef.TextSize = 11
-			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
-			bRef.Text = "Atualizar lista"
-			bRef.Parent = rowBtn
-			local bc = Instance.new("UICorner")
-			bc.CornerRadius = UDim.new(0, 8)
-			bc.Parent = bRef
 			bRef.MouseButton1Click:Connect(refresh)
 
 			local function dd(prefix, getOpts, getLabel, onPick, rows)
@@ -21127,7 +21138,9 @@ table.insert(o, {label = lab, value = b[1]})
 			info.TextXAlignment = Enum.TextXAlignment.Left
 			info.TextYAlignment = Enum.TextYAlignment.Top
 			info.Text = "Mirage e fruta só aparecem para servidores em que você já esteve com o hub (o jogo não informa isso na lista). O servidor atual mostra ao vivo."
+			info.LayoutOrder = 5
 			info.Parent = secF
+			subHeader("SERVIDORES", 9)
 
 			-- botão Entrar de cada linha (criadas sob demanda no render; liga aqui depois que existirem)
 			task.spawn(function()
