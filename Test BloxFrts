@@ -7075,7 +7075,7 @@ function showMainPanel()
 
 		local function pill(parent, text, x, width, dotColor)
 			local f = Instance.new("Frame")
-			f.Position = UDim2.new(0, x, 0, 43)
+			f.Position = UDim2.new(0, x, 0, 55)
 			f.Size = UDim2.new(0, width, 0, 14)
 			f.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
 			f.BorderSizePixel = 0
@@ -7106,64 +7106,52 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- 1) Boas-vindas
 		-----------------------------------------------------------------
-		local welcome = makeCard(1, 62)
+		local welcome = makeCard(1, 76)
 		welcome.Name = "Welcome"
-		-- brilho suave no lado direito (cor do tema), como era antes
-		local glow = Instance.new("Frame")
-		glow.Size = UDim2.new(0.6, 0, 1, 8)
-		glow.Position = UDim2.new(0.4, 0, 0, -4)
-		glow.BackgroundColor3 = currentThemeColor
-		glow.BorderSizePixel = 0
-		glow.Active = false
-		glow.Parent = welcome
-		local glowC = Instance.new("UICorner")
-		glowC.CornerRadius = UDim.new(0, 10)
-		glowC.Parent = glow
-		table.insert(themeSliders, glow)
-		local glowGrad = Instance.new("UIGradient")
-		glowGrad.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82)})
-		glowGrad.Parent = glow
+		-- avatar no canto direito: quadrado arredondado, fundo neutro, sem brilho nem faixa colorida
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
-		avatar.AnchorPoint = Vector2.new(0, 0.5)
-		avatar.Size = UDim2.new(0, 40, 0, 40)
-		avatar.Position = UDim2.new(0, 10, 0.5, -5)
-		avatar.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+		avatar.AnchorPoint = Vector2.new(1, 0.5)
+		avatar.Size = UDim2.new(0, 60, 0, 60)
+		avatar.Position = UDim2.new(1, -12, 0.5, 0)
+		avatar.BackgroundColor3 = Color3.fromRGB(30, 33, 46)
 		avatar.BorderSizePixel = 0
 		avatar.Image = ""
 		avatar.ScaleType = Enum.ScaleType.Crop
 		avatar.Parent = welcome
 		local avc = Instance.new("UICorner")
-		avc.CornerRadius = UDim.new(1, 0)
+		avc.CornerRadius = UDim.new(0, 14)
 		avc.Parent = avatar
 		local avs = Instance.new("UIStroke")
-		avs.Color = accentBlue
-		avs.Thickness = 1.5
+		avs.Color = CARD_STROKE
+		avs.Thickness = 1
 		avs.Parent = avatar
+		local onlineDot = Instance.new("Frame")
+		onlineDot.Size = UDim2.new(0, 9, 0, 9)
+		onlineDot.AnchorPoint = Vector2.new(0.5, 0.5)
+		onlineDot.Position = UDim2.new(1, -4, 1, -4)
+		onlineDot.BackgroundColor3 = GOOD
+		onlineDot.BorderSizePixel = 0
+		onlineDot.ZIndex = 3
+		onlineDot.Parent = avatar
+		local odc = Instance.new("UICorner")
+		odc.CornerRadius = UDim.new(1, 0)
+		odc.Parent = onlineDot
+		local ods = Instance.new("UIStroke")
+		ods.Color = CARD_BG
+		ods.Thickness = 2
+		ods.Parent = onlineDot
 
 		do
 			local hourNow = tonumber(os.date("%H")) or 12
 			local greeting = hourNow < 12 and "BOM DIA" or (hourNow < 18 and "BOA TARDE" or "BOA NOITE")
-			lbl(welcome, greeting, 7, UDim2.new(0, 58, 0, 6), UDim2.new(1, -66, 0, 9), GRAY, Enum.Font.GothamBold)
+			lbl(welcome, greeting, 8, UDim2.new(0, 14, 0, 6), UDim2.new(1, -96, 0, 10), GRAY, Enum.Font.GothamBold)
 		end
-		lbl(welcome, player.DisplayName or player.Name, 14, UDim2.new(0, 58, 0, 14), UDim2.new(1, -66, 0, 17), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		lbl(welcome, "@" .. player.Name, 8, UDim2.new(0, 58, 0, 30), UDim2.new(1, -66, 0, 10), GRAY)
-		pill(welcome, "Aetheris Hub", 58, 66).TextColor3 = accentBlue
-		pill(welcome, "Online", 128, 46, GOOD)
-		pill(welcome, "Universal", 178, 54, Color3.fromRGB(120, 200, 255))
-		do
-			-- faixa de destaque azul no topo do card
-			local strip = Instance.new("Frame")
-			strip.Size = UDim2.new(1, -20, 0, 2)
-			strip.Position = UDim2.new(0, 10, 0, -4)
-			strip.BackgroundColor3 = Color3.new(1, 1, 1)
-			strip.BorderSizePixel = 0
-			strip.ZIndex = 3
-			strip.Parent = welcome
-			local sgr = Instance.new("UIGradient")
-			sgr.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 90, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 190, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 90, 220))})
-			sgr.Parent = strip
-		end
+		lbl(welcome, player.DisplayName or player.Name, 17, UDim2.new(0, 14, 0, 17), UDim2.new(1, -96, 0, 20), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		lbl(welcome, "@" .. player.Name, 9, UDim2.new(0, 14, 0, 37), UDim2.new(1, -96, 0, 11), GRAY)
+		pill(welcome, "Aetheris Hub", 14, 66)
+		pill(welcome, "Online", 84, 46, GOOD)
+		pill(welcome, "Universal", 134, 54, GRAY)
 
 		task.spawn(function()
 			local ok, image = pcall(function()
@@ -20786,16 +20774,37 @@ table.insert(o, {label = lab, value = b[1]})
 
 			local function getCtl()
 				if FS.ctl and FS.st then return FS.ctl, FS.st end
-				local okA, ctl = pcall(function() return require(RS.FishReplicated.FishingClient) end)
-				local okB, comps = pcall(function() return require(RS.FishReplicated.FishingClient.Components) end)
-				if okA and okB and type(ctl) == "table" and type(comps) == "table" then
-					local st = nil
-					pcall(function() st = comps.__index and comps.__index.state end)
-					if type(st) ~= "table" then st = comps.state end
-					if type(st) == "table" then
-						FS.ctl, FS.st = ctl, st
-						return ctl, st
+				local function valid(t)
+					return type(t) == "table" and rawget(t, "clientEvents") ~= nil and rawget(t, "Components") ~= nil and type(rawget(t, "Controller")) == "table"
+				end
+				local st = nil
+				-- 1) via require dos módulos do jogo
+				local fr = RS:FindFirstChild("FishReplicated")
+				local fc = fr and fr:FindFirstChild("FishingClient")
+				local cm = fc and fc:FindFirstChild("Components")
+				if cm then
+					local ok, comps = pcall(require, cm)
+					if ok and type(comps) == "table" then
+						pcall(function() st = comps.__index and comps.__index.state end)
+						if not valid(st) then st = rawget(comps, "state") end
+					else
+						FS.why = "require(Components): " .. tostring(comps)
 					end
+				else
+					FS.why = fr and (fc and "Components ausente" or "FishingClient ausente") or "FishReplicated ausente"
+				end
+				-- 2) fallback: procurar a tabela de estado na memória (getgc)
+				if not valid(st) and getgc then
+					local ok, gc = pcall(getgc, true)
+					if ok and type(gc) == "table" then
+						for _, t in ipairs(gc) do
+							if type(t) == "table" and valid(t) then st = t break end
+						end
+					end
+				end
+				if valid(st) then
+					FS.ctl, FS.st = st.Controller, st
+					return FS.ctl, st
 				end
 				return nil, nil
 			end
@@ -20914,6 +20923,7 @@ table.insert(o, {label = lab, value = b[1]})
 					local ctl, st = getCtl()
 					if not ctl then
 						setStatus("Módulo de pesca não encontrado")
+						warn("[Aetheris Pesca] " .. tostring(FS.why))
 						task.wait(2)
 					else
 						installHooks(ctl, st)
