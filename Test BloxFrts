@@ -516,7 +516,20 @@ function AetherisIcons.onReady(key, urls, fn)
 end
 local GH = "https://raw.githubusercontent.com/google/material-design-icons/master/png/navigation/expand_more/materialicons/"
 AetherisIcons.DNS = {"https://raw.githubusercontent.com/google/material-design-icons/master/png/action/dns/materialicons/48dp/2x/baseline_dns_white_48dp.png", "https://raw.githubusercontent.com/google/material-design-icons/master/png/action/dns/materialicons/24dp/2x/baseline_dns_white_24dp.png"}
+function AetherisIcons.lucide(name)
+	-- Lucide em PNG branco: o iconify entrega o SVG e o wsrv.nl converte para PNG (o Roblox não lê SVG)
+	local function enc(u) return (u:gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", string.byte(c)) end)) end
+	local svg = "https://api.iconify.design/lucide/" .. name .. ".svg?color=%23ffffff"
+	local q = "&w=96&h=96&output=png"
+	return {"https://wsrv.nl/?url=" .. enc(svg) .. q, "https://images.weserv.nl/?url=" .. enc(svg) .. q}
+end
 AetherisIcons.EXPAND_MORE = {GH .. "48dp/2x/baseline_expand_more_white_48dp.png", GH .. "24dp/2x/baseline_expand_more_white_24dp.png", GH .. "36dp/2x/baseline_expand_more_white_36dp.png"}
+
+do
+	local function cat(a, b) for _, u in ipairs(b) do table.insert(a, u) end return a end
+	AetherisIcons.EXPAND_MORE = cat(AetherisIcons.lucide("chevron-down"), AetherisIcons.EXPAND_MORE)
+	AetherisIcons.DNS = cat(AetherisIcons.lucide("server"), AetherisIcons.DNS)
+end
 
 -- ===== bloqueio por mar: funções que só existem em certos mares não ligam fora deles =====
 task.spawn(function()
@@ -1419,6 +1432,29 @@ do
 		{"FILTROS", "FILTERS"},
 		{"SERVIDORES", "SERVERS"},
 		{"Atualizar", "Refresh"},
+		{"Pesca", "Fishing"},
+		{"Auto Pesca", "Auto Fishing"},
+		{"Lançamento perfeito", "Perfect cast"},
+		{"Minigame instantâneo (arriscado)", "Instant minigame (risky)"},
+		{"Atraso de reação", "Reaction delay"},
+		{"Vender peixes automaticamente", "Auto sell fish"},
+		{"Vender a cada (peixes)", "Sell every (fish)"},
+		{"Vender peixes agora", "Sell fish now"},
+		{"Zerar contador", "Reset counter"},
+		{"Peixes pescados", "Fish caught"},
+		{"Fique de frente para a água, com vara e isca equipadas.", "Face the water, with a rod and bait equipped."},
+		{"Lançando…", "Casting…"},
+		{"Aguardando peixe…", "Waiting for a bite…"},
+		{"Peixe mordeu!", "Fish on!"},
+		{"Pescando (minigame)", "Fishing (minigame)"},
+		{"Equipando vara…", "Equipping rod…"},
+		{"Vendendo peixes…", "Selling fish…"},
+		{"Sem água à frente — vire para a água", "No water ahead — face the water"},
+		{"Sem vara no inventário", "No rod in inventory"},
+		{"Sem isca equipada", "No bait equipped"},
+		{"Módulo de pesca não encontrado", "Fishing module not found"},
+		{"Em combate…", "In combat…"},
+		{"Ocupado…", "Busy…"},
 	}
 	table.sort(raw, function(a, b) return #a[1] > #b[1] end)
 	I.pairs = raw
@@ -4306,7 +4342,8 @@ function showMainPanel()
 		{Name = "Fruta", En = "Fruit", Image = "rbxassetid://16898612629", Offset = Vector2.new(563, 869)},
 		{Name = "Misc", Image = "rbxassetid://7733970390", Offset = Vector2.new(0, 0), RectSize = Vector2.new(0, 0)},
 		{Name = "Information", Display = "Information", En = "Information", Image = "rbxassetid://6031068421", Offset = Vector2.new(0, 0), RectSize = Vector2.new(0, 0)},
-		{Name = "Server", Image = "rbxassetid://16898613509", Offset = Vector2.new(771, 563)},
+	{Name = "Pesca", En = "Fishing", Image = "rbxassetid://16898613869", Offset = Vector2.new(514, 771)},
+	{Name = "Server", Image = "rbxassetid://16898613509", Offset = Vector2.new(771, 563)},
 		{Name = "Config", Image = "rbxassetid://16898613777", Offset = Vector2.new(771, 257)}
 	}
 
@@ -4377,7 +4414,7 @@ function showMainPanel()
 		table.insert(themeImages, tabIcon)
 		if tabInfo.Name == "Server" then
 			-- ícone de servidor (dns) do repositório google/material-design-icons; se não baixar, fica o globo
-			AetherisIcons.onReady("dns", AetherisIcons.DNS, function(asset)
+			AetherisIcons.onReady("lu_server", AetherisIcons.DNS, function(asset)
 				if not tabIcon.Parent then return end
 				tabIcon.Image = asset
 				tabIcon.ImageRectOffset = Vector2.new(0, 0)
@@ -5657,19 +5694,6 @@ function showMainPanel()
 			bg.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160))
 			bg.Parent = bf
 		end
-		-- barrinha de destaque na esquerda do cabeçalho
-		local accentBar = Instance.new("Frame")
-		accentBar.Name = "SectionAccentBar"
-		accentBar.Size = UDim2.new(0, 3, 0, 12)
-		accentBar.Position = UDim2.new(0, 0, 0, 6)
-		accentBar.BackgroundColor3 = currentThemeColor
-		accentBar.BorderSizePixel = 0
-		accentBar.ZIndex = 3
-		accentBar.Parent = section
-		local accentC = Instance.new("UICorner")
-		accentC.CornerRadius = UDim.new(1, 0)
-		accentC.Parent = accentBar
-		table.insert(themeSliders, accentBar)
 		table.insert(AetherisThemeHooks, function(color)
 			if not headerBand.Parent then return end
 			local tint = headerTint(color)
@@ -5683,18 +5707,6 @@ function showMainPanel()
 		iconLabel.Size = UDim2.new(0, 14, 0, 14)
 		iconLabel.Position = UDim2.new(0, 10, 0, 5)
 		iconLabel.ZIndex = 2
-		local iconTile = Instance.new("Frame")
-		iconTile.Name = "SectionIconTile"
-		iconTile.Size = UDim2.new(0, 20, 0, 20)
-		iconTile.Position = UDim2.new(0, 7, 0, 2)
-		iconTile.BackgroundColor3 = currentThemeColor
-		iconTile.BackgroundTransparency = 0.84
-		iconTile.BorderSizePixel = 0
-		iconTile.Parent = section
-		local iconTileC = Instance.new("UICorner")
-		iconTileC.CornerRadius = UDim.new(0, 7)
-		iconTileC.Parent = iconTile
-		table.insert(themeSliders, iconTile)
 		iconLabel.BackgroundTransparency = 1
 		iconLabel.BorderSizePixel = 0
 		iconLabel.Image = iconInfo.Image
@@ -5706,8 +5718,8 @@ function showMainPanel()
 		table.insert(themeImages, iconLabel)
 
 		local sTitle = Instance.new("TextLabel")
-		sTitle.Size = UDim2.new(1, -66, 0, 20)
-		sTitle.Position = UDim2.new(0, 32, 0, 3)
+		sTitle.Size = UDim2.new(1, -62, 0, 20)
+		sTitle.Position = UDim2.new(0, 28, 0, 3)
 		sTitle.BackgroundTransparency = 1
 		sTitle.Font = currentGlobalFont
 		sTitle.Text = title
@@ -5769,7 +5781,7 @@ function showMainPanel()
 		sArrowImg.ScaleType = Enum.ScaleType.Fit
 		sArrowImg.Visible = false
 		sArrowImg.Parent = section
-		AetherisIcons.onReady("expand_more", AetherisIcons.EXPAND_MORE, function(asset)
+		AetherisIcons.onReady("lu_chevron-down", AetherisIcons.EXPAND_MORE, function(asset)
 			if not sArrowImg.Parent then return end
 			sArrowImg.Image = asset
 			sArrowImg.Visible = true
@@ -5922,7 +5934,7 @@ function showMainPanel()
 				cg.Color = ColorSequence.new(Color3.fromRGB(56, 132, 255), Color3.fromRGB(150, 80, 255))
 				cg.Parent = fill
 				local function place()
-					chip.Position = UDim2.new(0, 32 + sTitle.TextBounds.X + 6, 0, 7)
+					chip.Position = UDim2.new(0, 28 + sTitle.TextBounds.X + 6, 0, 7)
 				end
 				place()
 				sTitle:GetPropertyChangedSignal("TextBounds"):Connect(place)
@@ -7096,11 +7108,26 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		local welcome = makeCard(1, 62)
 		welcome.Name = "Welcome"
+		-- brilho suave no lado direito (cor do tema), como era antes
+		local glow = Instance.new("Frame")
+		glow.Size = UDim2.new(0.6, 0, 1, 8)
+		glow.Position = UDim2.new(0.4, 0, 0, -4)
+		glow.BackgroundColor3 = currentThemeColor
+		glow.BorderSizePixel = 0
+		glow.Active = false
+		glow.Parent = welcome
+		local glowC = Instance.new("UICorner")
+		glowC.CornerRadius = UDim.new(0, 10)
+		glowC.Parent = glow
+		table.insert(themeSliders, glow)
+		local glowGrad = Instance.new("UIGradient")
+		glowGrad.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82)})
+		glowGrad.Parent = glow
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
 		avatar.AnchorPoint = Vector2.new(0, 0.5)
 		avatar.Size = UDim2.new(0, 40, 0, 40)
-		avatar.Position = UDim2.new(0, 12, 0.5, 0)
+		avatar.Position = UDim2.new(0, 10, 0.5, -5)
 		avatar.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
 		avatar.BorderSizePixel = 0
 		avatar.Image = ""
@@ -7110,8 +7137,8 @@ function showMainPanel()
 		avc.CornerRadius = UDim.new(1, 0)
 		avc.Parent = avatar
 		local avs = Instance.new("UIStroke")
-		avs.Color = CARD_STROKE
-		avs.Thickness = 1
+		avs.Color = accentBlue
+		avs.Thickness = 1.5
 		avs.Parent = avatar
 
 		do
@@ -7124,6 +7151,20 @@ function showMainPanel()
 		pill(welcome, "Aetheris Hub", 58, 66).TextColor3 = accentBlue
 		pill(welcome, "Online", 128, 46, GOOD)
 		pill(welcome, "Universal", 178, 54, Color3.fromRGB(120, 200, 255))
+		do
+			-- faixa de destaque azul no topo do card
+			local strip = Instance.new("Frame")
+			strip.Size = UDim2.new(1, -20, 0, 2)
+			strip.Position = UDim2.new(0, 10, 0, -4)
+			strip.BackgroundColor3 = Color3.new(1, 1, 1)
+			strip.BorderSizePixel = 0
+			strip.ZIndex = 3
+			strip.Parent = welcome
+			local sgr = Instance.new("UIGradient")
+			sgr.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 90, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 190, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 90, 220))})
+			sgr.Parent = strip
+		end
+
 		task.spawn(function()
 			local ok, image = pcall(function()
 				return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
@@ -20729,6 +20770,319 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 		end
 	end)
+
+	-----------------------------------------------------------------
+	-- ABA PESCA: Auto Pesca usando o próprio controlador de pesca do jogo (FishReplicated.FishingClient)
+	-- Fluxo: equipa vara -> segura o lançamento (barra de força) -> solta -> reage à picada -> controla a barra do minigame -> repete.
+	-----------------------------------------------------------------
+	do
+		local fPage = pages["Pesca"]
+		if fPage then
+			local RS = game:GetService("ReplicatedStorage")
+			local RunS = game:GetService("RunService")
+			local lp = Players.LocalPlayer
+			local FS = {auto = false, instant = false, perfect = true, sell = false, sellEvery = 10, react = 0.25, catches = 0, fails = 0, status = "Parado", lastProgress = 0}
+			AetherisFish = FS
+
+			local function getCtl()
+				if FS.ctl and FS.st then return FS.ctl, FS.st end
+				local okA, ctl = pcall(function() return require(RS.FishReplicated.FishingClient) end)
+				local okB, comps = pcall(function() return require(RS.FishReplicated.FishingClient.Components) end)
+				if okA and okB and type(ctl) == "table" and type(comps) == "table" then
+					local st = nil
+					pcall(function() st = comps.__index and comps.__index.state end)
+					if type(st) ~= "table" then st = comps.state end
+					if type(st) == "table" then
+						FS.ctl, FS.st = ctl, st
+						return ctl, st
+					end
+				end
+				return nil, nil
+			end
+
+			local function setStatus(s)
+				FS.status = s
+				if FS.statusLabel then FS.statusLabel.Text = s end
+				if AetherisHud then
+					if FS.auto then pcall(AetherisHud.set, "Pesca", s .. "  (" .. FS.catches .. ")") else pcall(AetherisHud.clear, "Pesca") end
+				end
+			end
+
+			local function hasBait()
+				local ok, v = pcall(function() return lp.Data.FishingData:GetAttribute("SelectedBait") end)
+				if not ok then return true end
+				return v ~= nil and v ~= "None"
+			end
+
+			local function findRod()
+				local char = lp.Character
+				if char then
+					for _, c in ipairs(char:GetChildren()) do
+						if c:IsA("Tool") and c:FindFirstChild("FishingRodData") then return c, true end
+					end
+				end
+				local bp = lp:FindFirstChildOfClass("Backpack")
+				if bp then
+					for _, c in ipairs(bp:GetChildren()) do
+						if c:IsA("Tool") and c:FindFirstChild("FishingRodData") then return c, false end
+					end
+				end
+				return nil, false
+			end
+
+			-- ganchos: o jogo lê IsReeling() a cada frame do minigame e usa OnPrimaryAction() para a reação à picada
+			local function installHooks(ctl, st)
+				if FS.hooked then return end
+				FS.hooked = true
+				FS.origReel = ctl.IsReeling
+				FS.origPrimary = ctl.OnPrimaryAction
+				ctl.IsReeling = function(self, ...)
+					if FS.auto and st.playing then
+						local pos, vel, fish = st.playerPos or 0.5, st.velocity or 0, st.fishPos or 0.5
+						return (pos + vel * 4.5) < fish
+					end
+					return FS.origReel(self, ...)
+				end
+				ctl.OnPrimaryAction = function(self, cb, ...)
+					if FS.auto and type(cb) == "function" then
+						task.delay(FS.react, function() pcall(cb, nil) end)
+						return
+					end
+					return FS.origPrimary(self, cb, ...)
+				end
+			end
+
+			local function closeDialogue()
+				local ok, D = pcall(function() return require(RS.DialogueController) end)
+				if ok and D and D.Active then pcall(function() D.close() end) end
+			end
+
+			local function sellFish()
+				local ok, res = pcall(function()
+					return require(RS.JobsReplicated).InvokeServer("FishingNPC", "SellFish")
+				end)
+				if ok and res and AetherisNotify then AetherisNotify(tostring(res), Color3.fromRGB(150, 220, 255), 3) end
+				return ok and res
+			end
+
+			local function castOnce(ctl, st)
+				setStatus("Lançando…")
+				task.spawn(function() pcall(function() ctl:Activated() end) end)
+				local t0 = tick()
+				local lcb = nil
+				while FS.auto and tick() - t0 < 4 do
+					task.wait(0.05)
+					if st.holding then
+						pcall(function() lcb = st.Components:Get("LineCastBar", true) end)
+						if lcb and lcb.Modal and st.StartedCastingAt then break end
+					end
+				end
+				if not (lcb and lcb.Modal) then
+					pcall(function() ctl:Deactivated() end)
+					st.holding = false
+					pcall(function() ctl:Cleanup() end)
+					return false
+				end
+				-- espera a força chegar ao "PERFECT" (>= 98) ou ao limite de tempo
+				local t1 = tick()
+				while FS.auto and st.holding do
+					local ready = tick() - st.StartedCastingAt > 0.3
+					if ready and st.surfaceData then
+						if not FS.perfect or (lcb.CastStrength or 0) >= 98 then break end
+						if tick() - t1 > 3.5 then break end
+					elseif tick() - t1 > 2.5 then
+						break
+					end
+					task.wait()
+				end
+				if not st.surfaceData then
+					setStatus("Sem água à frente — vire para a água")
+					st.holding = false
+					pcall(function() lcb:CancelCasting() end)
+					pcall(function() ctl:Cleanup() end)
+					return false
+				end
+				pcall(function() ctl:Deactivated() end)
+				return true
+			end
+
+			local function runLoop()
+				if FS.running then return end
+				FS.running = true
+				local bobberSince = nil
+				while FS.auto do
+					local ctl, st = getCtl()
+					if not ctl then
+						setStatus("Módulo de pesca não encontrado")
+						task.wait(2)
+					else
+						installHooks(ctl, st)
+						local ok, err = pcall(function()
+							closeDialogue()
+							if not st.currentFishingRod then
+								local rod, equipped = findRod()
+								if not rod then
+									setStatus("Sem vara no inventário")
+									task.wait(2)
+									return
+								end
+								if not equipped then
+									local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+									if hum then hum:EquipTool(rod) end
+								end
+								setStatus("Equipando vara…")
+								task.wait(0.8)
+								return
+							end
+							if not hasBait() then
+								setStatus("Sem isca equipada")
+								FS.auto = false
+								if AetherisNotify then AetherisNotify("Auto Pesca parou: sem isca.", Color3.fromRGB(255, 180, 120), 4) end
+								if AetherisToggleByName and AetherisToggleByName["Auto Pesca"] then pcall(AetherisToggleByName["Auto Pesca"], false) end
+								return
+							end
+							if st.playing then
+								bobberSince = nil
+								setStatus("Pescando (minigame)")
+								if FS.instant then st.progress = 1 end
+							elseif st.isBiting then
+								setStatus("Peixe mordeu!")
+							elseif st.bobber or st.isThrowing then
+								bobberSince = bobberSince or tick()
+								setStatus("Aguardando peixe…")
+								if tick() - bobberSince > 30 then
+									pcall(function() ctl:Cleanup() end)
+									bobberSince = nil
+								end
+							else
+								bobberSince = nil
+								local busy = ctl:IsInCombatOrBusy()
+								if busy then
+									setStatus(busy == "Busy" and "Ocupado…" or "Em combate…")
+									task.wait(1)
+								else
+									if FS.sell and FS.catches > 0 and FS.catches % FS.sellEvery == 0 and FS.soldAt ~= FS.catches then
+										FS.soldAt = FS.catches
+										setStatus("Vendendo peixes…")
+										sellFish()
+									end
+									task.wait(0.4)
+									castOnce(ctl, st)
+								end
+							end
+						end)
+						if not ok then
+							FS.fails = FS.fails + 1
+							warn("[Aetheris Pesca] " .. tostring(err))
+							task.wait(1)
+						end
+					end
+					task.wait(0.1)
+				end
+				FS.running = false
+				setStatus("Parado")
+			end
+
+			-- contagem de peixes: quando o minigame termina com a barra cheia
+			RunS.Heartbeat:Connect(function()
+				local st = FS.st
+				if not st then return end
+				if st.playing then
+					FS.lastProgress = st.progress or 0
+					FS.wasPlaying = true
+				elseif FS.wasPlaying then
+					FS.wasPlaying = false
+					if FS.lastProgress >= 0.95 then
+						FS.catches = FS.catches + 1
+						if FS.catchLabel then FS.catchLabel.Text = tostring(FS.catches) end
+					end
+				end
+			end)
+
+			local sec = createSection(fPage, "Auto Pesca", sectionIcons.Filters)
+
+			local function row(text)
+				local f = Instance.new("Frame")
+				f.Size = UDim2.new(1, 0, 0, 22)
+				f.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
+				f.BackgroundTransparency = 0.3
+				f.Parent = sec
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, 5)
+				c.Parent = f
+				local t = Instance.new("TextLabel")
+				t.BackgroundTransparency = 1
+				t.Size = UDim2.new(1, -16, 1, 0)
+				t.Position = UDim2.new(0, 8, 0, 0)
+				t.Font = Enum.Font.Gotham
+				t.TextSize = 10
+				t.TextColor3 = Color3.fromRGB(190, 195, 215)
+				t.TextXAlignment = Enum.TextXAlignment.Left
+				t.TextTruncate = Enum.TextTruncate.AtEnd
+				t.Text = text
+				t.Parent = f
+				return t, f
+			end
+
+			addToggle(sec, "Auto Pesca", function(v)
+				FS.auto = v
+				if v then
+					task.spawn(runLoop)
+				else
+					setStatus("Parado")
+				end
+			end, false, "Auto Pesca")
+
+			local stLbl = row("Parado")
+			FS.statusLabel = stLbl
+			local ctLbl
+			do
+				local t0, f = row("0")
+				ctLbl = t0
+				FS.catchLabel = ctLbl
+				-- linha de contagem: título à esquerda, número à direita
+				ctLbl.TextXAlignment = Enum.TextXAlignment.Right
+				local lt = Instance.new("TextLabel")
+				lt.BackgroundTransparency = 1
+				lt.Size = UDim2.new(0.6, 0, 1, 0)
+				lt.Position = UDim2.new(0, 8, 0, 0)
+				lt.Font = Enum.Font.Gotham
+				lt.TextSize = 10
+				lt.TextColor3 = Color3.fromRGB(190, 195, 215)
+				lt.TextXAlignment = Enum.TextXAlignment.Left
+				lt.Text = "Peixes pescados"
+				lt.Parent = f
+			end
+
+			addToggle(sec, "Lançamento perfeito", function(v) FS.perfect = v end, true, "Pesca Perfeito")
+			addToggle(sec, "Minigame instantâneo (arriscado)", function(v) FS.instant = v end, false, "Pesca Instantaneo")
+			addSlider(sec, "Atraso de reação", 0, 10, 3, function(v) FS.react = v / 10 end, 0, " x0.1s")
+			addToggle(sec, "Vender peixes automaticamente", function(v) FS.sell = v end, false, "Pesca Vender")
+			addSlider(sec, "Vender a cada (peixes)", 1, 50, 10, function(v) FS.sellEvery = math.max(1, math.floor(v)) end, 0, "")
+
+			local function btn(text, cb)
+				local b = Instance.new("TextButton")
+				AetherisBtnStyle(b)
+				b.Size = UDim2.new(1, 0, 0, 22)
+				b.BackgroundColor3 = Color3.fromRGB(34, 36, 52)
+				b.BorderSizePixel = 0
+				b.AutoButtonColor = false
+				b.Font = Enum.Font.GothamBold
+				b.TextSize = 10
+				b.TextColor3 = Color3.fromRGB(230, 232, 245)
+				b.Text = text
+				b.Parent = sec
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, 5)
+				c.Parent = b
+				b.MouseButton1Click:Connect(cb)
+				return b
+			end
+			btn("Vender peixes agora", function() task.spawn(function() if not sellFish() and AetherisNotify then AetherisNotify("Não consegui vender (chegue perto do pescador).", Color3.fromRGB(255, 180, 120), 4) end end) end)
+			btn("Zerar contador", function() FS.catches = 0 FS.soldAt = nil ctLbl.Text = "0" end)
+			row("Fique de frente para a água, com vara e isca equipadas.")
+		end
+	end
 
 	-----------------------------------------------------------------
 	-- ABA SERVER: lista de servidores (região, jogadores, bounty, ping, FPS) com filtros e botão Entrar
