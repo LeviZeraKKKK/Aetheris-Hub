@@ -1415,10 +1415,7 @@ do
 		{"Outro", "Other"},
 		{"Osso (Bones)", "Bones"},
 		{"Voar", "Fly"},
-		{"Barra", "Bar"},,
-		{"FILTROS", "FILTERS"},
-		{"SERVIDORES", "SERVERS"},
-		{"Atualizar", "Refresh"},
+		{"Barra", "Bar"},
 	}
 	table.sort(raw, function(a, b) return #a[1] > #b[1] end)
 	I.pairs = raw
@@ -4256,15 +4253,6 @@ function showMainPanel()
 			-- Painel estreito: tira a divisória e empilha tudo de cima a baixo (1 coluna).
 			local function refreshHolder()
 				local hL, hR = AetherisLayoutHeight(leftLayout), AetherisLayoutHeight(rightLayout)
-				if name == "Server" then
-					-- aba Server: um card só, em largura total
-					divider.Visible = false
-					leftCol.Size = UDim2.new(1, 0, 0, hL)
-					leftCol.Position = UDim2.new(0, 0, 0, 0)
-					rightCol.Size = UDim2.new(0, 0, 0, 0)
-					holder.Size = UDim2.new(1, -4, 0, hL + hR)
-					return
-				end
 				if contentContainer.AbsoluteSize.X > 0 and contentContainer.AbsoluteSize.X < 310 then
 					divider.Visible = false
 					leftCol.Size = UDim2.new(1, 0, 0, hL)
@@ -20815,8 +20803,8 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== seções =====
-			local secF = createSection(srvPage, "Servidores", sectionIcons.World)
-			local secL = secF -- tudo no mesmo card
+			local secF = createSection(srvPage, "Filtros", sectionIcons.Filters)
+			local secL = createSection(srvPage, "Servidores", sectionIcons.World)
 
 			local function label(parent, text, size, color, bold)
 				local l = Instance.new("TextLabel")
@@ -20831,29 +20819,8 @@ table.insert(o, {label = lab, value = b[1]})
 				return l
 			end
 
-			local function subHeader(text, order)
-				local h = Instance.new("TextLabel")
-				h.Size = UDim2.new(1, 0, 0, 14)
-				h.BackgroundTransparency = 1
-				h.Font = Enum.Font.GothamBold
-				h.TextSize = 8
-				h.TextColor3 = Color3.fromRGB(110, 120, 145)
-				h.TextXAlignment = Enum.TextXAlignment.Left
-				h.Text = text
-				h.LayoutOrder = order
-				h.Parent = secF
-				return h
-			end
-
-			-- barra do topo: quantos servidores aparecem + botão Atualizar
-			local topBar = Instance.new("Frame")
-			topBar.Name = "ServerTopBar"
-			topBar.Size = UDim2.new(1, 0, 0, 26)
-			topBar.BackgroundTransparency = 1
-			topBar.LayoutOrder = -10
-			topBar.Parent = secF
 			local status = Instance.new("TextLabel")
-			status.Size = UDim2.new(1, -92, 1, 0)
+			status.Size = UDim2.new(1, 0, 0, 18)
 			status.BackgroundTransparency = 1
 			status.Font = Enum.Font.Gotham
 			status.TextSize = 10
@@ -20861,22 +20828,7 @@ table.insert(o, {label = lab, value = b[1]})
 			status.TextXAlignment = Enum.TextXAlignment.Left
 			status.TextTruncate = Enum.TextTruncate.AtEnd
 			status.Text = "Toque em Atualizar para carregar os servidores"
-			status.Parent = topBar
-			local bRef = Instance.new("TextButton")
-			bRef.Size = UDim2.new(0, 86, 0, 22)
-			bRef.AnchorPoint = Vector2.new(1, 0.5)
-			bRef.Position = UDim2.new(1, 0, 0.5, 0)
-			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
-			bRef.BorderSizePixel = 0
-			bRef.Font = Enum.Font.GothamBold
-			bRef.TextSize = 10
-			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
-			bRef.Text = "Atualizar"
-			bRef.Parent = topBar
-			local bRefC = Instance.new("UICorner")
-			bRefC.CornerRadius = UDim.new(0, 7)
-			bRefC.Parent = bRef
-			subHeader("FILTROS", -9)
+			status.Parent = secL
 
 			-- ===== linhas da lista (reaproveitadas) =====
 			local MAXROWS = 50
@@ -21091,6 +21043,23 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== controles =====
+			local rowBtn = Instance.new("Frame")
+			rowBtn.Size = UDim2.new(1, 0, 0, 30)
+			rowBtn.BackgroundTransparency = 1
+			rowBtn.LayoutOrder = 1
+			rowBtn.Parent = secF
+			local bRef = Instance.new("TextButton")
+			bRef.Size = UDim2.new(1, 0, 1, -4)
+			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
+			bRef.BorderSizePixel = 0
+			bRef.Font = Enum.Font.GothamBold
+			bRef.TextSize = 11
+			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
+			bRef.Text = "Atualizar lista"
+			bRef.Parent = rowBtn
+			local bc = Instance.new("UICorner")
+			bc.CornerRadius = UDim.new(0, 8)
+			bc.Parent = bRef
 			bRef.MouseButton1Click:Connect(refresh)
 
 			local function dd(prefix, getOpts, getLabel, onPick, rows)
@@ -21138,9 +21107,7 @@ table.insert(o, {label = lab, value = b[1]})
 			info.TextXAlignment = Enum.TextXAlignment.Left
 			info.TextYAlignment = Enum.TextYAlignment.Top
 			info.Text = "Mirage e fruta só aparecem para servidores em que você já esteve com o hub (o jogo não informa isso na lista). O servidor atual mostra ao vivo."
-			info.LayoutOrder = 5
 			info.Parent = secF
-			subHeader("SERVIDORES", 9)
 
 			-- botão Entrar de cada linha (criadas sob demanda no render; liga aqui depois que existirem)
 			task.spawn(function()
