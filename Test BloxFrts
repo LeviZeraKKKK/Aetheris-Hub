@@ -5270,15 +5270,20 @@ function showMainPanel()
 		section.Parent = parentFrame
 
 		local sCorner = Instance.new("UICorner")
-		sCorner.CornerRadius = UDim.new(0, 6)
+		sCorner.CornerRadius = UDim.new(0, 10)
 		sCorner.Parent = section
 
 		local sStroke = Instance.new("UIStroke")
 		sStroke.Color = Color3.new(1, 1, 1)
-		sStroke.Transparency = 0.5
+		sStroke.Transparency = 0.62
 		sStroke.Thickness = 1
 		sStroke.Parent = section
 		AetherisBlueGradient(sStroke, 45)
+		-- corpo com degradê vertical sutil (mais escuro embaixo)
+		local bodyGrad = Instance.new("UIGradient")
+		bodyGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(196, 200, 214))
+		bodyGrad.Rotation = 90
+		bodyGrad.Parent = section
 
 		-- Faixa do cabeçalho: cor diferente do corpo da seção (onde ficam as funções).
 		local function headerTint(color) return color:Lerp(Color3.fromRGB(10, 13, 22), 0.78) end
@@ -5290,11 +5295,11 @@ function showMainPanel()
 		headerBand.BorderSizePixel = 0
 		headerBand.Parent = section
 		local bandCorner = Instance.new("UICorner")
-		bandCorner.CornerRadius = UDim.new(0, 6)
+		bandCorner.CornerRadius = UDim.new(0, 10)
 		bandCorner.Parent = headerBand
 		local bandFill = Instance.new("Frame") -- tampa os cantos de baixo: só o topo fica arredondado
-		bandFill.Size = UDim2.new(1, 0, 0, 8)
-		bandFill.Position = UDim2.new(0, 0, 1, -8)
+		bandFill.Size = UDim2.new(1, 0, 0, 10)
+		bandFill.Position = UDim2.new(0, 0, 1, -10)
 		bandFill.BackgroundColor3 = headerBand.BackgroundColor3
 		bandFill.BackgroundTransparency = headerBand.BackgroundTransparency
 		bandFill.BorderSizePixel = 0
@@ -5308,6 +5313,25 @@ function showMainPanel()
 		bandLine.BorderSizePixel = 0
 		bandLine.Parent = headerBand
 		table.insert(themeSliders, bandLine)
+		-- degradê horizontal: a cor do tema "acende" no lado esquerdo e some para a direita
+		for _, bf in ipairs({headerBand, bandFill}) do
+			local bg = Instance.new("UIGradient")
+			bg.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160))
+			bg.Parent = bf
+		end
+		-- barrinha de destaque na esquerda do cabeçalho
+		local accentBar = Instance.new("Frame")
+		accentBar.Name = "SectionAccentBar"
+		accentBar.Size = UDim2.new(0, 3, 0, 12)
+		accentBar.Position = UDim2.new(0, 0, 0, 6)
+		accentBar.BackgroundColor3 = currentThemeColor
+		accentBar.BorderSizePixel = 0
+		accentBar.ZIndex = 3
+		accentBar.Parent = section
+		local accentC = Instance.new("UICorner")
+		accentC.CornerRadius = UDim.new(1, 0)
+		accentC.Parent = accentBar
+		table.insert(themeSliders, accentBar)
 		table.insert(AetherisThemeHooks, function(color)
 			if not headerBand.Parent then return end
 			local tint = headerTint(color)
@@ -5320,6 +5344,19 @@ function showMainPanel()
 		iconLabel.Name = "SectionImageIcon"
 		iconLabel.Size = UDim2.new(0, 14, 0, 14)
 		iconLabel.Position = UDim2.new(0, 10, 0, 5)
+		iconLabel.ZIndex = 2
+		local iconTile = Instance.new("Frame")
+		iconTile.Name = "SectionIconTile"
+		iconTile.Size = UDim2.new(0, 20, 0, 20)
+		iconTile.Position = UDim2.new(0, 7, 0, 2)
+		iconTile.BackgroundColor3 = currentThemeColor
+		iconTile.BackgroundTransparency = 0.84
+		iconTile.BorderSizePixel = 0
+		iconTile.Parent = section
+		local iconTileC = Instance.new("UICorner")
+		iconTileC.CornerRadius = UDim.new(0, 7)
+		iconTileC.Parent = iconTile
+		table.insert(themeSliders, iconTile)
 		iconLabel.BackgroundTransparency = 1
 		iconLabel.BorderSizePixel = 0
 		iconLabel.Image = iconInfo.Image
@@ -5331,8 +5368,8 @@ function showMainPanel()
 		table.insert(themeImages, iconLabel)
 
 		local sTitle = Instance.new("TextLabel")
-		sTitle.Size = UDim2.new(1, -62, 0, 20)
-		sTitle.Position = UDim2.new(0, 28, 0, 3)
+		sTitle.Size = UDim2.new(1, -66, 0, 20)
+		sTitle.Position = UDim2.new(0, 32, 0, 3)
 		sTitle.BackgroundTransparency = 1
 		sTitle.Font = currentGlobalFont
 		sTitle.Text = title
@@ -5454,11 +5491,13 @@ function showMainPanel()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(1, -27, 0, 3)}):Play()
 		end)
 		sHeaderBtn.MouseEnter:Connect(function()
+			TweenService:Create(sStroke, TweenInfo.new(0.15), {Transparency = 0.3}):Play()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.15), {BackgroundTransparency = 0.7}):Play()
 			TweenService:Create(sArrowImg, TweenInfo.new(0.15), {Size = UDim2.new(0, 18, 0, 18)}):Play()
 			TweenService:Create(sTitle, TweenInfo.new(0.12), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
 		end)
 		sHeaderBtn.MouseLeave:Connect(function()
+			TweenService:Create(sStroke, TweenInfo.new(0.2), {Transparency = 0.62}):Play()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.2), {BackgroundTransparency = collapsed and 0.94 or 0.88}):Play()
 			TweenService:Create(sArrowImg, TweenInfo.new(0.2), {Size = UDim2.new(0, 16, 0, 16)}):Play()
 			TweenService:Create(sTitle, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(220, 220, 220)}):Play()
@@ -5545,7 +5584,7 @@ function showMainPanel()
 				cg.Color = ColorSequence.new(Color3.fromRGB(56, 132, 255), Color3.fromRGB(150, 80, 255))
 				cg.Parent = fill
 				local function place()
-					chip.Position = UDim2.new(0, 28 + sTitle.TextBounds.X + 6, 0, 7)
+					chip.Position = UDim2.new(0, 32 + sTitle.TextBounds.X + 6, 0, 7)
 				end
 				place()
 				sTitle:GetPropertyChangedSignal("TextBounds"):Connect(place)
@@ -14786,6 +14825,7 @@ end
 						local SEA3ONLY = {["Terrorshark"] = true, ["Fish Crew"] = true}
 						local WARN_IMAGE = "" -- se tiver o id de uma imagem de alerta, coloque aqui (ex.: "rbxassetid://123"); vazio = ícone desenhado
 						local sea3Tags = {}
+						local TAGS_ON = false -- etiquetas "Sea 3" / "Sea 2/3" escondidas (o bloqueio continua funcionando)
 						local function warnIcon(parent, px)
 							if WARN_IMAGE ~= "" then
 								local im = Instance.new("ImageLabel")
@@ -14849,7 +14889,7 @@ end
 							tl.Parent = tag
 							if txt then return tag end
 							table.insert(sea3Tags, tag)
-							tag.Visible = seaNum() ~= 3
+							tag.Visible = TAGS_ON and seaNum() ~= 3
 							return tag
 						end
 						local function grabRows(build)
@@ -14938,7 +14978,7 @@ end
 									rb.TextXAlignment = Enum.TextXAlignment.Left
 									local pd = Instance.new("UIPadding")
 									pd.PaddingLeft = UDim.new(0, 8)
-									pd.PaddingRight = UDim.new(0, 62)
+									pd.PaddingRight = UDim.new(0, 8)
 									pd.Parent = rb
 									chips[t].tag = sea3Tag(rb, -4)
 								end
@@ -15305,11 +15345,11 @@ table.insert(o, {label = lab, value = b[1]})
 						task.spawn(function()
 							while screenGui and screenGui.Parent do
 								for _, it in ipairs(SEATAGS) do
-									if it.tag and it.tag.Parent then it.tag.Visible = it.cond() end
+									if it.tag and it.tag.Parent then it.tag.Visible = TAGS_ON and it.cond() end
 								end
 								local off = seaNum() ~= 3
 								for _, tg in ipairs(sea3Tags) do
-									if tg.Parent then tg.Visible = off end
+									if tg.Parent then tg.Visible = TAGS_ON and off end
 								end
 								pcall(function() if chipsRefresh then chipsRefresh() end end)
 								task.wait(2)
