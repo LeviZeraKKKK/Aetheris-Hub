@@ -916,10 +916,24 @@ do
 			r = {frame = row, check = box, lbl = lb}
 			H.rows[name] = r
 		end
-		local body = "<font color=\"#f2f5ff\"><b>" .. esc(name) .. "</b></font>  <font color=\"#8f9bb8\">" .. esc(text or "ligado") .. "</font>"
+		r.raw = text
+		local T = (AetherisI18n and AetherisI18n.translate) or tostring
+		local body = "<font color=\"#f2f5ff\"><b>" .. esc(T(name)) .. "</b></font>  <font color=\"#8f9bb8\">" .. esc(T(text or "ligado")) .. "</font>"
 		if r.lbl.Text ~= body then r.lbl.Text = body end
 		refresh()
 	end
+	-- troca de idioma: reescreve as linhas já mostradas
+	task.spawn(function()
+		local last
+		while true do
+			task.wait(1)
+			local lg = AetherisI18n and AetherisI18n.lang
+			if lg ~= last then
+				last = lg
+				for n, r in pairs(H.rows) do pcall(H.set, n, r.raw) end
+			end
+		end
+	end)
 	function H.clear(name)
 		local r = H.rows[name]
 		if r then pcall(function() r.frame:Destroy() end) H.rows[name] = nil end
@@ -1097,6 +1111,314 @@ do
 		{"BOM DIA", "GOOD MORNING"}, {"BOA TARDE", "GOOD AFTERNOON"}, {"BOA NOITE", "GOOD EVENING"},
 		{"NÍVEL", "LEVEL"}, {"FRAGMENTOS", "FRAGMENTS"}, {"RAÇA", "RACE"}, {"MEMÓRIA", "MEMORY"},
 		{"Cole o Job ID...", "Paste Job ID..."}, {"Entrar", "Join"}, {"ID?", "ID?"},
+		{"Automático (lidas do jogo)", "Automatic (read from the game)"},
+		{": usar skills", ": use skills"},
+		{" só funciona no Sea 3", " only works in Sea 3"},
+		{"Auto Marítimo só funciona no Sea 2 e no Sea 3", "Auto Maritime only works in Sea 2 and Sea 3"},
+		{"Raid só existe no Sea 2 e no Sea 3", "Raid only exists in Sea 2 and Sea 3"},
+		{"Auto Aura: você ainda não tem o Haki do Armamento (Buso)", "Auto Aura: you don't have Armament Haki (Buso) yet"},
+		{"Auto Observação: você ainda não tem o Haki da Observação (Ken)", "Auto Observation: you don't have Observation Haki (Ken) yet"},
+		{"Habilidade da Raça: você ainda não tem a Raça V3", "Race Ability: you don't have Race V3 yet"},
+		{"ligado", "on"},
+		{"desligado", "off"},
+		{"Ligado", "On"},
+		{"forçado", "forced"},
+		{"Automação", "Automation"},
+		{"REGIÃO", "REGION"},
+		{"IDADE DA CONTA", "ACCOUNT AGE"},
+		{" não existe neste mar", " doesn't exist in this sea"},
+		{" não existe no mar atual", " doesn't exist in the current sea"},
+		{"Farm Level: o mob '", "Farm Level: the mob '"},
+		{"Lv %d · sem quest · %s", "Lv %d · no quest · %s"},
+		{"%) — recuperando no alto", "%) — recovering up high"},
+		{"🔍 Spawn do boss não encontrado", "🔍 Boss spawn not found"},
+		{"👹 Indo ao spawn de ", "👹 Going to the spawn of "},
+		{"⏳ Esperando o boss nascer no spawn...", "⏳ Waiting for the boss to spawn..."},
+		{"🔍 Procurando boss...", "🔍 Looking for boss..."},
+		{"Farm Level: arma", "Farm Level: weapon"},
+		{"Boss: arma", "Boss: weapon"},
+		{": arma", ": weapon"},
+		{"Arma: ", "Weapon: "},
+		{"indo até ", "going to "},
+		{"indo à ilha: ", "going to island: "},
+		{"indo ao último ", "going to the last "},
+		{"esperando boss: procurando na ilha ", "waiting for boss: searching on island "},
+		{"procurando Elite", "looking for Elite"},
+		{"procurando monstro", "looking for monster"},
+		{"procurando", "searching"},
+		{"indo ao Tiki Outpost", "going to Tiki Outpost"},
+		{"atacando ", "attacking "},
+		{"pedindo quest / procurando", "requesting quest / searching"},
+		{"indo", "going"},
+		{": altura", ": height"},
+		{"Nível 1", "Level 1"},
+		{"Nível 2", "Level 2"},
+		{"Nível 3", "Level 3"},
+		{"Nível 4", "Level 4"},
+		{"Nível 5", "Level 5"},
+		{"Nível 6", "Level 6"},
+		{"Marítimo presets", "Maritime presets"},
+		{"sem arma marcada no inventário", "no weapon marked in the inventory"},
+		{"Vendedor de barcos não encontrado (vá ao 3º mar).", "Boat seller not found (go to the 3rd sea)."},
+		{"Auto Marítimo: vendedor de barcos do 2º mar não encontrado no mapa (chegue perto do porto inicial e tente de novo).", "Auto Maritime: 2nd sea boat seller not found on the map (get near the starting port and try again)."},
+		{"Auto Marítimo: comprar barco → resposta: ", "Auto Maritime: buy boat → reply: "},
+		{"Auto Marítimo: o barco ", "Auto Maritime: the boat "},
+		{" não apareceu: provavelmente não está à venda para você ou falta Beli.", " didn't show up: probably not for sale for you, or you lack Beli."},
+		{"Auto Marítimo: Tiki Outpost não encontrado (precisa estar no 3º mar). Usando o vendedor de barco mais próximo.", "Auto Maritime: Tiki Outpost not found (you need to be in the 3rd sea). Using the nearest boat seller."},
+		{"TRAJETO · sem dados", "ROUTE · no data"},
+		{"iniciando", "starting"},
+		{"já navegando: continuando", "already sailing: continuing"},
+		{"barco longe do Tiki: pegando outro", "boat far from Tiki: getting another"},
+		{"pegando o barco atrás do Tiki Outpost", "getting the boat behind Tiki Outpost"},
+		{"erro no combate: ", "combat error: "},
+		{"fim do combate", "combat ended"},
+		{"voltando ao barco", "returning to the boat"},
+		{"CAÇAR  ·  ", "HUNT  ·  "},
+		{" só aparece no Sea 3", " only appears in Sea 3"},
+		{"Preset: não achei ", "Preset: couldn't find "},
+		{" · sem skills", " · no skills"},
+		{" está vazio: equipe o que quer e toque em Salvar", " is empty: equip what you want and tap Save"},
+		{"Marítimo: altura (Sea Beast / Terrorshark)", "Maritime: height (Sea Beast / Terrorshark)"},
+		{"Ligue o Auto Marítimo e deixe o barco sair do Tiki primeiro", "Turn on Auto Maritime and let the boat leave Tiki first"},
+		{"Ponto salvo: nível ", "Spot saved: level "},
+		{" studs do Tiki", " studs from Tiki"},
+		{"Escolha um material", "Choose a material"},
+		{": os monstros que dão esse material estão no ", ": the monsters that drop this material are in "},
+		{" (você está no Sea ", " (you are in Sea "},
+		{" — atacando", " — attacking"},
+		{" — indo ao spawn (", " — going to the spawn ("},
+		{"sem fruta no inventário", "no fruit in the inventory"},
+		{" do inventário", " from the inventory"},
+		{"não consegui tirar a fruta", "couldn't take out the fruit"},
+		{"Raid concluída", "Raid completed"},
+		{"⏳ Raid iniciada — esperando o mapa carregar...", "⏳ Raid started — waiting for the map to load..."},
+		{"🗺️ Carregando o mapa da raid...", "🗺️ Loading the raid map..."},
+		{"⏳ Aguardando você iniciar a raid", "⏳ Waiting for you to start the raid"},
+		{"🧭 Indo ao botão da raid (", "🧭 Going to the raid button ("},
+		{"🏝️ Raid — indo para a ilha ", "🏝️ Raid — going to island "},
+		{"🧭 Indo para ", "🧭 Going to "},
+		{"Seu executor não tem ", "Your executor has no "},
+		{"Chegou em ", "Arrived at "},
+		{"Fila de armas concluída", "Weapon queue completed"},
+		{"❓ Fila vazia ou sem essas armas no inventário", "❓ Queue empty or those weapons aren't in the inventory"},
+		{"Sem mobs que sirvam num raio de ", "No suitable mobs within a radius of "},
+		{"Mais perto", "Closest"},
+		{"Mais fraco", "Weakest"},
+		{"Mais forte", "Strongest"},
+		{"— Fila de armas —", "— Weapon queue —"},
+		{"Faltam: consultando...", "Remaining: checking..."},
+		{"Faltam: erro ao consultar", "Remaining: error while checking"},
+		{"Faltam ", "Remaining "},
+		{" inimigos para spawnar", " enemies to spawn"},
+		{"Pronto para spawnar!", "Ready to spawn!"},
+		{"Spawnou: indo até o espelho", "Spawned: going to the mirror"},
+		{"Parado no portal: esperando o Cake Prince", "Standing at the portal: waiting for the Cake Prince"},
+		{"Voando até o portal (", "Flying to the portal ("},
+		{"Rip Indra: altar não encontrado (vá até o Castle on the Sea).", "Rip Indra: altar not found (go to the Castle on the Sea)."},
+		{"Rip Indra: coletor de baús indisponível.", "Rip Indra: chest collector unavailable."},
+		{"Elite: atacando ", "Elite: attacking "},
+		{"Elite: pedindo quest / procurando", "Elite: requesting quest / searching"},
+		{"buscando Chalice nos baús", "looking for Chalice in chests"},
+		{"invocando no altar", "summoning at the altar"},
+		{"Rip Indra: faltam ", "Rip Indra: missing "},
+		{" na mochila.", " in the backpack."},
+		{" Buscando o Chalice nos baús.", " Looking for the Chalice in chests."},
+		{" Buscando o Chalice com o Elite Boss.", " Looking for the Chalice from the Elite Boss."},
+		{"Farm: iniciando...", "Farm: starting..."},
+		{"⏳ Sem personagem", "⏳ No character"},
+		{"❓ Barra da raça não achada", "❓ Race bar not found"},
+		{"⚡ V4 ativa", "⚡ V4 active"},
+		{"⏳ Aguardando Auto Farm Level com Fruta/Arma de fogo", "⏳ Waiting for Auto Farm Level with Fruit/Gun"},
+		{"⏳ Sem inimigo no alcance", "⏳ No enemy in range"},
+		{" no inimigo", " on the enemy"},
+		{"👀 Inimigo fora da tela", "👀 Enemy off screen"},
+		{"Rotação: modo", "Rotation: mode"},
+		{"Você já tem ", " You already have "},
+		{" no inventário", " in the inventory"},
+		{"Inventário de frutas cheio (", "Fruit inventory full ("},
+		{"Sem espaço para guardar ", "No room to store "},
+		{"💤 Sniper desligado", "💤 Sniper off"},
+		{"❓ CommF_ não achado", "❓ CommF_ not found"},
+		{"Escolha ao menos uma fruta alvo", "Choose at least one target fruit"},
+		{" na loja por ", " in the shop for "},
+		{"🎯 Na loja: ", "🎯 In shop: "},
+		{" acima do preço máximo (", " above the max price ("},
+		{": faltam ", ": missing "},
+		{"✅ Comprou ", "✅ Bought "},
+		{"Sniper comprou ", "Sniper bought "},
+		{"Sniper de Frutas", "Fruit Sniper"},
+		{"⚠️ Compra não confirmada: ", "⚠️ Purchase not confirmed: "},
+		{"Frutas alvo: ", "Target fruits: "},
+		{" frutas", " fruits"},
+		{"Sniper: comprar sozinho (desligado = só avisar)", "Sniper: buy automatically (off = notify only)"},
+		{"Sniper: desligar depois de comprar", "Sniper: turn off after buying"},
+		{"Sniper: intervalo de checagem", "Sniper: check interval"},
+		{"Sniper: preço máximo (0 = sem limite)", "Sniper: max price (0 = no limit)"},
+		{"Comprar ", "Buy "},
+		{" não encontrado. Pode estar em outro mar.", " not found. It may be in another sea."},
+		{" já está equipado.", " is already equipped."},
+		{": nada para pegar (use \"Copiar objetos da ilha\")", ": nothing to collect (use \"Copy island objects\")"},
+		{"Nenhuma ilha de evento no servidor agora.", "No event island on the server right now."},
+		{"Lista copiada (", "List copied ("},
+		{" linhas). Cole aqui no chat.", " lines). Paste here in the chat."},
+		{"Sem clipboard no executor.", "No clipboard in the executor."},
+		{"Time: agora você é ", "Team: you are now "},
+		{"Time: o jogo não trocou (", "Team: the game didn't switch ("},
+		{"Time: erro ao chamar o jogo", "Team: error calling the game"},
+		{"Se o jogo recusar, fale com o Pirate/Marine Recruiter.", "If the game refuses, talk to the Pirate/Marine Recruiter."},
+		{"Servidor", "Server"},
+		{"Aleatório", "Random"},
+		{"Menos jogadores", "Fewer players"},
+		{"Mais jogadores", "More players"},
+		{"Servidor: nenhum servidor disponível agora.", "Server: no server available right now."},
+		{"Critério: ", "Criterion: "},
+		{"Servidor: falhou ao trocar.", "Server: failed to switch."},
+		{"Link do servidor copiado.", "Server link copied."},
+		{"— Auto Hop até achar —", "— Auto Hop until found —"},
+		{"Auto Hop: marque o que procurar.", "Auto Hop: tick what to look for."},
+		{"Dica: configure a Auto execução (Config > Save) para o Auto Hop continuar entre servidores.", "Tip: set up Auto execute (Config > Save) so Auto Hop continues between servers."},
+		{"Códigos", "Codes"},
+		{"Códigos: ", "Codes: "},
+		{"Resposta do 1º código: ", "Reply to the 1st code: "},
+		{" expirados/já usados", " expired/already used"},
+		{"💨 Pronto — faça um dash", "💨 Ready — do a dash"},
+		{"❌ Executor sem hookmetamethod", "❌ Executor without hookmetamethod"},
+		{"Seu executor não suporta hookmetamethod", "Your executor doesn't support hookmetamethod"},
+		{"👀 Sem alvo", "👀 No target"},
+		{"Mais perto da mira", "Closest to crosshair"},
+		{"ℹ  Informações", "ℹ  Information"},
+		{"Aetheris Hub · Script por Noahzin · Executores: Delta, Arceus X", "Aetheris Hub · Script by Noahzin · Executors: Delta, Arceus X"},
+		{"1º Mar", "1st Sea"},
+		{"2º Mar", "2nd Sea"},
+		{"3º Mar", "3rd Sea"},
+		{"Mar", "Sea"},
+		{"Nível", "Level"},
+		{"Raça", "Race"},
+		{"Sessão", "Session"},
+		{"Tempo de uso", "Uptime"},
+		{"Eventos", "Events"},
+		{"Toque em Ir para voar até o evento", "Tap Go to fly to the event"},
+		{"• Right Ctrl esconde/mostra o painel · a lupa busca funções · ★ favorita seções.\n", "• Right Ctrl hides/shows the panel · the magnifier searches functions · ★ favorites sections.\n"},
+		{"• Config > Save salva suas opções; Auto Load carrega ao executar.\n", "• Config > Save stores your options; Auto Load loads on execute.\n"},
+		{"• Novo: Material, Raid, Eventos, Raça V4, Skills, Guardar/Comprar fruta, Anti Stun, Silent Aim.\n", "• New: Material, Raid, Events, Race V4, Skills, Store/Buy fruit, Anti Stun, Silent Aim.\n"},
+		{"• Algumas funções dependem de nomes do jogo: veja o status da seção ou o F9.\n", "• Some functions depend on game names: check the section status or F9.\n"},
+		{"Indo a um evento", "Going to an event"},
+		{"🔔 Avisar: não", "🔔 Notify: no"},
+		{"🔔 Avisar: sim", "🔔 Notify: yes"},
+		{"🌕 É Lua Cheia\nagora!", "🌕 It's Full Moon\nnow!"},
+		{"🌕 Lua Cheia\nna próxima noite", "🌕 Full Moon\nnext night"},
+		{"\npara a Lua Cheia", "\nuntil the Full Moon"},
+		{"Fase não reconhecida\n(id ", "Phase not recognized\n(id "},
+		{"Todas", "All"},
+		{"Mirage ", "Mirage "},
+		{"SIM", "YES"},
+		{"Pré-hist. SIM", "Prehist. YES"},
+		{"nenhuma", "none"},
+		{"(visto ", "(seen "},
+		{"agora", "now"},
+		{"Filtros", "Filters"},
+		{"Servidores", "Servers"},
+		{"Toque em Atualizar para carregar os servidores", "Tap Refresh to load the servers"},
+		{"Entrando no servidor...", "Joining server..."},
+		{"  (aqui)", "  (here)"},
+		{"Aqui", "Here"},
+		{" servidores", " servers"},
+		{"Navegador de servidores do jogo não encontrado", "Game server browser not found"},
+		{"Região: ", "Region: "},
+		{"Região (A-Z)", "Region (A-Z)"},
+		{"Ordenar: ", "Sort: "},
+		{"Já vi com Mirage", "Seen with Mirage"},
+		{"Já vi com fruta", "Seen with fruit"},
+		{"Eventos: ", "Events: "},
+		{"Esconder servidores cheios", "Hide full servers"},
+		{"Jogadores (mínimo)", "Players (min)"},
+		{"Jogadores (máximo)", "Players (max)"},
+		{"Ping máximo (0 = qualquer)", "Max ping (0 = any)"},
+		{"Bounty mínimo", "Min bounty"},
+		{"Servidores na lista", "Servers in list"},
+		{"Mirage e fruta só aparecem para servidores em que você já esteve com o hub (o jogo não informa isso na lista). O servidor atual mostra ao vivo.", "Mirage and fruit only show for servers you've already been to with the hub (the game doesn't report this in the list). The current server is shown live."},
+		{"HUD de funções ativas", "Active functions HUD"},
+		{"HUD cor", "HUD color"},
+		{"HUD posição", "HUD position"},
+		{"Animação de minimizar", "Minimize animation"},
+		{"Português", "Portuguese"},
+		{"Idioma do painel", "Panel language"},
+		{"barra de abas", "tab bar"},
+		{"abas", "tabs"},
+		{"config notificações", "notification settings"},
+		{"Posição das notificações", "Notification position"},
+		{"Auto execução: cole o link ou o nome do arquivo do script abaixo.", "Auto execute: paste the link or the script file name below."},
+		{"Auto execução ligada: o hub abre sozinho no próximo servidor.", "Auto execute on: the hub opens by itself on the next server."},
+		{"Seu executor não tem queue_on_teleport. Só o arquivo autoexec foi salvo.", "Your executor has no queue_on_teleport. Only the autoexec file was saved."},
+		{"Link (raw) ou nome do arquivo do hub...", "Link (raw) or hub file name..."},
+		{"Cole o link do script (ou o nome do arquivo salvo no workspace). O hub reabre sozinho ao trocar de servidor.", "Paste the script link (or the saved file name in the workspace). The hub reopens by itself when you switch servers."},
+		{"⚠ Só dá para comprar frutas da Ilha Mirage com ela spawnada no servidor", "⚠ You can only buy Mirage Island fruits while it is spawned on the server"},
+		{"Só dá para comprar da Mirage com a ilha spawnada no servidor", "You can only buy from Mirage while the island is spawned on the server"},
+		{"Beli insuficiente para ", "Not enough Beli for "},
+		{"Comprar?", "Buy?"},
+		{"Comprou ", "Bought "},
+		{"Compra não confirmada: ", "Purchase not confirmed: "},
+		{"✔ Ilha Mirage spawnada: dá para comprar", "✔ Mirage Island spawned: you can buy"},,
+		{"Mirage não", "Mirage NO"},
+		{"❓ Botão da raid não achado (só no 2º/3º mar)", "❓ Raid button not found (only in sea 2/3)"},
+		{"❓ Nenhum inimigo desse material aqui (outro mar?)", "❓ No enemy for this material here (another sea?)"},
+		{"⚠️ Compra do chip não confirmada", "⚠️ Chip purchase not confirmed"},
+		{"Barcos do vendedor lidos: veja o dropdown.", "Seller boats read: see the dropdown."},
+		{"Não achei barcos na tela do vendedor (veja o F9).", "Couldn't find boats on the seller screen (see F9)."},
+		{"Não achei os remotes do jogo", "Couldn't find the game remotes"},
+		{"Cake Prince: resposta do jogo → ", "Cake Prince: game reply → "},
+		{"⏳ Bosses mortos — aguardando respawn...", "⏳ Bosses dead — waiting for respawn..."},
+		{"aguardando...", "waiting..."},
+		{"Preset equipado", "Preset equipped"},
+		{"Pontos marcados apagados", "Marked spots cleared"},
+		{"🎒 Tirando ", "🎒 Taking out "},
+		{"🔮 Comprando chip ", "🔮 Buying chip "},
+		{"🏁 Raid terminando...", "🏁 Raid ending..."},
+		{"⚡ Ativando V4", "⚡ Activating V4"},
+		{"🔫 Click (atirando)", "🔫 Click (shooting)"},
+		{"🖱️ Click (ataque normal)", "🖱️ Click (normal attack)"},
+		{"🎯 Vigiando: ", "🎯 Watching: "},
+		{"Nenhuma", "None"},
+		{"Resgatando ", "Redeeming "},
+		{"💨 Dash longo (", "💨 Long dash ("},
+		{"FOV (0 = tela toda)", "FOV (0 = whole screen)"},
+		{"🛡️ Stun removido (", "🛡️ Stun removed ("},
+		{"🛡️ Protegido", "🛡️ Protected"},
+		{"Procurando...", "Searching..."},
+		{"Atualizando...", "Refreshing..."},
+		{"Canto: ", "Corner: "},
+		{"Azul", "Blue"},
+		{"Config carregada: ", "Config loaded: "},
+		{"Comprando...", "Buying..."},,
+		{"Favoritos", "Favorites"},
+		{"Marítimo", "Maritime"},
+		{"Jogo atual", "Current game"},
+		{"Celular", "Mobile"},
+		{"Marinha", "Marines"},
+		{"Pirata", "Pirate"},
+		{"Menor ping", "Lowest ping"},
+		{"Fragmentos", "Fragments"},
+		{"Bounty/Honra", "Bounty/Honor"},
+		{"Ir", "Go"},
+		{"Bosses vivos (mundo todo)", "Live bosses (whole world)"},
+		{"Guia", "Guide"},
+		{"Maior bounty", "Highest bounty"},
+		{"Superior direito", "Top right"},
+		{"Superior esquerdo", "Top left"},
+		{"Inferior direito", "Bottom right"},
+		{"Inferior esquerdo", "Bottom left"},
+		{"Mola", "Spring"},
+		{"Som escolhido", "Chosen sound"},
+		{"Evento terminou", "Event ended"},
+		{"Método:", "Method:"},
+		{"Categoria:", "Category:"},
+		{"Outro", "Other"},
+		{"Osso (Bones)", "Bones"},
+		{"Voar", "Fly"},
+		{"Barra", "Bar"},,
+		{"FILTROS", "FILTERS"},
+		{"SERVIDORES", "SERVERS"},
+		{"Atualizar", "Refresh"},
 	}
 	table.sort(raw, function(a, b) return #a[1] > #b[1] end)
 	I.pairs = raw
@@ -1192,45 +1514,48 @@ do
 	local TextService = game:GetService("TextService")
 	local E = {map = {}, list = {}, queued = setmetatable({}, {__mode = "k"}), hooked = setmetatable({}, {__mode = "k"})}
 	AetherisEmoji = E
-	local GHB = "https://raw.githubusercontent.com/google/material-design-icons/master/png/"
-	local function def(emoji, cat, name)
-		E.map[emoji] = {key = "em_" .. name, urls = {
-			GHB .. cat .. "/" .. name .. "/materialicons/48dp/2x/baseline_" .. name .. "_white_48dp.png",
-			GHB .. cat .. "/" .. name .. "/materialicons/24dp/2x/baseline_" .. name .. "_white_24dp.png"}}
+	-- Ícones do Lucide (lucide.dev). O Roblox não lê SVG: o iconify entrega o SVG branco e o wsrv.nl converte em PNG.
+	local function enc(u) return (u:gsub("[^%w%-_%.~]", function(c) return string.format("%%%02X", string.byte(c)) end)) end
+	local function def(emoji, name)
+		local svg = "https://api.iconify.design/lucide/" .. name .. ".svg?color=%23ffffff"
+		local q = "&w=96&h=96&output=png"
+		E.map[emoji] = {key = "lu_" .. name, urls = {
+			"https://wsrv.nl/?url=" .. enc(svg) .. q,
+			"https://images.weserv.nl/?url=" .. enc(svg) .. q}}
 		table.insert(E.list, emoji)
 	end
-	def("\u{1F4A4}", "action", "power_settings_new") -- 💤
-	def("\u{1F6A4}", "maps", "directions_boat") -- 🚤
-	def("\u{26A1}", "image", "flash_on") -- ⚡
-	def("\u{2694}", "social", "whatshot") -- ⚔️
-	def("\u{1F50D}", "action", "search") -- 🔍
-	def("\u{1F54A}", "maps", "flight") -- 🕊️
-	def("\u{1F3C3}", "maps", "directions_run") -- 🏃
-	def("\u{2705}", "action", "check_circle") -- ✅
-	def("\u{1F504}", "action", "autorenew") -- 🔄
-	def("\u{274C}", "navigation", "cancel") -- ❌
-	def("\u{2753}", "action", "help") -- ❓
-	def("\u{1F3AF}", "maps", "gps_fixed") -- 🎯
-	def("\u{1F52B}", "maps", "gps_fixed") -- 🔫
-	def("\u{1F9ED}", "action", "explore") -- 🧭
-	def("\u{1F392}", "content", "inventory_2") -- 🎒
-	def("\u{1F52E}", "image", "auto_awesome") -- 🔮
-	def("\u{1F3C1}", "content", "flag") -- 🏁
-	def("\u{1F3DD}", "maps", "terrain") -- 🏝️
-	def("\u{1F5FA}", "maps", "map") -- 🗺️
-	def("\u{1FA79}", "image", "healing") -- 🩹
-	def("\u{1F479}", "action", "bug_report") -- 👹
-	def("\u{1F5B1}", "hardware", "mouse") -- 🖱️
-	def("\u{1F501}", "av", "repeat") -- 🔁
-	def("\u{1F440}", "action", "visibility") -- 👀
-	def("\u{1F4A8}", "action", "speed") -- 💨
-	def("\u{1F6E1}", "hardware", "security") -- 🛡️
-	def("\u{1F514}", "social", "notifications") -- 🔔
-	def("\u{1F315}", "image", "brightness_3") -- 🌕
-	def("\u{26A0}", "alert", "warning") -- ⚠️
-	def("\u{23F3}", "action", "hourglass_empty") -- ⏳
-	def("\u{1F50B}", "device", "battery_charging_full") -- 🔋
-	def("\u{1F4DC}", "action", "description") -- 📜
+	def("\u{1F4A4}", "power-off") -- 💤
+	def("\u{1F6A4}", "ship") -- 🚤
+	def("\u{26A1}", "zap") -- ⚡
+	def("\u{2694}", "swords") -- ⚔️
+	def("\u{1F50D}", "search") -- 🔍
+	def("\u{1F54A}", "plane") -- 🕊️
+	def("\u{1F3C3}", "footprints") -- 🏃
+	def("\u{2705}", "circle-check") -- ✅
+	def("\u{1F504}", "refresh-cw") -- 🔄
+	def("\u{274C}", "circle-x") -- ❌
+	def("\u{2753}", "circle-help") -- ❓
+	def("\u{1F3AF}", "target") -- 🎯
+	def("\u{1F52B}", "crosshair") -- 🔫
+	def("\u{1F9ED}", "compass") -- 🧭
+	def("\u{1F392}", "backpack") -- 🎒
+	def("\u{1F52E}", "sparkles") -- 🔮
+	def("\u{1F3C1}", "flag") -- 🏁
+	def("\u{1F3DD}", "tree-palm") -- 🏝️
+	def("\u{1F5FA}", "map") -- 🗺️
+	def("\u{1FA79}", "heart-pulse") -- 🩹
+	def("\u{1F479}", "skull") -- 👹
+	def("\u{1F5B1}", "mouse-pointer-click") -- 🖱️
+	def("\u{1F501}", "repeat") -- 🔁
+	def("\u{1F440}", "eye") -- 👀
+	def("\u{1F4A8}", "wind") -- 💨
+	def("\u{1F6E1}", "shield") -- 🛡️
+	def("\u{1F514}", "bell") -- 🔔
+	def("\u{1F315}", "moon") -- 🌕
+	def("\u{26A0}", "triangle-alert") -- ⚠️
+	def("\u{23F3}", "hourglass") -- ⏳
+	def("\u{1F50B}", "battery-charging") -- 🔋
+	def("\u{1F4DC}", "scroll-text") -- 📜
 
 	local function place(obj)
 		local img = obj:FindFirstChild("EmojiIcon")
@@ -1267,6 +1592,12 @@ do
 		local text = obj.Text
 		local padS = obj:GetAttribute("EmojiPad")
 		if padS and padS ~= "" and text:sub(1, #padS) == padS then place(obj) return end
+		-- se o tradutor ainda não viu este texto, guarda o original e já trabalha com a versão traduzida
+		local I18 = AetherisI18n
+		if I18 and I18.shown and text ~= I18.shown[obj] then
+			if I18.orig then I18.orig[obj] = text end
+			text = I18.translate(text)
+		end
 		local hit
 		for _, k in ipairs(E.list) do
 			if text:sub(1, #k) == k then hit = k break end
@@ -1313,6 +1644,7 @@ do
 		img.ZIndex = obj.ZIndex + 1
 		img.Size = UDim2.fromOffset(sz, sz)
 		obj:SetAttribute("EmojiPad", pad)
+		if I18 and I18.shown then I18.shown[obj] = pad .. rest end
 		obj.Text = pad .. rest
 		place(obj)
 	end
@@ -3924,6 +4256,15 @@ function showMainPanel()
 			-- Painel estreito: tira a divisória e empilha tudo de cima a baixo (1 coluna).
 			local function refreshHolder()
 				local hL, hR = AetherisLayoutHeight(leftLayout), AetherisLayoutHeight(rightLayout)
+				if name == "Server" then
+					-- aba Server: um card só, em largura total
+					divider.Visible = false
+					leftCol.Size = UDim2.new(1, 0, 0, hL)
+					leftCol.Position = UDim2.new(0, 0, 0, 0)
+					rightCol.Size = UDim2.new(0, 0, 0, 0)
+					holder.Size = UDim2.new(1, -4, 0, hL + hR)
+					return
+				end
 				if contentContainer.AbsoluteSize.X > 0 and contentContainer.AbsoluteSize.X < 310 then
 					divider.Visible = false
 					leftCol.Size = UDim2.new(1, 0, 0, hL)
@@ -5267,15 +5608,20 @@ function showMainPanel()
 		section.Parent = parentFrame
 
 		local sCorner = Instance.new("UICorner")
-		sCorner.CornerRadius = UDim.new(0, 6)
+		sCorner.CornerRadius = UDim.new(0, 10)
 		sCorner.Parent = section
 
 		local sStroke = Instance.new("UIStroke")
 		sStroke.Color = Color3.new(1, 1, 1)
-		sStroke.Transparency = 0.5
+		sStroke.Transparency = 0.62
 		sStroke.Thickness = 1
 		sStroke.Parent = section
 		AetherisBlueGradient(sStroke, 45)
+		-- corpo com degradê vertical sutil (mais escuro embaixo)
+		local bodyGrad = Instance.new("UIGradient")
+		bodyGrad.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(196, 200, 214))
+		bodyGrad.Rotation = 90
+		bodyGrad.Parent = section
 
 		-- Faixa do cabeçalho: cor diferente do corpo da seção (onde ficam as funções).
 		local function headerTint(color) return color:Lerp(Color3.fromRGB(10, 13, 22), 0.78) end
@@ -5287,11 +5633,11 @@ function showMainPanel()
 		headerBand.BorderSizePixel = 0
 		headerBand.Parent = section
 		local bandCorner = Instance.new("UICorner")
-		bandCorner.CornerRadius = UDim.new(0, 6)
+		bandCorner.CornerRadius = UDim.new(0, 10)
 		bandCorner.Parent = headerBand
 		local bandFill = Instance.new("Frame") -- tampa os cantos de baixo: só o topo fica arredondado
-		bandFill.Size = UDim2.new(1, 0, 0, 8)
-		bandFill.Position = UDim2.new(0, 0, 1, -8)
+		bandFill.Size = UDim2.new(1, 0, 0, 10)
+		bandFill.Position = UDim2.new(0, 0, 1, -10)
 		bandFill.BackgroundColor3 = headerBand.BackgroundColor3
 		bandFill.BackgroundTransparency = headerBand.BackgroundTransparency
 		bandFill.BorderSizePixel = 0
@@ -5305,6 +5651,25 @@ function showMainPanel()
 		bandLine.BorderSizePixel = 0
 		bandLine.Parent = headerBand
 		table.insert(themeSliders, bandLine)
+		-- degradê horizontal: a cor do tema "acende" no lado esquerdo e some para a direita
+		for _, bf in ipairs({headerBand, bandFill}) do
+			local bg = Instance.new("UIGradient")
+			bg.Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 150, 160))
+			bg.Parent = bf
+		end
+		-- barrinha de destaque na esquerda do cabeçalho
+		local accentBar = Instance.new("Frame")
+		accentBar.Name = "SectionAccentBar"
+		accentBar.Size = UDim2.new(0, 3, 0, 12)
+		accentBar.Position = UDim2.new(0, 0, 0, 6)
+		accentBar.BackgroundColor3 = currentThemeColor
+		accentBar.BorderSizePixel = 0
+		accentBar.ZIndex = 3
+		accentBar.Parent = section
+		local accentC = Instance.new("UICorner")
+		accentC.CornerRadius = UDim.new(1, 0)
+		accentC.Parent = accentBar
+		table.insert(themeSliders, accentBar)
 		table.insert(AetherisThemeHooks, function(color)
 			if not headerBand.Parent then return end
 			local tint = headerTint(color)
@@ -5317,6 +5682,19 @@ function showMainPanel()
 		iconLabel.Name = "SectionImageIcon"
 		iconLabel.Size = UDim2.new(0, 14, 0, 14)
 		iconLabel.Position = UDim2.new(0, 10, 0, 5)
+		iconLabel.ZIndex = 2
+		local iconTile = Instance.new("Frame")
+		iconTile.Name = "SectionIconTile"
+		iconTile.Size = UDim2.new(0, 20, 0, 20)
+		iconTile.Position = UDim2.new(0, 7, 0, 2)
+		iconTile.BackgroundColor3 = currentThemeColor
+		iconTile.BackgroundTransparency = 0.84
+		iconTile.BorderSizePixel = 0
+		iconTile.Parent = section
+		local iconTileC = Instance.new("UICorner")
+		iconTileC.CornerRadius = UDim.new(0, 7)
+		iconTileC.Parent = iconTile
+		table.insert(themeSliders, iconTile)
 		iconLabel.BackgroundTransparency = 1
 		iconLabel.BorderSizePixel = 0
 		iconLabel.Image = iconInfo.Image
@@ -5328,8 +5706,8 @@ function showMainPanel()
 		table.insert(themeImages, iconLabel)
 
 		local sTitle = Instance.new("TextLabel")
-		sTitle.Size = UDim2.new(1, -62, 0, 20)
-		sTitle.Position = UDim2.new(0, 28, 0, 3)
+		sTitle.Size = UDim2.new(1, -66, 0, 20)
+		sTitle.Position = UDim2.new(0, 32, 0, 3)
 		sTitle.BackgroundTransparency = 1
 		sTitle.Font = currentGlobalFont
 		sTitle.Text = title
@@ -5451,11 +5829,13 @@ function showMainPanel()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 18, 0, 18), Position = UDim2.new(1, -27, 0, 3)}):Play()
 		end)
 		sHeaderBtn.MouseEnter:Connect(function()
+			TweenService:Create(sStroke, TweenInfo.new(0.15), {Transparency = 0.3}):Play()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.15), {BackgroundTransparency = 0.7}):Play()
 			TweenService:Create(sArrowImg, TweenInfo.new(0.15), {Size = UDim2.new(0, 18, 0, 18)}):Play()
 			TweenService:Create(sTitle, TweenInfo.new(0.12), {TextColor3 = Color3.fromRGB(255, 255, 255)}):Play()
 		end)
 		sHeaderBtn.MouseLeave:Connect(function()
+			TweenService:Create(sStroke, TweenInfo.new(0.2), {Transparency = 0.62}):Play()
 			TweenService:Create(sArrowBg, TweenInfo.new(0.2), {BackgroundTransparency = collapsed and 0.94 or 0.88}):Play()
 			TweenService:Create(sArrowImg, TweenInfo.new(0.2), {Size = UDim2.new(0, 16, 0, 16)}):Play()
 			TweenService:Create(sTitle, TweenInfo.new(0.15), {TextColor3 = Color3.fromRGB(220, 220, 220)}):Play()
@@ -5542,7 +5922,7 @@ function showMainPanel()
 				cg.Color = ColorSequence.new(Color3.fromRGB(56, 132, 255), Color3.fromRGB(150, 80, 255))
 				cg.Parent = fill
 				local function place()
-					chip.Position = UDim2.new(0, 28 + sTitle.TextBounds.X + 6, 0, 7)
+					chip.Position = UDim2.new(0, 32 + sTitle.TextBounds.X + 6, 0, 7)
 				end
 				place()
 				sTitle:GetPropertyChangedSignal("TextBounds"):Connect(place)
@@ -6617,32 +6997,52 @@ function showMainPanel()
 		homeCard.Name = "HomeCard"
 		homeCard.Size = UDim2.new(1, -6, 0, 0)
 		homeCard.AutomaticSize = Enum.AutomaticSize.Y
-		homeCard.BackgroundTransparency = 1
+		homeCard.BackgroundColor3 = CARD_BG
+		homeCard.BackgroundTransparency = 0.04
 		homeCard.BorderSizePixel = 0
 		homeCard.LayoutOrder = 1
 		homeCard.Parent = scroll
+		local homeCardCorner = Instance.new("UICorner")
+		homeCardCorner.CornerRadius = UDim.new(0, 10)
+		homeCardCorner.Parent = homeCard
+		local homeCardStroke = Instance.new("UIStroke")
+		homeCardStroke.Color = CARD_STROKE
+		homeCardStroke.Thickness = 1
+		homeCardStroke.Parent = homeCard
+		local homeCardPad = Instance.new("UIPadding")
+		homeCardPad.PaddingTop = UDim.new(0, 4)
+		homeCardPad.PaddingBottom = UDim.new(0, 4)
+		homeCardPad.Parent = homeCard
 		local homeLayout = Instance.new("UIListLayout")
 		homeLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		homeLayout.Padding = UDim.new(0, 5)
+		homeLayout.Padding = UDim.new(0, 0)
 		homeLayout.Parent = homeCard
 
+		-- bloco dentro do card único: sem fundo/borda próprios, com uma linha fina separando do bloco de cima
 		local function makeCard(order, height)
+			if order > 1 then
+				local div = Instance.new("Frame")
+				div.Name = "HomeDivider"
+				div.Size = UDim2.new(1, 0, 0, 1)
+				div.BackgroundColor3 = CARD_STROKE
+				div.BorderSizePixel = 0
+				div.LayoutOrder = order * 10 - 5
+				div.Parent = homeCard
+			end
 			local c = Instance.new("Frame")
-			c.Size = UDim2.new(1, 0, 0, height)
-			c.BackgroundColor3 = CARD_BG
-			c.BackgroundTransparency = 0.04
+			c.Size = UDim2.new(1, 0, 0, height + 8)
+			c.BackgroundTransparency = 1
 			c.BorderSizePixel = 0
-			c.ClipsDescendants = true
-			c.LayoutOrder = order
+			c.LayoutOrder = order * 10
 			c.Parent = homeCard
-			local cc = Instance.new("UICorner")
-			cc.CornerRadius = UDim.new(0, 10)
-			cc.Parent = c
-			local cst = Instance.new("UIStroke")
-			cst.Color = CARD_STROKE
-			cst.Thickness = 1
-			cst.Parent = c
-			return c
+			-- conteúdo do bloco: mesma altura de antes, com 4px de respiro em cima e embaixo
+			local inner = Instance.new("Frame")
+			inner.Name = "Inner"
+			inner.Size = UDim2.new(1, 0, 1, -8)
+			inner.Position = UDim2.new(0, 0, 0, 4)
+			inner.BackgroundTransparency = 1
+			inner.Parent = c
+			return inner
 		end
 
 		local function lbl(parent, text, size, pos, dim, color, font, align)
@@ -6696,23 +7096,11 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		local welcome = makeCard(1, 62)
 		welcome.Name = "Welcome"
-		local glow = Instance.new("Frame")
-		glow.Size = UDim2.new(0.6, 0, 1, 0)
-		glow.Position = UDim2.new(0.4, 0, 0, 0)
-		glow.BackgroundColor3 = currentThemeColor
-		glow.BorderSizePixel = 0
-		glow.Active = false
-		glow.Parent = welcome
-		table.insert(themeSliders, glow)
-		local glowGrad = Instance.new("UIGradient")
-		glowGrad.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.82)})
-		glowGrad.Parent = glow
-
 		local avatar = Instance.new("ImageLabel")
 		avatar.Name = "PlayerAvatar"
 		avatar.AnchorPoint = Vector2.new(0, 0.5)
 		avatar.Size = UDim2.new(0, 40, 0, 40)
-		avatar.Position = UDim2.new(0, 10, 0.5, -5)
+		avatar.Position = UDim2.new(0, 12, 0.5, 0)
 		avatar.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
 		avatar.BorderSizePixel = 0
 		avatar.Image = ""
@@ -6722,8 +7110,8 @@ function showMainPanel()
 		avc.CornerRadius = UDim.new(1, 0)
 		avc.Parent = avatar
 		local avs = Instance.new("UIStroke")
-		avs.Color = accentBlue
-		avs.Thickness = 1.5
+		avs.Color = CARD_STROKE
+		avs.Thickness = 1
 		avs.Parent = avatar
 
 		do
@@ -6736,19 +7124,6 @@ function showMainPanel()
 		pill(welcome, "Aetheris Hub", 58, 66).TextColor3 = accentBlue
 		pill(welcome, "Online", 128, 46, GOOD)
 		pill(welcome, "Universal", 178, 54, Color3.fromRGB(120, 200, 255))
-		do
-			-- faixa de destaque azul no topo do card
-			local strip = Instance.new("Frame")
-			strip.Size = UDim2.new(1, 0, 0, 2)
-			strip.BackgroundColor3 = Color3.new(1, 1, 1)
-			strip.BorderSizePixel = 0
-			strip.ZIndex = 3
-			strip.Parent = welcome
-			local sg = Instance.new("UIGradient")
-			sg.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(40, 90, 220)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(90, 190, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(40, 90, 220))})
-			sg.Parent = strip
-		end
-
 		task.spawn(function()
 			local ok, image = pcall(function()
 				return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
@@ -6759,93 +7134,52 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- 2) FPS / Ping + gráfico
 		-----------------------------------------------------------------
-		-- Jogos suportados
+		-- Rodapé: créditos + jogo e executores suportados, tudo num bloco só
 		do
-			local gm = makeCard(5, 30)
-			gm.Name = "SupportedGames"
-			lbl(gm, "JOGOS SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
-			local pid = game.PlaceId
-			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
-			local name = "Blox Fruits"
-			local width = 14 + #name * 5 + 6 + (here and 44 or 0)
-			local chip = Instance.new("Frame")
-			chip.Position = UDim2.new(0, 12, 0, 14)
-			chip.Size = UDim2.new(0, width, 0, 14)
-			chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
-			chip.BorderSizePixel = 0
-			chip.Parent = gm
-			local cc = Instance.new("UICorner")
-			cc.CornerRadius = UDim.new(0, 6)
-			cc.Parent = chip
-			local cs = Instance.new("UIStroke")
-			cs.Color = Color3.fromRGB(70, 90, 190)
-			cs.Transparency = 0.3
-			cs.Thickness = 1
-			cs.Parent = chip
-			local dot = Instance.new("Frame")
-			dot.Size = UDim2.new(0, 4, 0, 4)
-			dot.Position = UDim2.new(0, 6, 0.5, -2)
-			dot.BackgroundColor3 = here and GOOD or GRAY
-			dot.BorderSizePixel = 0
-			dot.Parent = chip
-			local dc = Instance.new("UICorner")
-			dc.CornerRadius = UDim.new(1, 0)
-			dc.Parent = dot
-			local t = lbl(chip, name .. (here and "  •  jogando agora" or ""), 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(220, 228, 250), Enum.Font.GothamBold)
-			AetherisBlueGradient(t, 0)
-		end
-
-		-- Executores suportados
-		do
-			local ex = makeCard(6, 30)
-			ex.Name = "SupportedExecutors"
-			lbl(ex, "EXECUTORES SUPORTADOS", 6, UDim2.new(0, 12, 0, 3), UDim2.new(1, -24, 0, 8), GRAY, Enum.Font.GothamBold)
-			local x = 14
-			for _, name in ipairs({"Delta", "Arceus X"}) do
-				local width = 14 + #name * 5 + 6
-				local chip = Instance.new("Frame")
-				chip.Position = UDim2.new(0, x, 0, 14)
-				chip.Size = UDim2.new(0, width, 0, 14)
-				chip.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
-				chip.BorderSizePixel = 0
-				chip.Parent = ex
-				local cc = Instance.new("UICorner")
-				cc.CornerRadius = UDim.new(0, 6)
-				cc.Parent = chip
-				local cs = Instance.new("UIStroke")
-				cs.Color = Color3.fromRGB(70, 90, 190)
-				cs.Transparency = 0.3
-				cs.Thickness = 1
-				cs.Parent = chip
-				local dot = Instance.new("Frame")
-				dot.Size = UDim2.new(0, 4, 0, 4)
-				dot.Position = UDim2.new(0, 6, 0.5, -2)
-				dot.BackgroundColor3 = GOOD
-				dot.BorderSizePixel = 0
-				dot.Parent = chip
-				local dc = Instance.new("UICorner")
-				dc.CornerRadius = UDim.new(1, 0)
-				dc.Parent = dot
-				local t = lbl(chip, name, 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(220, 228, 250), Enum.Font.GothamBold)
-				AetherisBlueGradient(t, 0)
-				x = x + width + 5
-			end
-		end
-
-		-- Créditos
-		do
-			local credits = makeCard(7, 34)
-			credits.Name = "Credits"
+			local about = makeCard(6, 52)
+			about.Name = "About"
 			local logo = Instance.new("ImageLabel")
 			logo.Size = UDim2.new(0, 22, 0, 22)
-			logo.Position = UDim2.new(0, 12, 0.5, -11)
+			logo.Position = UDim2.new(0, 12, 0, 1)
 			logo.BackgroundTransparency = 1
 			logo.Image = "rbxassetid://92797653374824"
 			logo.ScaleType = Enum.ScaleType.Fit
-			logo.Parent = credits
-			local nameL = lbl(credits, "Aetheris Hub", 11, UDim2.new(0, 42, 0, 5), UDim2.new(1, -52, 0, 14), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-			AetherisBlueGradient(nameL, 0)
-			lbl(credits, "Script feito por Noahzin", 8, UDim2.new(0, 42, 0, 19), UDim2.new(1, -52, 0, 12), GRAY, Enum.Font.GothamMedium)
+			logo.Parent = about
+			lbl(about, "Aetheris Hub", 11, UDim2.new(0, 40, 0, 1), UDim2.new(1, -52, 0, 13), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			lbl(about, "Script feito por Noahzin", 8, UDim2.new(0, 40, 0, 14), UDim2.new(1, -52, 0, 10), GRAY, Enum.Font.GothamMedium)
+			local pid = game.PlaceId
+			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
+			local x = 12
+			local function chip(name, dotColor)
+				local width = 14 + #name * 5 + 8
+				local c = Instance.new("Frame")
+				c.Position = UDim2.new(0, x, 0, 32)
+				c.Size = UDim2.new(0, width, 0, 14)
+				c.BackgroundColor3 = Color3.fromRGB(22, 30, 48)
+				c.BorderSizePixel = 0
+				c.Parent = about
+				local cc = Instance.new("UICorner")
+				cc.CornerRadius = UDim.new(0, 5)
+				cc.Parent = c
+				local cs = Instance.new("UIStroke")
+				cs.Color = Color3.fromRGB(40, 52, 76)
+				cs.Thickness = 1
+				cs.Parent = c
+				local dot = Instance.new("Frame")
+				dot.Size = UDim2.new(0, 4, 0, 4)
+				dot.Position = UDim2.new(0, 6, 0.5, -2)
+				dot.BackgroundColor3 = dotColor
+				dot.BorderSizePixel = 0
+				dot.Parent = c
+				local dc = Instance.new("UICorner")
+				dc.CornerRadius = UDim.new(1, 0)
+				dc.Parent = dot
+				lbl(c, name, 8, UDim2.new(0, 14, 0, 0), UDim2.new(1, -16, 1, 0), Color3.fromRGB(190, 200, 220), Enum.Font.GothamMedium)
+				x = x + width + 5
+			end
+			chip("Blox Fruits", here and GOOD or GRAY)
+			chip("Delta", GOOD)
+			chip("Arceus X", GOOD)
 		end
 
 		local acct = {}
@@ -14783,6 +15117,7 @@ end
 						local SEA3ONLY = {["Terrorshark"] = true, ["Fish Crew"] = true}
 						local WARN_IMAGE = "" -- se tiver o id de uma imagem de alerta, coloque aqui (ex.: "rbxassetid://123"); vazio = ícone desenhado
 						local sea3Tags = {}
+						local TAGS_ON = false -- etiquetas "Sea 3" / "Sea 2/3" escondidas (o bloqueio continua funcionando)
 						local function warnIcon(parent, px)
 							if WARN_IMAGE ~= "" then
 								local im = Instance.new("ImageLabel")
@@ -14846,7 +15181,7 @@ end
 							tl.Parent = tag
 							if txt then return tag end
 							table.insert(sea3Tags, tag)
-							tag.Visible = seaNum() ~= 3
+							tag.Visible = TAGS_ON and seaNum() ~= 3
 							return tag
 						end
 						local function grabRows(build)
@@ -14935,7 +15270,7 @@ end
 									rb.TextXAlignment = Enum.TextXAlignment.Left
 									local pd = Instance.new("UIPadding")
 									pd.PaddingLeft = UDim.new(0, 8)
-									pd.PaddingRight = UDim.new(0, 62)
+									pd.PaddingRight = UDim.new(0, 8)
 									pd.Parent = rb
 									chips[t].tag = sea3Tag(rb, -4)
 								end
@@ -15302,11 +15637,11 @@ table.insert(o, {label = lab, value = b[1]})
 						task.spawn(function()
 							while screenGui and screenGui.Parent do
 								for _, it in ipairs(SEATAGS) do
-									if it.tag and it.tag.Parent then it.tag.Visible = it.cond() end
+									if it.tag and it.tag.Parent then it.tag.Visible = TAGS_ON and it.cond() end
 								end
 								local off = seaNum() ~= 3
 								for _, tg in ipairs(sea3Tags) do
-									if tg.Parent then tg.Visible = off end
+									if tg.Parent then tg.Visible = TAGS_ON and off end
 								end
 								pcall(function() if chipsRefresh then chipsRefresh() end end)
 								task.wait(2)
@@ -20480,8 +20815,8 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== seções =====
-			local secF = createSection(srvPage, "Filtros", sectionIcons.Filters)
-			local secL = createSection(srvPage, "Servidores", sectionIcons.World)
+			local secF = createSection(srvPage, "Servidores", sectionIcons.World)
+			local secL = secF -- tudo no mesmo card
 
 			local function label(parent, text, size, color, bold)
 				local l = Instance.new("TextLabel")
@@ -20496,8 +20831,29 @@ table.insert(o, {label = lab, value = b[1]})
 				return l
 			end
 
+			local function subHeader(text, order)
+				local h = Instance.new("TextLabel")
+				h.Size = UDim2.new(1, 0, 0, 14)
+				h.BackgroundTransparency = 1
+				h.Font = Enum.Font.GothamBold
+				h.TextSize = 8
+				h.TextColor3 = Color3.fromRGB(110, 120, 145)
+				h.TextXAlignment = Enum.TextXAlignment.Left
+				h.Text = text
+				h.LayoutOrder = order
+				h.Parent = secF
+				return h
+			end
+
+			-- barra do topo: quantos servidores aparecem + botão Atualizar
+			local topBar = Instance.new("Frame")
+			topBar.Name = "ServerTopBar"
+			topBar.Size = UDim2.new(1, 0, 0, 26)
+			topBar.BackgroundTransparency = 1
+			topBar.LayoutOrder = -10
+			topBar.Parent = secF
 			local status = Instance.new("TextLabel")
-			status.Size = UDim2.new(1, 0, 0, 18)
+			status.Size = UDim2.new(1, -92, 1, 0)
 			status.BackgroundTransparency = 1
 			status.Font = Enum.Font.Gotham
 			status.TextSize = 10
@@ -20505,7 +20861,22 @@ table.insert(o, {label = lab, value = b[1]})
 			status.TextXAlignment = Enum.TextXAlignment.Left
 			status.TextTruncate = Enum.TextTruncate.AtEnd
 			status.Text = "Toque em Atualizar para carregar os servidores"
-			status.Parent = secL
+			status.Parent = topBar
+			local bRef = Instance.new("TextButton")
+			bRef.Size = UDim2.new(0, 86, 0, 22)
+			bRef.AnchorPoint = Vector2.new(1, 0.5)
+			bRef.Position = UDim2.new(1, 0, 0.5, 0)
+			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
+			bRef.BorderSizePixel = 0
+			bRef.Font = Enum.Font.GothamBold
+			bRef.TextSize = 10
+			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
+			bRef.Text = "Atualizar"
+			bRef.Parent = topBar
+			local bRefC = Instance.new("UICorner")
+			bRefC.CornerRadius = UDim.new(0, 7)
+			bRefC.Parent = bRef
+			subHeader("FILTROS", -9)
 
 			-- ===== linhas da lista (reaproveitadas) =====
 			local MAXROWS = 50
@@ -20720,23 +21091,6 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== controles =====
-			local rowBtn = Instance.new("Frame")
-			rowBtn.Size = UDim2.new(1, 0, 0, 30)
-			rowBtn.BackgroundTransparency = 1
-			rowBtn.LayoutOrder = 1
-			rowBtn.Parent = secF
-			local bRef = Instance.new("TextButton")
-			bRef.Size = UDim2.new(1, 0, 1, -4)
-			bRef.BackgroundColor3 = Color3.fromRGB(30, 80, 120)
-			bRef.BorderSizePixel = 0
-			bRef.Font = Enum.Font.GothamBold
-			bRef.TextSize = 11
-			bRef.TextColor3 = Color3.fromRGB(235, 245, 255)
-			bRef.Text = "Atualizar lista"
-			bRef.Parent = rowBtn
-			local bc = Instance.new("UICorner")
-			bc.CornerRadius = UDim.new(0, 8)
-			bc.Parent = bRef
 			bRef.MouseButton1Click:Connect(refresh)
 
 			local function dd(prefix, getOpts, getLabel, onPick, rows)
@@ -20784,7 +21138,9 @@ table.insert(o, {label = lab, value = b[1]})
 			info.TextXAlignment = Enum.TextXAlignment.Left
 			info.TextYAlignment = Enum.TextYAlignment.Top
 			info.Text = "Mirage e fruta só aparecem para servidores em que você já esteve com o hub (o jogo não informa isso na lista). O servidor atual mostra ao vivo."
+			info.LayoutOrder = 5
 			info.Parent = secF
+			subHeader("SERVIDORES", 9)
 
 			-- botão Entrar de cada linha (criadas sob demanda no render; liga aqui depois que existirem)
 			task.spawn(function()
