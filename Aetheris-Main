@@ -196,7 +196,7 @@ borderGrad.Color = ColorSequence.new({
 })
 borderGrad.Parent = border
 
--- luzes de fundo
+-- luzes de fundo (ficam sempre dentro do painel)
 local function orb(color, size, x, y)
 	local o = frame(card, UDim2.new(x, 0, y, 0), UDim2.new(0, size, 0, size), color, 0.85)
 	o.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -206,10 +206,10 @@ local function orb(color, size, x, y)
 	g.Parent = o
 	return o
 end
-local orb1 = orb(ACCENT, 300, 0.2, 0.25)
-local orb2 = orb(ACCENT2, 340, 0.85, 0.85)
-TweenService:Create(orb1, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.4, 0, 0.45, 0)}):Play()
-TweenService:Create(orb2, TweenInfo.new(7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.65, 0, 0.6, 0)}):Play()
+local orb1 = orb(ACCENT, 180, 0.25, 0.35)
+local orb2 = orb(ACCENT2, 200, 0.72, 0.62)
+TweenService:Create(orb1, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.4, 0, 0.55, 0)}):Play()
+TweenService:Create(orb2, TweenInfo.new(7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.8, 0, 0.7, 0)}):Play()
 
 -- ===== barra do topo =====
 local top = frame(card, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 68), nil)
@@ -222,7 +222,6 @@ logoSmall.ScaleType = Enum.ScaleType.Fit
 logoSmall.Parent = top
 text(top, "Aetheris", 18, UDim2.new(0, 74, 0, 12), UDim2.new(0, 110, 0, 24), TEXT, Enum.Font.GothamBold)
 text(top, "Hub · v" .. VERSION, 11, UDim2.new(0, 74, 0, 35), UDim2.new(0, 110, 0, 16), MUTED)
-frame(top, UDim2.new(0, 196, 0, 18), UDim2.new(0, 1, 0, 32), STROKE, 0.2)
 
 -- abas
 local pages, tabs = {}, {}
@@ -288,11 +287,6 @@ local function tab(name, label, set, iconName, w)
 	tabX = tabX + w + 8
 	return b
 end
-tab("key", "Get Key", "lucide", "key-round", 112)
-tab("discord", "Discord", "simple-icons", "discord", 116)
-tab("youtube", "YouTube", "simple-icons", "youtube", 116)
-tab("info", "Informações", "lucide", "info", 136)
-
 -- minimizar / fechar
 local function iconButton(name, xOff)
 	local b = Instance.new("TextButton")
@@ -321,7 +315,6 @@ local function iconButton(name, xOff)
 	return b
 end
 local closeBtn = iconButton("x", -18)
-local minBtn = iconButton("minus", -58)
 
 -- ===== corpo (painel esquerdo + painel direito + barra de status) =====
 local body = frame(card, UDim2.new(0, 0, 0, 68), UDim2.new(1, 0, 1, -68), nil)
@@ -510,7 +503,7 @@ input.FocusLost:Connect(function()
 	refreshMask()
 end)
 
-local verifyBtn, verifyTxt = mkButton(pKey, "Verificar Key", "lucide", "circle-check", UDim2.new(0, 16, 0, 148), UDim2.new(1, -32, 0, 46), true)
+local verifyBtn, verifyTxt = mkButton(pKey, "Verificar Key", "lucide", "circle-check", UDim2.new(0, 194, 0, 148), UDim2.new(1, -210, 0, 46), true)
 -- brilho que passa sobre o botão
 do
 	local shine = frame(verifyBtn, UDim2.new(-0.3, 0, 0.5, 0), UDim2.new(0, 34, 2, 0), Color3.new(1, 1, 1), 0.82)
@@ -551,38 +544,13 @@ infoCard(1, "simple-icons", "discord", "Discord", "Entre no nosso servidor para 
 infoCard(2, "simple-icons", "youtube", "YouTube", "Confira nossos vídeos e fique por dentro!", "Acessar", YOUTUBE, function() copyLink(YOUTUBE_URL, "YouTube") end)
 infoCard(3, "lucide", "star", "Suporte", "Precisa de ajuda? Entre em contato!", "Abrir Discord", ACCENT2, function() copyLink(DISCORD_URL, "Discord") end)
 
--- ===== páginas: Discord / YouTube / Informações =====
-local function simplePage(name, set, iconName, titleRich, subtitle, tint, url, what)
-	local p = newPage(name)
-	header(p, set, iconName, titleRich, subtitle, tint)
-	local b = mkButton(p, "Copiar link do " .. what, "lucide", "copy", UDim2.new(0, 16, 0, 120), UDim2.new(1, -32, 0, 46), true)
-	b.MouseButton1Click:Connect(function() copyLink(url, what) end)
-	local hint = text(p, url, 11, UDim2.new(0, 22, 0, 176), UDim2.new(1, -44, 0, 16), MUTED, Enum.Font.Gotham, Enum.TextXAlignment.Center)
-	hint.TextTruncate = Enum.TextTruncate.AtEnd
-	return p
-end
-simplePage("discord", "simple-icons", "discord", 'Nosso <font color="#7c8cff">Discord</font>', "Comunidade, novidades e suporte.", DISCORD, DISCORD_URL, "Discord")
-simplePage("youtube", "simple-icons", "youtube", 'Nosso <font color="#ff5560">YouTube</font>', "Tutoriais, vídeos e atualizações.", YOUTUBE, YOUTUBE_URL, "YouTube")
-do
-	local p = newPage("info")
-	header(p, "lucide", "info", 'Como <font color="#a878ff">funciona</font>', "Pegue sua key em poucos passos.")
-	local steps = {
-		"1.  Clique em Get Key e copie o link da key.",
-		"2.  Abra o link no navegador e conclua as etapas.",
-		"3.  Cole a key e clique em Verificar Key.",
-		"A key válida fica salva até o tempo dela acabar.",
-	}
-	for i, s in ipairs(steps) do
-		local l = text(p, s, 12, UDim2.new(0, 28, 0, 100 + (i - 1) * 30), UDim2.new(1, -56, 0, 24), i == 4 and MUTED or TEXT, Enum.Font.GothamMedium)
-		l.TextTruncate = Enum.TextTruncate.AtEnd
-	end
-end
-
 -- botão "Get Key" copia o link da key (a aba Get Key é a principal; o ícone de chave do cabeçalho também)
-local getKeyLink = frame(pKey, UDim2.new(1, -150, 0, 28), UDim2.new(0, 128, 0, 30), nil)
-local getBtn = mkButton(getKeyLink, "Copiar link", "lucide", "key-round", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), false, ACCENT2)
-for _, d in ipairs(getBtn:GetDescendants()) do
-	if d:IsA("ImageLabel") and d.Image == "" then end
+local getBtn = mkButton(pKey, "Get Key", "lucide", "key-round", UDim2.new(0, 16, 0, 148), UDim2.new(0, 170, 0, 46), true)
+do
+	local g = getBtn:FindFirstChildOfClass("UIGradient")
+	if g then g:Destroy() end
+	getBtn.BackgroundColor3 = Color3.fromRGB(34, 25, 70)
+	stroke(getBtn, ACCENT2, 1.4, 0)
 end
 getBtn.MouseButton1Click:Connect(function()
 	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
@@ -638,14 +606,6 @@ local spin = RunService.Heartbeat:Connect(function(dt)
 	ringGrad.Rotation = (ringGrad.Rotation + dt * 120) % 360
 end)
 gui.Destroying:Connect(function() spin:Disconnect() end)
-
-local minimized = false
-minBtn.MouseButton1Click:Connect(function()
-	minimized = not minimized
-	if minimized then body.Visible = false end
-	TweenService:Create(fit, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = UDim2.new(0, W, 0, minimized and 68 or H)}):Play()
-	if not minimized then task.delay(0.15, function() body.Visible = true end) end
-end)
 
 do
 	local dragging, startMouse, startPos
