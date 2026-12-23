@@ -25,7 +25,28 @@ local function onAuthenticated(result)
 	-- >>> COLOQUE AQUI O SEU CÓDIGO PROTEGIDO <<<
 end
 
--- ===== interface =====
+-- ===== key salva: se ainda estiver válida, entra direto, sem mostrar a tela =====
+local preAuthed, preResult = false, nil
+do
+	local saved
+	pcall(function() if readfile and isfile and isfile(KEY_FILE) then saved = readfile(KEY_FILE) end end)
+	saved = saved and tostring(saved):gsub("%s+", "") or nil
+	if saved and #saved >= 6 then
+		local ok, result = pcall(function() return PUSL.validate(saved) end)
+		if ok and type(result) == "table" and result.success then
+			preAuthed, preResult = true, result
+		else
+			-- expirou (ou foi revogada): apaga e pede uma nova
+			pcall(function() if delfile and isfile and isfile(KEY_FILE) then delfile(KEY_FILE) end end)
+		end
+	end
+end
+if preAuthed then
+	onAuthenticated(preResult)
+end
+
+if not preAuthed then
+-- ===== interface (só aparece quando não há key válida salva) =====
 local old = (gethui and gethui() or game:GetService("CoreGui")):FindFirstChild("AetherisKeyUI")
 if old then old:Destroy() end
 
@@ -273,10 +294,9 @@ local function validate(key, silent)
 		setStatus(result.isPremium and "Key válida • Premium" or "Key válida!", GOOD)
 		task.delay(0.8, function() close() end)
 	else
-		setStatus(silent and "Sua key salva expirou. Pegue uma nova." or "Key inválida ou expirada.", BAD)
+		setStatus("Key inválida ou expirada.", BAD)
 		TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = BAD}):Play()
 		task.delay(1.2, function() if boxStroke.Parent then TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = STROKE}):Play() end end)
-		if silent then pcall(function() if delfile and isfile and isfile(KEY_FILE) then delfile(KEY_FILE) end end) end
 	end
 end
 
@@ -303,21 +323,11 @@ closeBtn.MouseButton1Click:Connect(function()
 	close()
 end)
 
--- key salva: valida sozinho ao abrir
-task.spawn(function()
-	task.wait(0.6)
-	local saved
-	pcall(function() if readfile and isfile and isfile(KEY_FILE) then saved = readfile(KEY_FILE) end end)
-	if saved and #saved >= 6 then
-		input.Text = saved
-		validate(saved, true)
-	end
-end)
-
 -- o script só continua depois da validação: fechou sem key válida = para aqui
 repeat task.wait(0.1) until not gui.Parent
 if not authed then return end
 onAuthenticated(lastResult)
+end
 
 -- ============================================================
 -- AETHERIS HUB — Loader
