@@ -1,13 +1,17 @@
 -- Aetheris Hub | Tela de Get Key (Panda Auth - PUSL-V4)
--- Cole este arquivo no TOPO do seu script protegido. Tudo que vem DEPOIS da tela só roda com a key válida.
+-- Cole este arquivo no TOPO do seu script protegido. Tudo que vem DEPOIS só roda com a key válida.
 -- Não faz parte do Aetheris Hub: é um arquivo separado.
 
 local SERVICE_ID = "aetherishub"
-local KEY_FILE = "AetherisHub_Key.txt" -- a key válida fica salva aqui (apague para pedir de novo)
+local KEY_FILE = "AetherisHub_Key.txt"                 -- a key válida fica salva aqui
+local DISCORD_URL = "https://discord.gg/fdwvcY553m"   -- << troque pelo seu convite do Discord
+local YOUTUBE_URL = "https://www.youtube.com/@AetherisCommunity_Oficial"   -- << troque pelo link do seu canal
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 
 -- biblioteca Panda
@@ -36,7 +40,6 @@ do
 		if ok and type(result) == "table" and result.success then
 			preAuthed, preResult = true, result
 		else
-			-- expirou (ou foi revogada): apaga e pede uma nova
 			pcall(function() if delfile and isfile and isfile(KEY_FILE) then delfile(KEY_FILE) end end)
 		end
 	end
@@ -47,7 +50,8 @@ end
 
 if not preAuthed then
 -- ===== interface (só aparece quando não há key válida salva) =====
-local old = (gethui and gethui() or game:GetService("CoreGui")):FindFirstChild("AetherisKeyUI")
+local root = (gethui and gethui()) or game:GetService("CoreGui")
+local old = root:FindFirstChild("AetherisKeyUI")
 if old then old:Destroy() end
 
 local gui = Instance.new("ScreenGui")
@@ -56,13 +60,14 @@ gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = true
 gui.DisplayOrder = 2147483647
 pcall(function() gui.AutoLocalize = false end)
-local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
+local okParent = pcall(function() gui.Parent = root end)
 if not okParent or not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
 
-local BG, PANEL, STROKE = Color3.fromRGB(8, 10, 18), Color3.fromRGB(16, 20, 33), Color3.fromRGB(36, 44, 68)
-local ACCENT, ACCENT2 = Color3.fromRGB(96, 140, 255), Color3.fromRGB(160, 110, 255)
-local TEXT, MUTED = Color3.fromRGB(235, 239, 250), Color3.fromRGB(125, 135, 162)
+local BG, PANEL, STROKE = Color3.fromRGB(6, 8, 15), Color3.fromRGB(15, 19, 32), Color3.fromRGB(38, 46, 72)
+local ACCENT, ACCENT2 = Color3.fromRGB(96, 140, 255), Color3.fromRGB(170, 110, 255)
+local TEXT, MUTED = Color3.fromRGB(236, 240, 252), Color3.fromRGB(128, 138, 166)
 local GOOD, BAD, WARN = Color3.fromRGB(80, 220, 130), Color3.fromRGB(240, 90, 100), Color3.fromRGB(240, 190, 70)
+local DISCORD, YOUTUBE = Color3.fromRGB(88, 101, 242), Color3.fromRGB(235, 50, 60)
 
 local function round(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o return c end
 local function stroke(o, col, th, tr) local s = Instance.new("UIStroke") s.Color = col s.Thickness = th or 1 s.Transparency = tr or 0 s.Parent = o return s end
@@ -80,6 +85,57 @@ local function text(parent, str, size, pos, dim, color, font, align)
 	return l
 end
 
+-- ===== ícones (Lucide + Simple Icons via Iconify → PNG; baixados uma vez e guardados) =====
+local function enc(s) return HttpService:UrlEncode(s) end
+local function iconUrls(set, name)
+	local svg = "https://api.iconify.design/" .. set .. "/" .. name .. ".svg?color=%23ffffff"
+	local q = "&output=png&w=96&h=96"
+	return {"https://wsrv.nl/?url=" .. enc(svg) .. q, "https://images.weserv.nl/?url=" .. enc(svg) .. q}
+end
+local function isPng(d) return type(d) == "string" and #d > 100 and d:sub(2, 4) == "PNG" end
+local function loadIcon(img, set, name)
+	task.spawn(function()
+		local path = "AetherisHub/kicon_" .. set .. "_" .. name .. ".png"
+		pcall(function() if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end end)
+		local data
+		pcall(function() if isfile and isfile(path) then data = readfile(path) end end)
+		if not isPng(data) then
+			data = nil
+			for _, url in ipairs(iconUrls(set, name)) do
+				local req = (syn and syn.request) or request or http_request or (http and http.request)
+				if req then
+					local ok, res = pcall(req, {Url = url, Method = "GET"})
+					if ok and res and isPng(res.Body) then data = res.Body break end
+				end
+				if not data then
+					local ok, b = pcall(function() return game:HttpGet(url) end)
+					if ok and isPng(b) then data = b break end
+				end
+			end
+			if data then pcall(function() writefile(path, data) end) end
+		end
+		if data then
+			local getAsset = getcustomasset or getsynasset
+			local ok, asset = pcall(function() return getAsset(path) end)
+			if ok and asset and img.Parent then
+				img.Image = asset
+				TweenService:Create(img, TweenInfo.new(0.3), {ImageTransparency = 0}):Play()
+			end
+		end
+	end)
+end
+local function iconLabel(parent, set, name, size, color)
+	local i = Instance.new("ImageLabel")
+	i.BackgroundTransparency = 1
+	i.Size = UDim2.new(0, size, 0, size)
+	i.ImageTransparency = 1
+	i.ImageColor3 = color or Color3.new(1, 1, 1)
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Parent = parent
+	loadIcon(i, set, name)
+	return i
+end
+
 -- fundo escurecido
 local dim = Instance.new("Frame")
 dim.Size = UDim2.new(1, 0, 1, 0)
@@ -87,142 +143,294 @@ dim.BackgroundColor3 = BG
 dim.BackgroundTransparency = 1
 dim.BorderSizePixel = 0
 dim.Parent = gui
-TweenService:Create(dim, TweenInfo.new(0.4), {BackgroundTransparency = 0.35}):Play()
+TweenService:Create(dim, TweenInfo.new(0.45), {BackgroundTransparency = 0.3}):Play()
 
--- cartão central
+-- cartão central (mais largo)
 local card = Instance.new("Frame")
 card.Name = "Card"
 card.AnchorPoint = Vector2.new(0.5, 0.5)
-card.Position = UDim2.new(0.5, 0, 0.5, 18)
-card.Size = UDim2.new(0, 340, 0, 262)
+card.Position = UDim2.new(0.5, 0, 0.5, 22)
+card.Size = UDim2.new(0, 440, 0, 348)
 card.BackgroundColor3 = PANEL
 card.BackgroundTransparency = 1
 card.BorderSizePixel = 0
+card.ClipsDescendants = true
 card.Parent = gui
-round(card, 16)
-local cardStroke = stroke(card, STROKE, 1.2, 1)
+round(card, 18)
 do
 	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(Color3.fromRGB(26, 31, 50), Color3.fromRGB(12, 15, 26))
-	g.Rotation = 60
+	g.Color = ColorSequence.new(Color3.fromRGB(24, 29, 48), Color3.fromRGB(11, 14, 25))
+	g.Rotation = 65
 	g.Parent = card
 end
 local scale = Instance.new("UIScale")
-scale.Scale = 0.94
+scale.Scale = 0.92
 scale.Parent = card
 
--- faixa de brilho no topo (degradê azul → roxo)
+-- borda com degradê girando
+local border = stroke(card, Color3.new(1, 1, 1), 1.6, 1)
+local borderGrad = Instance.new("UIGradient")
+borderGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, ACCENT), ColorSequenceKeypoint.new(0.35, STROKE),
+	ColorSequenceKeypoint.new(0.65, STROKE), ColorSequenceKeypoint.new(1, ACCENT2),
+})
+borderGrad.Parent = border
+
+-- orbes de luz ao fundo (flutuam devagar)
+local function orb(color, size, x, y)
+	local o = Instance.new("Frame")
+	o.AnchorPoint = Vector2.new(0.5, 0.5)
+	o.Size = UDim2.new(0, size, 0, size)
+	o.Position = UDim2.new(x, 0, y, 0)
+	o.BackgroundColor3 = color
+	o.BackgroundTransparency = 0.88
+	o.BorderSizePixel = 0
+	o.ZIndex = 0
+	o.Parent = card
+	round(o, size)
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1)})
+	g.Rotation = 45
+	g.Parent = o
+	return o
+end
+local orb1 = orb(ACCENT, 190, 0.12, 0.15)
+local orb2 = orb(ACCENT2, 220, 0.9, 0.85)
+TweenService:Create(orb1, TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.28, 0, 0.3, 0)}):Play()
+TweenService:Create(orb2, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.72, 0, 0.7, 0)}):Play()
+
+-- faixa de brilho no topo
 local glow = Instance.new("Frame")
 glow.Size = UDim2.new(1, 0, 0, 3)
 glow.BackgroundColor3 = Color3.new(1, 1, 1)
 glow.BorderSizePixel = 0
 glow.BackgroundTransparency = 1
 glow.Parent = card
-round(glow, 3)
 do
 	local g = Instance.new("UIGradient")
 	g.Color = ColorSequence.new(ACCENT, ACCENT2)
 	g.Parent = glow
 end
 
--- logo + título
+-- logo com anel girando
+local logoWrap = Instance.new("Frame")
+logoWrap.AnchorPoint = Vector2.new(0.5, 0)
+logoWrap.Position = UDim2.new(0.5, 0, 0, 18)
+logoWrap.Size = UDim2.new(0, 60, 0, 60)
+logoWrap.BackgroundTransparency = 1
+logoWrap.Parent = card
+local ring = Instance.new("Frame")
+ring.Size = UDim2.new(1, 0, 1, 0)
+ring.BackgroundTransparency = 1
+ring.Parent = logoWrap
+round(ring, 30)
+local ringStroke = stroke(ring, Color3.new(1, 1, 1), 2, 1)
+local ringGrad = Instance.new("UIGradient")
+ringGrad.Color = ColorSequence.new(ACCENT, ACCENT2)
+ringGrad.Parent = ringStroke
 local logo = Instance.new("ImageLabel")
-logo.AnchorPoint = Vector2.new(0.5, 0)
-logo.Position = UDim2.new(0.5, 0, 0, 20)
-logo.Size = UDim2.new(0, 46, 0, 46)
+logo.AnchorPoint = Vector2.new(0.5, 0.5)
+logo.Position = UDim2.new(0.5, 0, 0.5, 0)
+logo.Size = UDim2.new(0, 38, 0, 38)
 logo.BackgroundTransparency = 1
 logo.Image = "rbxassetid://92797653374824"
 logo.ImageTransparency = 1
 logo.ScaleType = Enum.ScaleType.Fit
-logo.Parent = card
-local title = text(card, "Aetheris Hub", 18, UDim2.new(0, 0, 0, 72), UDim2.new(1, 0, 0, 22), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+logo.Parent = logoWrap
+TweenService:Create(logo, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.new(0, 42, 0, 42)}):Play()
+
+local title = text(card, "Aetheris Hub", 21, UDim2.new(0, 0, 0, 86), UDim2.new(1, 0, 0, 26), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 title.TextTransparency = 1
-local sub = text(card, "Insira sua key para continuar", 10, UDim2.new(0, 0, 0, 95), UDim2.new(1, 0, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+do
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 205, 255))
+	g.Rotation = 90
+	g.Parent = title
+end
+local sub = text(card, "Insira sua key para continuar", 11, UDim2.new(0, 0, 0, 113), UDim2.new(1, 0, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
 sub.TextTransparency = 1
 
--- campo da key
+-- campo da key (com ícone)
 local box = Instance.new("Frame")
-box.Position = UDim2.new(0, 24, 0, 124)
-box.Size = UDim2.new(1, -48, 0, 38)
-box.BackgroundColor3 = Color3.fromRGB(10, 13, 23)
+box.Position = UDim2.new(0, 28, 0, 142)
+box.Size = UDim2.new(1, -56, 0, 42)
+box.BackgroundColor3 = Color3.fromRGB(9, 12, 22)
 box.BackgroundTransparency = 1
 box.BorderSizePixel = 0
 box.Parent = card
-round(box, 10)
+round(box, 11)
 local boxStroke = stroke(box, STROKE, 1, 1)
+local keyIcon = iconLabel(box, "lucide", "key-round", 17, MUTED)
+keyIcon.AnchorPoint = Vector2.new(0, 0.5)
+keyIcon.Position = UDim2.new(0, 14, 0.5, 0)
 local input = Instance.new("TextBox")
 input.BackgroundTransparency = 1
-input.Position = UDim2.new(0, 12, 0, 0)
-input.Size = UDim2.new(1, -24, 1, 0)
+input.Position = UDim2.new(0, 42, 0, 0)
+input.Size = UDim2.new(1, -54, 1, 0)
 input.Font = Enum.Font.GothamMedium
 input.PlaceholderText = "Cole sua key aqui..."
-input.PlaceholderColor3 = Color3.fromRGB(90, 100, 128)
+input.PlaceholderColor3 = Color3.fromRGB(90, 100, 130)
 input.Text = ""
 input.TextColor3 = TEXT
-input.TextSize = 12
+input.TextSize = 13
 input.TextXAlignment = Enum.TextXAlignment.Left
 input.ClearTextOnFocus = false
 input.TextTransparency = 1
 input.Parent = box
-input.Focused:Connect(function() TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT}):Play() end)
-input.FocusLost:Connect(function() TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play() end)
+input.Focused:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT}):Play()
+	TweenService:Create(keyIcon, TweenInfo.new(0.15), {ImageColor3 = ACCENT}):Play()
+end)
+input.FocusLost:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play()
+	TweenService:Create(keyIcon, TweenInfo.new(0.15), {ImageColor3 = MUTED}):Play()
+end)
 
--- botões
-local function button(label, x, w, primary)
+-- botão com ícone + texto centralizados, hover/press suaves
+local function button(label, set, iconName, x, y, w, h, bg, primary)
 	local b = Instance.new("TextButton")
-	b.Position = UDim2.new(x, x > 0 and 4 or 0, 0, 174)
-	b.Size = UDim2.new(w, -4, 0, 36)
-	b.BackgroundColor3 = primary and ACCENT or Color3.fromRGB(28, 34, 54)
+	b.Position = UDim2.new(x, x > 0 and 4 or 0, 0, y)
+	b.Size = UDim2.new(w, -4, 0, h)
+	b.BackgroundColor3 = bg
 	b.BackgroundTransparency = 1
 	b.BorderSizePixel = 0
 	b.AutoButtonColor = false
-	b.Font = Enum.Font.GothamBold
-	b.Text = label
-	b.TextSize = 12
-	b.TextColor3 = primary and Color3.new(1, 1, 1) or TEXT
-	b.TextTransparency = 1
+	b.Text = ""
+	b.ClipsDescendants = true
 	b.Parent = card
-	round(b, 10)
+	round(b, 11)
+	local bs = stroke(b, primary and Color3.new(1, 1, 1) or STROKE, 1, primary and 1 or 0)
+	local bscale = Instance.new("UIScale")
+	bscale.Parent = b
 	if primary then
 		local g = Instance.new("UIGradient")
 		g.Color = ColorSequence.new(ACCENT, ACCENT2)
 		g.Rotation = 20
 		g.Parent = b
-	else
-		stroke(b, STROKE, 1, 0)
 	end
-	b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.new(w, -4, 0, 38), Position = UDim2.new(x, x > 0 and 4 or 0, 0, 173)}):Play() end)
-	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.new(w, -4, 0, 36), Position = UDim2.new(x, x > 0 and 4 or 0, 0, 174)}):Play() end)
-	return b
+	local content = Instance.new("Frame")
+	content.BackgroundTransparency = 1
+	content.Size = UDim2.new(1, 0, 1, 0)
+	content.Parent = b
+	local cl = Instance.new("UIListLayout")
+	cl.FillDirection = Enum.FillDirection.Horizontal
+	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cl.VerticalAlignment = Enum.VerticalAlignment.Center
+	cl.Padding = UDim.new(0, 8)
+	cl.Parent = content
+	local ic = iconLabel(content, set, iconName, 16)
+	ic.LayoutOrder = 1
+	local tl = Instance.new("TextLabel")
+	tl.LayoutOrder = 2
+	tl.BackgroundTransparency = 1
+	tl.AutomaticSize = Enum.AutomaticSize.X
+	tl.Size = UDim2.new(0, 0, 1, 0)
+	tl.Font = Enum.Font.GothamBold
+	tl.Text = label
+	tl.TextSize = 12
+	tl.TextColor3 = TEXT
+	tl.TextTransparency = 1
+	tl.Parent = content
+	b.MouseEnter:Connect(function()
+		TweenService:Create(bscale, TweenInfo.new(0.12), {Scale = 1.03}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Color = primary and Color3.new(1, 1, 1) or ACCENT, Transparency = primary and 0.5 or 0}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(bscale, TweenInfo.new(0.12), {Scale = 1}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Color = primary and Color3.new(1, 1, 1) or STROKE, Transparency = primary and 1 or 0}):Play()
+	end)
+	b.MouseButton1Down:Connect(function() TweenService:Create(bscale, TweenInfo.new(0.06), {Scale = 0.96}):Play() end)
+	b.MouseButton1Up:Connect(function() TweenService:Create(bscale, TweenInfo.new(0.1), {Scale = 1.03}):Play() end)
+	return b, tl, ic
 end
-local getBtn = button("Get Key", 0, 0.5, false)
-local verifyBtn = button("Verificar", 0.5, 0.5, true)
+local getBtn, getTxt = button("Get Key", "lucide", "key-round", 0, 196, 0.5, 40, Color3.fromRGB(26, 32, 52), false)
+local verifyBtn, verifyTxt = button("Verificar", "lucide", "shield-check", 0.5, 196, 0.5, 40, ACCENT, true)
+-- os botões ocupam a largura útil do cartão (28px de margem)
+for _, b in ipairs({getBtn, verifyBtn}) do
+	b.Size = UDim2.new(0.5, -18, 0, 40)
+end
+getBtn.Position = UDim2.new(0, 28, 0, 196)
+verifyBtn.Position = UDim2.new(0.5, 4, 0, 196)
 
-local status = text(card, "", 10, UDim2.new(0, 24, 0, 220), UDim2.new(1, -48, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-local footer = text(card, "Aetheris Hub • protegido por Panda Auth", 8, UDim2.new(0, 0, 1, -18), UDim2.new(1, 0, 0, 12), Color3.fromRGB(80, 90, 118), Enum.Font.Gotham, Enum.TextXAlignment.Center)
+-- brilho que passa sobre o botão Verificar
+do
+	local shine = Instance.new("Frame")
+	shine.BackgroundColor3 = Color3.new(1, 1, 1)
+	shine.BackgroundTransparency = 0.8
+	shine.BorderSizePixel = 0
+	shine.Rotation = 20
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.Size = UDim2.new(0, 26, 2, 0)
+	shine.Position = UDim2.new(-0.3, 0, 0.5, 0)
+	shine.ZIndex = 5
+	shine.Parent = verifyBtn
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
+	g.Parent = shine
+	task.spawn(function()
+		while shine.Parent do
+			shine.Position = UDim2.new(-0.3, 0, 0.5, 0)
+			TweenService:Create(shine, TweenInfo.new(0.9, Enum.EasingStyle.Quad), {Position = UDim2.new(1.3, 0, 0.5, 0)}):Play()
+			task.wait(3.2)
+		end
+	end)
+end
+
+-- divisor "COMUNIDADE"
+do
+	local function line(xs, xo, w)
+		local l = Instance.new("Frame")
+		l.AnchorPoint = Vector2.new(0, 0.5)
+		l.Position = UDim2.new(xs, xo, 0, 258)
+		l.Size = UDim2.new(w, -28 - 44, 0, 1)
+		l.BackgroundColor3 = STROKE
+		l.BorderSizePixel = 0
+		l.Parent = card
+		return l
+	end
+	local l1 = line(0, 28, 0.5)
+	local l2 = line(0.5, 44, 0.5)
+	text(card, "COMUNIDADE", 8, UDim2.new(0.5, -40, 0, 251), UDim2.new(0, 80, 0, 14), Color3.fromRGB(95, 105, 135), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+end
+
+-- botões sociais: copiam o link
+local discBtn = button("Discord", "simple-icons", "discord", 0, 270, 0.5, 38, Color3.fromRGB(34, 40, 88), false)
+local ytBtn = button("YouTube", "simple-icons", "youtube", 0.5, 270, 0.5, 38, Color3.fromRGB(70, 24, 32), false)
+for _, b in ipairs({discBtn, ytBtn}) do b.Size = UDim2.new(0.5, -18, 0, 38) end
+discBtn.Position = UDim2.new(0, 28, 0, 270)
+ytBtn.Position = UDim2.new(0.5, 4, 0, 270)
+for btn, col in pairs({[discBtn] = DISCORD, [ytBtn] = YOUTUBE}) do
+	local s = btn:FindFirstChildOfClass("UIStroke")
+	if s then s.Color = col s.Transparency = 0.55 end
+	btn.MouseEnter:Connect(function() if s then TweenService:Create(s, TweenInfo.new(0.12), {Transparency = 0}):Play() end end)
+	btn.MouseLeave:Connect(function() if s then TweenService:Create(s, TweenInfo.new(0.12), {Transparency = 0.55}):Play() end end)
+end
+
+local status = text(card, "", 11, UDim2.new(0, 28, 0, 316), UDim2.new(1, -56, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+local footer = text(card, "Aetheris Hub  •  protegido por Panda Auth", 8, UDim2.new(0, 0, 1, -16), UDim2.new(1, 0, 0, 12), Color3.fromRGB(80, 90, 120), Enum.Font.Gotham, Enum.TextXAlignment.Center)
 footer.TextTransparency = 1
 
 -- fechar
 local closeBtn = Instance.new("TextButton")
 closeBtn.AnchorPoint = Vector2.new(1, 0)
-closeBtn.Position = UDim2.new(1, -10, 0, 10)
-closeBtn.Size = UDim2.new(0, 22, 0, 22)
+closeBtn.Position = UDim2.new(1, -12, 0, 12)
+closeBtn.Size = UDim2.new(0, 24, 0, 24)
 closeBtn.BackgroundTransparency = 1
-closeBtn.Font = Enum.Font.GothamBold
-closeBtn.Text = "×"
-closeBtn.TextSize = 18
-closeBtn.TextColor3 = MUTED
-closeBtn.TextTransparency = 1
+closeBtn.Text = ""
 closeBtn.Parent = card
-closeBtn.MouseEnter:Connect(function() closeBtn.TextColor3 = BAD end)
-closeBtn.MouseLeave:Connect(function() closeBtn.TextColor3 = MUTED end)
+local closeIcon = iconLabel(closeBtn, "lucide", "x", 16, MUTED)
+closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+closeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
+closeBtn.MouseEnter:Connect(function() TweenService:Create(closeIcon, TweenInfo.new(0.12), {ImageColor3 = BAD}):Play() end)
+closeBtn.MouseLeave:Connect(function() TweenService:Create(closeIcon, TweenInfo.new(0.12), {ImageColor3 = MUTED}):Play() end)
 
--- entrada animada
+-- animação de entrada + borda girando
 task.defer(function()
-	local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-	TweenService:Create(card, ti, {Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.03}):Play()
+	local ti = TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(card, ti, {Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.02}):Play()
 	TweenService:Create(scale, ti, {Scale = 1}):Play()
-	TweenService:Create(cardStroke, ti, {Transparency = 0.3}):Play()
+	TweenService:Create(border, ti, {Transparency = 0.15}):Play()
+	TweenService:Create(ringStroke, ti, {Transparency = 0}):Play()
 	TweenService:Create(glow, ti, {BackgroundTransparency = 0}):Play()
 	TweenService:Create(logo, ti, {ImageTransparency = 0}):Play()
 	TweenService:Create(title, ti, {TextTransparency = 0}):Play()
@@ -231,11 +439,18 @@ task.defer(function()
 	TweenService:Create(boxStroke, ti, {Transparency = 0}):Play()
 	TweenService:Create(input, ti, {TextTransparency = 0}):Play()
 	TweenService:Create(footer, ti, {TextTransparency = 0}):Play()
-	TweenService:Create(closeBtn, ti, {TextTransparency = 0}):Play()
-	for _, b in ipairs({getBtn, verifyBtn}) do
-		TweenService:Create(b, ti, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
+	for _, b in ipairs({getBtn, verifyBtn, discBtn, ytBtn}) do
+		TweenService:Create(b, ti, {BackgroundTransparency = b == verifyBtn and 0 or 0.1}):Play()
+		for _, d in ipairs(b:GetDescendants()) do
+			if d:IsA("TextLabel") then TweenService:Create(d, ti, {TextTransparency = 0}):Play() end
+		end
 	end
 end)
+local spin = RunService.Heartbeat:Connect(function(dt)
+	borderGrad.Rotation = (borderGrad.Rotation + dt * 60) % 360
+	ringGrad.Rotation = (ringGrad.Rotation + dt * 140) % 360
+end)
+gui.Destroying:Connect(function() spin:Disconnect() end)
 
 -- arrastar pelo cartão
 do
@@ -255,69 +470,82 @@ do
 	end)
 end
 
-local function setStatus(msg, color)
+local statusTok = 0
+local function setStatus(msg, color, autoClear)
+	statusTok += 1
+	local mine = statusTok
 	status.Text = msg
 	status.TextColor3 = color or MUTED
+	if autoClear then
+		task.delay(3, function() if mine == statusTok and status.Parent then status.Text = "" end end)
+	end
 end
 
 -- fecha com animação
-local function close(onDone)
+local function close()
 	local ti = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
 	TweenService:Create(scale, ti, {Scale = 0.92}):Play()
-	TweenService:Create(card, ti, {BackgroundTransparency = 1}):Play()
+	TweenService:Create(card, ti, {BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 14)}):Play()
 	TweenService:Create(dim, ti, {BackgroundTransparency = 1}):Play()
-	task.delay(0.32, function()
-		gui:Destroy()
-		if onDone then onDone() end
-	end)
+	task.delay(0.32, function() gui:Destroy() end)
+end
+
+local function copy(url)
+	local ok = false
+	if setclipboard then ok = pcall(setclipboard, url) elseif toclipboard then ok = pcall(toclipboard, url) end
+	return ok
 end
 
 -- ===== validação =====
 local busy, finished, authed, lastResult = false, false, false, nil
-local function validate(key, silent)
+local function validate(key)
 	if busy or finished then return end
 	key = tostring(key or ""):gsub("%s+", "")
 	if #key < 6 then
-		setStatus("Digite uma key válida.", WARN)
+		setStatus("Digite uma key válida.", WARN, true)
 		return
 	end
 	busy = true
-	verifyBtn.Text = "Verificando..."
+	verifyTxt.Text = "Verificando..."
 	setStatus("Verificando key...", MUTED)
 	local ok, result = pcall(function() return PUSL.validate(key) end)
 	busy = false
-	verifyBtn.Text = "Verificar"
+	verifyTxt.Text = "Verificar"
 	if ok and type(result) == "table" and result.success then
 		finished = true
 		authed, lastResult = true, result
 		pcall(function() if writefile then writefile(KEY_FILE, key) end end)
-		setStatus(result.isPremium and "Key válida • Premium" or "Key válida!", GOOD)
-		task.delay(0.8, function() close() end)
+		setStatus(result.isPremium and "Key válida  •  Premium" or "Key válida!", GOOD)
+		TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = GOOD}):Play()
+		task.delay(0.9, close)
 	else
-		setStatus("Key inválida ou expirada.", BAD)
+		setStatus("Key inválida ou expirada.", BAD, true)
 		TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = BAD}):Play()
 		task.delay(1.2, function() if boxStroke.Parent then TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = STROKE}):Play() end end)
 	end
 end
 
-verifyBtn.MouseButton1Click:Connect(function() validate(input.Text, false) end)
-input.FocusLost:Connect(function(enter) if enter then validate(input.Text, false) end end)
+verifyBtn.MouseButton1Click:Connect(function() validate(input.Text) end)
+input.FocusLost:Connect(function(enter) if enter then validate(input.Text) end end)
 
 getBtn.MouseButton1Click:Connect(function()
 	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
 	if not okUrl or type(url) ~= "string" then
-		setStatus("Não consegui gerar o link da key.", BAD)
+		setStatus("Não consegui gerar o link da key.", BAD, true)
 		return
 	end
-	local copied = false
-	if setclipboard then copied = pcall(setclipboard, url) elseif toclipboard then copied = pcall(toclipboard, url) end
-	if copied then
-		setStatus("Link copiado! Cole no navegador.", GOOD)
+	if copy(url) then
+		setStatus("Link da key copiado! Cole no navegador.", GOOD, true)
 	else
 		setStatus(url, WARN)
 	end
 end)
-
+discBtn.MouseButton1Click:Connect(function()
+	if copy(DISCORD_URL) then setStatus("Link do Discord copiado!", GOOD, true) else setStatus(DISCORD_URL, WARN) end
+end)
+ytBtn.MouseButton1Click:Connect(function()
+	if copy(YOUTUBE_URL) then setStatus("Link do YouTube copiado!", GOOD, true) else setStatus(YOUTUBE_URL, WARN) end
+end)
 closeBtn.MouseButton1Click:Connect(function()
 	finished = true
 	close()
@@ -328,6 +556,7 @@ repeat task.wait(0.1) until not gui.Parent
 if not authed then return end
 onAuthenticated(lastResult)
 end
+
 
 -- ============================================================
 -- AETHERIS HUB — Loader
