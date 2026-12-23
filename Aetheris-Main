@@ -1,26 +1,323 @@
--- Panda Auth - PUSL-V4
--- Paste this at the very top of your script.
+-- Aetheris Hub | Tela de Get Key (Panda Auth - PUSL-V4)
+-- Cole este arquivo no TOPO do seu script protegido. Tudo que vem DEPOIS da tela só roda com a key válida.
+-- Não faz parte do Aetheris Hub: é um arquivo separado.
 
-local PUSL = loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
-if not PUSL or type(PUSL.configure) ~= "function" then
-    return warn("[Panda] Library failed to initialize.")
+local SERVICE_ID = "aetherishub"
+local KEY_FILE = "AetherisHub_Key.txt" -- a key válida fica salva aqui (apague para pedir de novo)
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local player = Players.LocalPlayer
+
+-- biblioteca Panda
+local okLib, PUSL = pcall(function()
+	return loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
+end)
+if not okLib or not PUSL or type(PUSL.configure) ~= "function" then
+	return warn("[Panda] Library failed to initialize.")
+end
+PUSL.configure({serviceId = SERVICE_ID})
+
+-- ===== o que roda depois que a key for validada =====
+local function onAuthenticated(result)
+	print("[Panda] Authenticated. Premium:", result.isPremium)
+	-- >>> COLOQUE AQUI O SEU CÓDIGO PROTEGIDO <<<
 end
 
-PUSL.configure({
-    serviceId = "aetherishub",
-})
+-- ===== interface =====
+local old = (gethui and gethui() or game:GetService("CoreGui")):FindFirstChild("AetherisKeyUI")
+if old then old:Destroy() end
 
-local key = "USER_KEY_HERE" -- replace with your own key input
-local result = PUSL.validate(key)
+local gui = Instance.new("ScreenGui")
+gui.Name = "AetherisKeyUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 2147483647
+pcall(function() gui.AutoLocalize = false end)
+local okParent = pcall(function() gui.Parent = (gethui and gethui()) or game:GetService("CoreGui") end)
+if not okParent or not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
 
-if not result.success then
-    warn("[Panda] Get a key: " .. PUSL.getKeyUrl())
-    return
+local BG, PANEL, STROKE = Color3.fromRGB(8, 10, 18), Color3.fromRGB(16, 20, 33), Color3.fromRGB(36, 44, 68)
+local ACCENT, ACCENT2 = Color3.fromRGB(96, 140, 255), Color3.fromRGB(160, 110, 255)
+local TEXT, MUTED = Color3.fromRGB(235, 239, 250), Color3.fromRGB(125, 135, 162)
+local GOOD, BAD, WARN = Color3.fromRGB(80, 220, 130), Color3.fromRGB(240, 90, 100), Color3.fromRGB(240, 190, 70)
+
+local function round(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o return c end
+local function stroke(o, col, th, tr) local s = Instance.new("UIStroke") s.Color = col s.Thickness = th or 1 s.Transparency = tr or 0 s.Parent = o return s end
+local function text(parent, str, size, pos, dim, color, font, align)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Text = str
+	l.TextSize = size
+	l.Font = font or Enum.Font.GothamMedium
+	l.TextColor3 = color or TEXT
+	l.TextXAlignment = align or Enum.TextXAlignment.Left
+	l.Position = pos
+	l.Size = dim
+	l.Parent = parent
+	return l
 end
 
-print("[Panda] Authenticated. Premium:", result.isPremium)
+-- fundo escurecido
+local dim = Instance.new("Frame")
+dim.Size = UDim2.new(1, 0, 1, 0)
+dim.BackgroundColor3 = BG
+dim.BackgroundTransparency = 1
+dim.BorderSizePixel = 0
+dim.Parent = gui
+TweenService:Create(dim, TweenInfo.new(0.4), {BackgroundTransparency = 0.35}):Play()
 
--- Your protected code goes below this line.
+-- cartão central
+local card = Instance.new("Frame")
+card.Name = "Card"
+card.AnchorPoint = Vector2.new(0.5, 0.5)
+card.Position = UDim2.new(0.5, 0, 0.5, 18)
+card.Size = UDim2.new(0, 340, 0, 262)
+card.BackgroundColor3 = PANEL
+card.BackgroundTransparency = 1
+card.BorderSizePixel = 0
+card.Parent = gui
+round(card, 16)
+local cardStroke = stroke(card, STROKE, 1.2, 1)
+do
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(Color3.fromRGB(26, 31, 50), Color3.fromRGB(12, 15, 26))
+	g.Rotation = 60
+	g.Parent = card
+end
+local scale = Instance.new("UIScale")
+scale.Scale = 0.94
+scale.Parent = card
+
+-- faixa de brilho no topo (degradê azul → roxo)
+local glow = Instance.new("Frame")
+glow.Size = UDim2.new(1, 0, 0, 3)
+glow.BackgroundColor3 = Color3.new(1, 1, 1)
+glow.BorderSizePixel = 0
+glow.BackgroundTransparency = 1
+glow.Parent = card
+round(glow, 3)
+do
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(ACCENT, ACCENT2)
+	g.Parent = glow
+end
+
+-- logo + título
+local logo = Instance.new("ImageLabel")
+logo.AnchorPoint = Vector2.new(0.5, 0)
+logo.Position = UDim2.new(0.5, 0, 0, 20)
+logo.Size = UDim2.new(0, 46, 0, 46)
+logo.BackgroundTransparency = 1
+logo.Image = "rbxassetid://92797653374824"
+logo.ImageTransparency = 1
+logo.ScaleType = Enum.ScaleType.Fit
+logo.Parent = card
+local title = text(card, "Aetheris Hub", 18, UDim2.new(0, 0, 0, 72), UDim2.new(1, 0, 0, 22), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+title.TextTransparency = 1
+local sub = text(card, "Insira sua key para continuar", 10, UDim2.new(0, 0, 0, 95), UDim2.new(1, 0, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+sub.TextTransparency = 1
+
+-- campo da key
+local box = Instance.new("Frame")
+box.Position = UDim2.new(0, 24, 0, 124)
+box.Size = UDim2.new(1, -48, 0, 38)
+box.BackgroundColor3 = Color3.fromRGB(10, 13, 23)
+box.BackgroundTransparency = 1
+box.BorderSizePixel = 0
+box.Parent = card
+round(box, 10)
+local boxStroke = stroke(box, STROKE, 1, 1)
+local input = Instance.new("TextBox")
+input.BackgroundTransparency = 1
+input.Position = UDim2.new(0, 12, 0, 0)
+input.Size = UDim2.new(1, -24, 1, 0)
+input.Font = Enum.Font.GothamMedium
+input.PlaceholderText = "Cole sua key aqui..."
+input.PlaceholderColor3 = Color3.fromRGB(90, 100, 128)
+input.Text = ""
+input.TextColor3 = TEXT
+input.TextSize = 12
+input.TextXAlignment = Enum.TextXAlignment.Left
+input.ClearTextOnFocus = false
+input.TextTransparency = 1
+input.Parent = box
+input.Focused:Connect(function() TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT}):Play() end)
+input.FocusLost:Connect(function() TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play() end)
+
+-- botões
+local function button(label, x, w, primary)
+	local b = Instance.new("TextButton")
+	b.Position = UDim2.new(x, x > 0 and 4 or 0, 0, 174)
+	b.Size = UDim2.new(w, -4, 0, 36)
+	b.BackgroundColor3 = primary and ACCENT or Color3.fromRGB(28, 34, 54)
+	b.BackgroundTransparency = 1
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Font = Enum.Font.GothamBold
+	b.Text = label
+	b.TextSize = 12
+	b.TextColor3 = primary and Color3.new(1, 1, 1) or TEXT
+	b.TextTransparency = 1
+	b.Parent = card
+	round(b, 10)
+	if primary then
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(ACCENT, ACCENT2)
+		g.Rotation = 20
+		g.Parent = b
+	else
+		stroke(b, STROKE, 1, 0)
+	end
+	b.MouseEnter:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.new(w, -4, 0, 38), Position = UDim2.new(x, x > 0 and 4 or 0, 0, 173)}):Play() end)
+	b.MouseLeave:Connect(function() TweenService:Create(b, TweenInfo.new(0.12), {Size = UDim2.new(w, -4, 0, 36), Position = UDim2.new(x, x > 0 and 4 or 0, 0, 174)}):Play() end)
+	return b
+end
+local getBtn = button("Get Key", 0, 0.5, false)
+local verifyBtn = button("Verificar", 0.5, 0.5, true)
+
+local status = text(card, "", 10, UDim2.new(0, 24, 0, 220), UDim2.new(1, -48, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+local footer = text(card, "Aetheris Hub • protegido por Panda Auth", 8, UDim2.new(0, 0, 1, -18), UDim2.new(1, 0, 0, 12), Color3.fromRGB(80, 90, 118), Enum.Font.Gotham, Enum.TextXAlignment.Center)
+footer.TextTransparency = 1
+
+-- fechar
+local closeBtn = Instance.new("TextButton")
+closeBtn.AnchorPoint = Vector2.new(1, 0)
+closeBtn.Position = UDim2.new(1, -10, 0, 10)
+closeBtn.Size = UDim2.new(0, 22, 0, 22)
+closeBtn.BackgroundTransparency = 1
+closeBtn.Font = Enum.Font.GothamBold
+closeBtn.Text = "×"
+closeBtn.TextSize = 18
+closeBtn.TextColor3 = MUTED
+closeBtn.TextTransparency = 1
+closeBtn.Parent = card
+closeBtn.MouseEnter:Connect(function() closeBtn.TextColor3 = BAD end)
+closeBtn.MouseLeave:Connect(function() closeBtn.TextColor3 = MUTED end)
+
+-- entrada animada
+task.defer(function()
+	local ti = TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(card, ti, {Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.03}):Play()
+	TweenService:Create(scale, ti, {Scale = 1}):Play()
+	TweenService:Create(cardStroke, ti, {Transparency = 0.3}):Play()
+	TweenService:Create(glow, ti, {BackgroundTransparency = 0}):Play()
+	TweenService:Create(logo, ti, {ImageTransparency = 0}):Play()
+	TweenService:Create(title, ti, {TextTransparency = 0}):Play()
+	TweenService:Create(sub, ti, {TextTransparency = 0}):Play()
+	TweenService:Create(box, ti, {BackgroundTransparency = 0}):Play()
+	TweenService:Create(boxStroke, ti, {Transparency = 0}):Play()
+	TweenService:Create(input, ti, {TextTransparency = 0}):Play()
+	TweenService:Create(footer, ti, {TextTransparency = 0}):Play()
+	TweenService:Create(closeBtn, ti, {TextTransparency = 0}):Play()
+	for _, b in ipairs({getBtn, verifyBtn}) do
+		TweenService:Create(b, ti, {BackgroundTransparency = 0, TextTransparency = 0}):Play()
+	end
+end)
+
+-- arrastar pelo cartão
+do
+	local dragging, startMouse, startPos
+	card.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			if UserInputService:GetFocusedTextBox() == input then return end
+			dragging, startMouse, startPos = true, i.Position, card.Position
+			i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then dragging = false end end)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - startMouse
+			card.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+end
+
+local function setStatus(msg, color)
+	status.Text = msg
+	status.TextColor3 = color or MUTED
+end
+
+-- fecha com animação
+local function close(onDone)
+	local ti = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+	TweenService:Create(scale, ti, {Scale = 0.92}):Play()
+	TweenService:Create(card, ti, {BackgroundTransparency = 1}):Play()
+	TweenService:Create(dim, ti, {BackgroundTransparency = 1}):Play()
+	task.delay(0.32, function()
+		gui:Destroy()
+		if onDone then onDone() end
+	end)
+end
+
+-- ===== validação =====
+local busy, finished, authed, lastResult = false, false, false, nil
+local function validate(key, silent)
+	if busy or finished then return end
+	key = tostring(key or ""):gsub("%s+", "")
+	if #key < 6 then
+		setStatus("Digite uma key válida.", WARN)
+		return
+	end
+	busy = true
+	verifyBtn.Text = "Verificando..."
+	setStatus("Verificando key...", MUTED)
+	local ok, result = pcall(function() return PUSL.validate(key) end)
+	busy = false
+	verifyBtn.Text = "Verificar"
+	if ok and type(result) == "table" and result.success then
+		finished = true
+		authed, lastResult = true, result
+		pcall(function() if writefile then writefile(KEY_FILE, key) end end)
+		setStatus(result.isPremium and "Key válida • Premium" or "Key válida!", GOOD)
+		task.delay(0.8, function() close() end)
+	else
+		setStatus(silent and "Sua key salva expirou. Pegue uma nova." or "Key inválida ou expirada.", BAD)
+		TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = BAD}):Play()
+		task.delay(1.2, function() if boxStroke.Parent then TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = STROKE}):Play() end end)
+		if silent then pcall(function() if delfile and isfile and isfile(KEY_FILE) then delfile(KEY_FILE) end end) end
+	end
+end
+
+verifyBtn.MouseButton1Click:Connect(function() validate(input.Text, false) end)
+input.FocusLost:Connect(function(enter) if enter then validate(input.Text, false) end end)
+
+getBtn.MouseButton1Click:Connect(function()
+	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
+	if not okUrl or type(url) ~= "string" then
+		setStatus("Não consegui gerar o link da key.", BAD)
+		return
+	end
+	local copied = false
+	if setclipboard then copied = pcall(setclipboard, url) elseif toclipboard then copied = pcall(toclipboard, url) end
+	if copied then
+		setStatus("Link copiado! Cole no navegador.", GOOD)
+	else
+		setStatus(url, WARN)
+	end
+end)
+
+closeBtn.MouseButton1Click:Connect(function()
+	finished = true
+	close()
+end)
+
+-- key salva: valida sozinho ao abrir
+task.spawn(function()
+	task.wait(0.6)
+	local saved
+	pcall(function() if readfile and isfile and isfile(KEY_FILE) then saved = readfile(KEY_FILE) end end)
+	if saved and #saved >= 6 then
+		input.Text = saved
+		validate(saved, true)
+	end
+end)
+
+-- o script só continua depois da validação: fechou sem key válida = para aqui
+repeat task.wait(0.1) until not gui.Parent
+if not authed then return end
+onAuthenticated(lastResult)
 
 -- ============================================================
 -- AETHERIS HUB — Loader
