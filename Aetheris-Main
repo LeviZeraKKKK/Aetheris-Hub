@@ -3,9 +3,10 @@
 -- Não faz parte do Aetheris Hub: é um arquivo separado.
 
 local SERVICE_ID = "aetherishub"
+local VERSION = "1.0.0"
 local KEY_FILE = "AetherisHub_Key.txt"                 -- a key válida fica salva aqui
-local DISCORD_URL = "https://discord.gg/fdwvcY553m"   -- << troque pelo seu convite do Discord
-local YOUTUBE_URL = "https://www.youtube.com/@AetherisCommunity_Oficial"   -- << troque pelo link do seu canal
+local DISCORD_URL = "https://discord.gg/SEU_CONVITE"   -- << troque pelo seu convite do Discord
+local YOUTUBE_URL = "https://youtube.com/@SEU_CANAL"   -- << troque pelo link do seu canal
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -63,14 +64,28 @@ pcall(function() gui.AutoLocalize = false end)
 local okParent = pcall(function() gui.Parent = root end)
 if not okParent or not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
 
-local BG, PANEL, STROKE = Color3.fromRGB(6, 8, 15), Color3.fromRGB(15, 19, 32), Color3.fromRGB(38, 46, 72)
-local ACCENT, ACCENT2 = Color3.fromRGB(96, 140, 255), Color3.fromRGB(170, 110, 255)
-local TEXT, MUTED = Color3.fromRGB(236, 240, 252), Color3.fromRGB(128, 138, 166)
-local GOOD, BAD, WARN = Color3.fromRGB(80, 220, 130), Color3.fromRGB(240, 90, 100), Color3.fromRGB(240, 190, 70)
-local DISCORD, YOUTUBE = Color3.fromRGB(88, 101, 242), Color3.fromRGB(235, 50, 60)
+-- paleta roxa
+local BG = Color3.fromRGB(6, 4, 14)
+local PANEL1, PANEL2 = Color3.fromRGB(22, 16, 42), Color3.fromRGB(10, 8, 22)
+local STROKE, STROKE2 = Color3.fromRGB(58, 40, 112), Color3.fromRGB(88, 58, 170)
+local ACCENT, ACCENT2 = Color3.fromRGB(124, 77, 255), Color3.fromRGB(168, 120, 255)
+local TEXT, MUTED = Color3.fromRGB(240, 238, 252), Color3.fromRGB(150, 140, 186)
+local GOOD, BAD, WARN = Color3.fromRGB(70, 230, 120), Color3.fromRGB(245, 90, 105), Color3.fromRGB(245, 195, 80)
+local DISCORD, YOUTUBE = Color3.fromRGB(100, 112, 255), Color3.fromRGB(255, 70, 80)
 
 local function round(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o return c end
 local function stroke(o, col, th, tr) local s = Instance.new("UIStroke") s.Color = col s.Thickness = th or 1 s.Transparency = tr or 0 s.Parent = o return s end
+local function grad(o, c1, c2, rot) local g = Instance.new("UIGradient") g.Color = ColorSequence.new(c1, c2) g.Rotation = rot or 0 g.Parent = o return g end
+local function frame(parent, pos, size, color, transp)
+	local f = Instance.new("Frame")
+	f.Position = pos
+	f.Size = size
+	f.BackgroundColor3 = color or Color3.new(1, 1, 1)
+	f.BackgroundTransparency = color and (transp or 0) or 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
 local function text(parent, str, size, pos, dim, color, font, align)
 	local l = Instance.new("TextLabel")
 	l.BackgroundTransparency = 1
@@ -79,6 +94,7 @@ local function text(parent, str, size, pos, dim, color, font, align)
 	l.Font = font or Enum.Font.GothamMedium
 	l.TextColor3 = color or TEXT
 	l.TextXAlignment = align or Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Center
 	l.Position = pos
 	l.Size = dim
 	l.Parent = parent
@@ -124,7 +140,7 @@ local function loadIcon(img, set, name)
 		end
 	end)
 end
-local function iconLabel(parent, set, name, size, color)
+local function icon(parent, set, name, size, color)
 	local i = Instance.new("ImageLabel")
 	i.BackgroundTransparency = 1
 	i.Size = UDim2.new(0, size, 0, size)
@@ -135,190 +151,125 @@ local function iconLabel(parent, set, name, size, color)
 	loadIcon(i, set, name)
 	return i
 end
+local function lucide(parent, name, size, color) return icon(parent, "lucide", name, size, color) end
 
--- fundo escurecido
-local dim = Instance.new("Frame")
-dim.Size = UDim2.new(1, 0, 1, 0)
-dim.BackgroundColor3 = BG
-dim.BackgroundTransparency = 1
-dim.BorderSizePixel = 0
-dim.Parent = gui
-TweenService:Create(dim, TweenInfo.new(0.45), {BackgroundTransparency = 0.3}):Play()
+-- ===== estrutura: fundo, wrapper (ajusta à tela), cartão =====
+local W, H = 760, 452
+local dim = frame(gui, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), BG, 1)
+TweenService:Create(dim, TweenInfo.new(0.5), {BackgroundTransparency = 0.35}):Play()
 
--- cartão central (mais largo)
-local card = Instance.new("Frame")
-card.Name = "Card"
-card.AnchorPoint = Vector2.new(0.5, 0.5)
-card.Position = UDim2.new(0.5, 0, 0.5, 22)
-card.Size = UDim2.new(0, 440, 0, 348)
-card.BackgroundColor3 = PANEL
-card.BackgroundTransparency = 1
-card.BorderSizePixel = 0
-card.ClipsDescendants = true
-card.Parent = gui
-round(card, 18)
-do
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(Color3.fromRGB(24, 29, 48), Color3.fromRGB(11, 14, 25))
-	g.Rotation = 65
-	g.Parent = card
+local fit = Instance.new("Frame")
+fit.AnchorPoint = Vector2.new(0.5, 0.5)
+fit.Position = UDim2.new(0.5, 0, 0.5, 0)
+fit.Size = UDim2.new(0, W, 0, H)
+fit.BackgroundTransparency = 1
+fit.Parent = gui
+local fitScale = Instance.new("UIScale")
+fitScale.Parent = gui:FindFirstChildOfClass("Frame") and fit or fit
+local function refit()
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	fitScale.Scale = math.clamp(math.min((vp.X - 24) / W, (vp.Y - 24) / H), 0.4, 1.15)
 end
-local scale = Instance.new("UIScale")
-scale.Scale = 0.92
-scale.Parent = card
+refit()
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refit) end
 
--- borda com degradê girando
-local border = stroke(card, Color3.new(1, 1, 1), 1.6, 1)
+local card = Instance.new("CanvasGroup")
+card.Name = "Card"
+card.AnchorPoint = Vector2.new(0.5, 0)
+card.Position = UDim2.new(0.5, 0, 0, 24)
+card.Size = UDim2.new(1, 0, 1, 0)
+card.BackgroundColor3 = Color3.new(1, 1, 1)
+card.GroupTransparency = 1
+card.BorderSizePixel = 0
+card.Parent = fit
+round(card, 22)
+grad(card, PANEL1, PANEL2, 70)
+local introScale = Instance.new("UIScale")
+introScale.Scale = 0.94
+introScale.Parent = card
+
+local border = stroke(card, Color3.new(1, 1, 1), 2, 0)
 local borderGrad = Instance.new("UIGradient")
 borderGrad.Color = ColorSequence.new({
-	ColorSequenceKeypoint.new(0, ACCENT), ColorSequenceKeypoint.new(0.35, STROKE),
-	ColorSequenceKeypoint.new(0.65, STROKE), ColorSequenceKeypoint.new(1, ACCENT2),
+	ColorSequenceKeypoint.new(0, ACCENT2), ColorSequenceKeypoint.new(0.3, STROKE),
+	ColorSequenceKeypoint.new(0.7, STROKE), ColorSequenceKeypoint.new(1, ACCENT2),
 })
 borderGrad.Parent = border
 
--- orbes de luz ao fundo (flutuam devagar)
+-- luzes de fundo
 local function orb(color, size, x, y)
-	local o = Instance.new("Frame")
+	local o = frame(card, UDim2.new(x, 0, y, 0), UDim2.new(0, size, 0, size), color, 0.85)
 	o.AnchorPoint = Vector2.new(0.5, 0.5)
-	o.Size = UDim2.new(0, size, 0, size)
-	o.Position = UDim2.new(x, 0, y, 0)
-	o.BackgroundColor3 = color
-	o.BackgroundTransparency = 0.88
-	o.BorderSizePixel = 0
-	o.ZIndex = 0
-	o.Parent = card
 	round(o, size)
 	local g = Instance.new("UIGradient")
 	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1)})
-	g.Rotation = 45
 	g.Parent = o
 	return o
 end
-local orb1 = orb(ACCENT, 190, 0.12, 0.15)
-local orb2 = orb(ACCENT2, 220, 0.9, 0.85)
-TweenService:Create(orb1, TweenInfo.new(5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.28, 0, 0.3, 0)}):Play()
-TweenService:Create(orb2, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.72, 0, 0.7, 0)}):Play()
+local orb1 = orb(ACCENT, 300, 0.2, 0.25)
+local orb2 = orb(ACCENT2, 340, 0.85, 0.85)
+TweenService:Create(orb1, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.4, 0, 0.45, 0)}):Play()
+TweenService:Create(orb2, TweenInfo.new(7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.65, 0, 0.6, 0)}):Play()
 
--- faixa de brilho no topo
-local glow = Instance.new("Frame")
-glow.Size = UDim2.new(1, 0, 0, 3)
-glow.BackgroundColor3 = Color3.new(1, 1, 1)
-glow.BorderSizePixel = 0
-glow.BackgroundTransparency = 1
-glow.Parent = card
-do
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(ACCENT, ACCENT2)
-	g.Parent = glow
+-- ===== barra do topo =====
+local top = frame(card, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 68), nil)
+local logoSmall = Instance.new("ImageLabel")
+logoSmall.BackgroundTransparency = 1
+logoSmall.Position = UDim2.new(0, 22, 0, 13)
+logoSmall.Size = UDim2.new(0, 42, 0, 42)
+logoSmall.Image = "rbxassetid://92797653374824"
+logoSmall.ScaleType = Enum.ScaleType.Fit
+logoSmall.Parent = top
+text(top, "Aetheris", 18, UDim2.new(0, 74, 0, 12), UDim2.new(0, 110, 0, 24), TEXT, Enum.Font.GothamBold)
+text(top, "Hub · v" .. VERSION, 11, UDim2.new(0, 74, 0, 35), UDim2.new(0, 110, 0, 16), MUTED)
+frame(top, UDim2.new(0, 196, 0, 18), UDim2.new(0, 1, 0, 32), STROKE, 0.2)
+
+-- abas
+local pages, tabs = {}, {}
+local current
+local function selectTab(name)
+	if current == name then return end
+	current = name
+	for n, t in pairs(tabs) do
+		local on = n == name
+		TweenService:Create(t.bg, TweenInfo.new(0.18), {BackgroundTransparency = on and 0 or 0.35}):Play()
+		t.grad.Enabled = on
+		t.bg.BackgroundColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(26, 20, 50)
+		t.stroke.Transparency = on and 1 or 0
+	end
+	for n, p in pairs(pages) do
+		if n == name then
+			p.Visible = true
+			p.Position = UDim2.new(0, 28, 0, 0)
+			TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = UDim2.new(0, 0, 0, 0)}):Play()
+		else
+			p.Visible = false
+		end
+	end
 end
-
--- logo com anel girando
-local logoWrap = Instance.new("Frame")
-logoWrap.AnchorPoint = Vector2.new(0.5, 0)
-logoWrap.Position = UDim2.new(0.5, 0, 0, 18)
-logoWrap.Size = UDim2.new(0, 60, 0, 60)
-logoWrap.BackgroundTransparency = 1
-logoWrap.Parent = card
-local ring = Instance.new("Frame")
-ring.Size = UDim2.new(1, 0, 1, 0)
-ring.BackgroundTransparency = 1
-ring.Parent = logoWrap
-round(ring, 30)
-local ringStroke = stroke(ring, Color3.new(1, 1, 1), 2, 1)
-local ringGrad = Instance.new("UIGradient")
-ringGrad.Color = ColorSequence.new(ACCENT, ACCENT2)
-ringGrad.Parent = ringStroke
-local logo = Instance.new("ImageLabel")
-logo.AnchorPoint = Vector2.new(0.5, 0.5)
-logo.Position = UDim2.new(0.5, 0, 0.5, 0)
-logo.Size = UDim2.new(0, 38, 0, 38)
-logo.BackgroundTransparency = 1
-logo.Image = "rbxassetid://92797653374824"
-logo.ImageTransparency = 1
-logo.ScaleType = Enum.ScaleType.Fit
-logo.Parent = logoWrap
-TweenService:Create(logo, TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.new(0, 42, 0, 42)}):Play()
-
-local title = text(card, "Aetheris Hub", 21, UDim2.new(0, 0, 0, 86), UDim2.new(1, 0, 0, 26), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-title.TextTransparency = 1
-do
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 205, 255))
-	g.Rotation = 90
-	g.Parent = title
-end
-local sub = text(card, "Insira sua key para continuar", 11, UDim2.new(0, 0, 0, 113), UDim2.new(1, 0, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-sub.TextTransparency = 1
-
--- campo da key (com ícone)
-local box = Instance.new("Frame")
-box.Position = UDim2.new(0, 28, 0, 142)
-box.Size = UDim2.new(1, -56, 0, 42)
-box.BackgroundColor3 = Color3.fromRGB(9, 12, 22)
-box.BackgroundTransparency = 1
-box.BorderSizePixel = 0
-box.Parent = card
-round(box, 11)
-local boxStroke = stroke(box, STROKE, 1, 1)
-local keyIcon = iconLabel(box, "lucide", "key-round", 17, MUTED)
-keyIcon.AnchorPoint = Vector2.new(0, 0.5)
-keyIcon.Position = UDim2.new(0, 14, 0.5, 0)
-local input = Instance.new("TextBox")
-input.BackgroundTransparency = 1
-input.Position = UDim2.new(0, 42, 0, 0)
-input.Size = UDim2.new(1, -54, 1, 0)
-input.Font = Enum.Font.GothamMedium
-input.PlaceholderText = "Cole sua key aqui..."
-input.PlaceholderColor3 = Color3.fromRGB(90, 100, 130)
-input.Text = ""
-input.TextColor3 = TEXT
-input.TextSize = 13
-input.TextXAlignment = Enum.TextXAlignment.Left
-input.ClearTextOnFocus = false
-input.TextTransparency = 1
-input.Parent = box
-input.Focused:Connect(function()
-	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT}):Play()
-	TweenService:Create(keyIcon, TweenInfo.new(0.15), {ImageColor3 = ACCENT}):Play()
-end)
-input.FocusLost:Connect(function()
-	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play()
-	TweenService:Create(keyIcon, TweenInfo.new(0.15), {ImageColor3 = MUTED}):Play()
-end)
-
--- botão com ícone + texto centralizados, hover/press suaves
-local function button(label, set, iconName, x, y, w, h, bg, primary)
+local tabX = 212
+local function tab(name, label, set, iconName, w)
 	local b = Instance.new("TextButton")
-	b.Position = UDim2.new(x, x > 0 and 4 or 0, 0, y)
-	b.Size = UDim2.new(w, -4, 0, h)
-	b.BackgroundColor3 = bg
-	b.BackgroundTransparency = 1
+	b.Position = UDim2.new(0, tabX, 0, 15)
+	b.Size = UDim2.new(0, w, 0, 38)
+	b.BackgroundColor3 = Color3.fromRGB(26, 20, 50)
+	b.BackgroundTransparency = 0.35
 	b.BorderSizePixel = 0
 	b.AutoButtonColor = false
 	b.Text = ""
-	b.ClipsDescendants = true
-	b.Parent = card
-	round(b, 11)
-	local bs = stroke(b, primary and Color3.new(1, 1, 1) or STROKE, 1, primary and 1 or 0)
-	local bscale = Instance.new("UIScale")
-	bscale.Parent = b
-	if primary then
-		local g = Instance.new("UIGradient")
-		g.Color = ColorSequence.new(ACCENT, ACCENT2)
-		g.Rotation = 20
-		g.Parent = b
-	end
-	local content = Instance.new("Frame")
-	content.BackgroundTransparency = 1
-	content.Size = UDim2.new(1, 0, 1, 0)
-	content.Parent = b
+	b.Parent = top
+	round(b, 12)
+	local st = stroke(b, STROKE, 1, 0)
+	local g = grad(b, ACCENT, Color3.fromRGB(104, 60, 235), 20)
+	g.Enabled = false
+	local content = frame(b, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
 	local cl = Instance.new("UIListLayout")
 	cl.FillDirection = Enum.FillDirection.Horizontal
 	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	cl.VerticalAlignment = Enum.VerticalAlignment.Center
 	cl.Padding = UDim.new(0, 8)
 	cl.Parent = content
-	local ic = iconLabel(content, set, iconName, 16)
+	local ic = icon(content, set, iconName, 18)
 	ic.LayoutOrder = 1
 	local tl = Instance.new("TextLabel")
 	tl.LayoutOrder = 2
@@ -329,148 +280,158 @@ local function button(label, set, iconName, x, y, w, h, bg, primary)
 	tl.Text = label
 	tl.TextSize = 12
 	tl.TextColor3 = TEXT
-	tl.TextTransparency = 1
 	tl.Parent = content
+	b.MouseEnter:Connect(function() if current ~= name then TweenService:Create(st, TweenInfo.new(0.12), {Color = ACCENT2}):Play() end end)
+	b.MouseLeave:Connect(function() TweenService:Create(st, TweenInfo.new(0.12), {Color = STROKE}):Play() end)
+	b.MouseButton1Click:Connect(function() selectTab(name) end)
+	tabs[name] = {bg = b, grad = g, stroke = st}
+	tabX = tabX + w + 8
+	return b
+end
+tab("key", "Get Key", "lucide", "key-round", 112)
+tab("discord", "Discord", "simple-icons", "discord", 116)
+tab("youtube", "YouTube", "simple-icons", "youtube", 116)
+tab("info", "Informações", "lucide", "info", 136)
+
+-- minimizar / fechar
+local function iconButton(name, xOff)
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Position = UDim2.new(1, xOff, 0, 17)
+	b.Size = UDim2.new(0, 34, 0, 34)
+	b.BackgroundColor3 = Color3.fromRGB(26, 20, 50)
+	b.BackgroundTransparency = 0.35
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.Parent = top
+	round(b, 10)
+	local st = stroke(b, STROKE, 1, 0)
+	local ic = lucide(b, name, 16, MUTED)
+	ic.AnchorPoint = Vector2.new(0.5, 0.5)
+	ic.Position = UDim2.new(0.5, 0, 0.5, 0)
 	b.MouseEnter:Connect(function()
-		TweenService:Create(bscale, TweenInfo.new(0.12), {Scale = 1.03}):Play()
-		TweenService:Create(bs, TweenInfo.new(0.12), {Color = primary and Color3.new(1, 1, 1) or ACCENT, Transparency = primary and 0.5 or 0}):Play()
+		TweenService:Create(st, TweenInfo.new(0.12), {Color = name == "x" and BAD or ACCENT2}):Play()
+		TweenService:Create(ic, TweenInfo.new(0.12), {ImageColor3 = name == "x" and BAD or TEXT}):Play()
 	end)
 	b.MouseLeave:Connect(function()
-		TweenService:Create(bscale, TweenInfo.new(0.12), {Scale = 1}):Play()
-		TweenService:Create(bs, TweenInfo.new(0.12), {Color = primary and Color3.new(1, 1, 1) or STROKE, Transparency = primary and 1 or 0}):Play()
+		TweenService:Create(st, TweenInfo.new(0.12), {Color = STROKE}):Play()
+		TweenService:Create(ic, TweenInfo.new(0.12), {ImageColor3 = MUTED}):Play()
 	end)
-	b.MouseButton1Down:Connect(function() TweenService:Create(bscale, TweenInfo.new(0.06), {Scale = 0.96}):Play() end)
-	b.MouseButton1Up:Connect(function() TweenService:Create(bscale, TweenInfo.new(0.1), {Scale = 1.03}):Play() end)
-	return b, tl, ic
+	return b
 end
-local getBtn, getTxt = button("Get Key", "lucide", "key-round", 0, 196, 0.5, 40, Color3.fromRGB(26, 32, 52), false)
-local verifyBtn, verifyTxt = button("Verificar", "lucide", "shield-check", 0.5, 196, 0.5, 40, ACCENT, true)
--- os botões ocupam a largura útil do cartão (28px de margem)
-for _, b in ipairs({getBtn, verifyBtn}) do
-	b.Size = UDim2.new(0.5, -18, 0, 40)
-end
-getBtn.Position = UDim2.new(0, 28, 0, 196)
-verifyBtn.Position = UDim2.new(0.5, 4, 0, 196)
+local closeBtn = iconButton("x", -18)
+local minBtn = iconButton("minus", -58)
 
--- brilho que passa sobre o botão Verificar
-do
-	local shine = Instance.new("Frame")
-	shine.BackgroundColor3 = Color3.new(1, 1, 1)
-	shine.BackgroundTransparency = 0.8
-	shine.BorderSizePixel = 0
-	shine.Rotation = 20
-	shine.AnchorPoint = Vector2.new(0.5, 0.5)
-	shine.Size = UDim2.new(0, 26, 2, 0)
-	shine.Position = UDim2.new(-0.3, 0, 0.5, 0)
-	shine.ZIndex = 5
-	shine.Parent = verifyBtn
-	local g = Instance.new("UIGradient")
-	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
-	g.Parent = shine
-	task.spawn(function()
-		while shine.Parent do
-			shine.Position = UDim2.new(-0.3, 0, 0.5, 0)
-			TweenService:Create(shine, TweenInfo.new(0.9, Enum.EasingStyle.Quad), {Position = UDim2.new(1.3, 0, 0.5, 0)}):Play()
-			task.wait(3.2)
-		end
-	end)
+-- ===== corpo (painel esquerdo + painel direito + barra de status) =====
+local body = frame(card, UDim2.new(0, 0, 0, 68), UDim2.new(1, 0, 1, -68), nil)
+
+-- painel esquerdo: marca
+local left = frame(body, UDim2.new(0, 16, 0, 8), UDim2.new(0, 206, 0, 312), Color3.new(1, 1, 1), 0)
+round(left, 16)
+grad(left, Color3.fromRGB(16, 12, 34), Color3.fromRGB(7, 5, 16), 90)
+stroke(left, STROKE, 1, 0.3)
+local ringWrap = frame(left, UDim2.new(0.5, -75, 0, 34), UDim2.new(0, 150, 0, 150), nil)
+local ring = frame(ringWrap, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+round(ring, 80)
+local ringStroke = stroke(ring, Color3.new(1, 1, 1), 2, 0.1)
+local ringGrad = Instance.new("UIGradient")
+ringGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, ACCENT2), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 24, 90)), ColorSequenceKeypoint.new(1, ACCENT2)})
+ringGrad.Parent = ringStroke
+local bigLogo = Instance.new("ImageLabel")
+bigLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+bigLogo.Position = UDim2.new(0.5, 0, 0.5, 0)
+bigLogo.Size = UDim2.new(0, 96, 0, 96)
+bigLogo.BackgroundTransparency = 1
+bigLogo.Image = "rbxassetid://92797653374824"
+bigLogo.ScaleType = Enum.ScaleType.Fit
+bigLogo.Parent = ringWrap
+TweenService:Create(bigLogo, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.new(0, 104, 0, 104)}):Play()
+local bigName = text(left, "Aetheris", 28, UDim2.new(0, 0, 0, 204), UDim2.new(1, 0, 0, 34), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+grad(bigName, Color3.new(1, 1, 1), Color3.fromRGB(196, 170, 255), 90)
+text(left, "Explore. Customize. Dominate.", 10, UDim2.new(0, 0, 0, 240), UDim2.new(1, 0, 0, 16), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+
+-- painel direito
+local right = frame(body, UDim2.new(0, 232, 0, 8), UDim2.new(1, -248, 0, 312), Color3.new(1, 1, 1), 0)
+right.ClipsDescendants = true
+round(right, 16)
+grad(right, Color3.fromRGB(20, 15, 40), Color3.fromRGB(11, 8, 24), 90)
+stroke(right, STROKE, 1, 0.3)
+
+local function newPage(name)
+	local p = frame(right, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+	p.Visible = false
+	pages[name] = p
+	return p
+end
+local function header(page, set, iconName, titleRich, subtitle, tint)
+	local tile = frame(page, UDim2.new(0, 22, 0, 18), UDim2.new(0, 60, 0, 60), Color3.fromRGB(30, 22, 62), 0)
+	round(tile, 14)
+	stroke(tile, STROKE2, 1, 0.2)
+	local ic = icon(tile, set, iconName, 28, tint or ACCENT2)
+	ic.AnchorPoint = Vector2.new(0.5, 0.5)
+	ic.Position = UDim2.new(0.5, 0, 0.5, 0)
+	local t = text(page, titleRich, 26, UDim2.new(0, 96, 0, 18), UDim2.new(1, -110, 0, 32), TEXT, Enum.Font.GothamBold)
+	t.RichText = true
+	text(page, subtitle, 12, UDim2.new(0, 96, 0, 50), UDim2.new(1, -110, 0, 22), MUTED)
+	return tile
 end
 
--- divisor "COMUNIDADE"
-do
-	local function line(xs, xo, w)
-		local l = Instance.new("Frame")
-		l.AnchorPoint = Vector2.new(0, 0.5)
-		l.Position = UDim2.new(xs, xo, 0, 258)
-		l.Size = UDim2.new(w, -28 - 44, 0, 1)
-		l.BackgroundColor3 = STROKE
-		l.BorderSizePixel = 0
-		l.Parent = card
-		return l
+-- botão com ícone + texto (preenchido ou contornado)
+local function mkButton(parent, label, set, iconName, pos, size, filled, tint)
+	local b = Instance.new("TextButton")
+	b.Position = pos
+	b.Size = size
+	b.BackgroundColor3 = filled and Color3.new(1, 1, 1) or Color3.fromRGB(16, 12, 34)
+	b.BackgroundTransparency = 0
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.ClipsDescendants = true
+	b.Parent = parent
+	round(b, filled and 14 or 10)
+	local bs = stroke(b, tint or ACCENT2, 1.2, filled and 1 or 0.3)
+	local sc = Instance.new("UIScale")
+	sc.Parent = b
+	if filled then grad(b, ACCENT, Color3.fromRGB(112, 66, 240), 0) end
+	local content = frame(b, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+	local cl = Instance.new("UIListLayout")
+	cl.FillDirection = Enum.FillDirection.Horizontal
+	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cl.VerticalAlignment = Enum.VerticalAlignment.Center
+	cl.Padding = UDim.new(0, 8)
+	cl.Parent = content
+	local ic = icon(content, set, iconName, filled and 20 or 14)
+	ic.LayoutOrder = 1
+	local tl = Instance.new("TextLabel")
+	tl.LayoutOrder = 2
+	tl.BackgroundTransparency = 1
+	tl.AutomaticSize = Enum.AutomaticSize.X
+	tl.Size = UDim2.new(0, 0, 1, 0)
+	tl.Font = Enum.Font.GothamBold
+	tl.Text = label
+	tl.TextSize = filled and 15 or 11
+	tl.TextColor3 = TEXT
+	tl.Parent = content
+	if not filled then
+		local ex = lucide(content, "external-link", 13, tint or ACCENT2)
+		ex.LayoutOrder = 3
 	end
-	local l1 = line(0, 28, 0.5)
-	local l2 = line(0.5, 44, 0.5)
-	text(card, "COMUNIDADE", 8, UDim2.new(0.5, -40, 0, 251), UDim2.new(0, 80, 0, 14), Color3.fromRGB(95, 105, 135), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-end
-
--- botões sociais: copiam o link
-local discBtn = button("Discord", "simple-icons", "discord", 0, 270, 0.5, 38, Color3.fromRGB(34, 40, 88), false)
-local ytBtn = button("YouTube", "simple-icons", "youtube", 0.5, 270, 0.5, 38, Color3.fromRGB(70, 24, 32), false)
-for _, b in ipairs({discBtn, ytBtn}) do b.Size = UDim2.new(0.5, -18, 0, 38) end
-discBtn.Position = UDim2.new(0, 28, 0, 270)
-ytBtn.Position = UDim2.new(0.5, 4, 0, 270)
-for btn, col in pairs({[discBtn] = DISCORD, [ytBtn] = YOUTUBE}) do
-	local s = btn:FindFirstChildOfClass("UIStroke")
-	if s then s.Color = col s.Transparency = 0.55 end
-	btn.MouseEnter:Connect(function() if s then TweenService:Create(s, TweenInfo.new(0.12), {Transparency = 0}):Play() end end)
-	btn.MouseLeave:Connect(function() if s then TweenService:Create(s, TweenInfo.new(0.12), {Transparency = 0.55}):Play() end end)
-end
-
-local status = text(card, "", 11, UDim2.new(0, 28, 0, 316), UDim2.new(1, -56, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-local footer = text(card, "Aetheris Hub  •  protegido por Panda Auth", 8, UDim2.new(0, 0, 1, -16), UDim2.new(1, 0, 0, 12), Color3.fromRGB(80, 90, 120), Enum.Font.Gotham, Enum.TextXAlignment.Center)
-footer.TextTransparency = 1
-
--- fechar
-local closeBtn = Instance.new("TextButton")
-closeBtn.AnchorPoint = Vector2.new(1, 0)
-closeBtn.Position = UDim2.new(1, -12, 0, 12)
-closeBtn.Size = UDim2.new(0, 24, 0, 24)
-closeBtn.BackgroundTransparency = 1
-closeBtn.Text = ""
-closeBtn.Parent = card
-local closeIcon = iconLabel(closeBtn, "lucide", "x", 16, MUTED)
-closeIcon.AnchorPoint = Vector2.new(0.5, 0.5)
-closeIcon.Position = UDim2.new(0.5, 0, 0.5, 0)
-closeBtn.MouseEnter:Connect(function() TweenService:Create(closeIcon, TweenInfo.new(0.12), {ImageColor3 = BAD}):Play() end)
-closeBtn.MouseLeave:Connect(function() TweenService:Create(closeIcon, TweenInfo.new(0.12), {ImageColor3 = MUTED}):Play() end)
-
--- animação de entrada + borda girando
-task.defer(function()
-	local ti = TweenInfo.new(0.55, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-	TweenService:Create(card, ti, {Position = UDim2.new(0.5, 0, 0.5, 0), BackgroundTransparency = 0.02}):Play()
-	TweenService:Create(scale, ti, {Scale = 1}):Play()
-	TweenService:Create(border, ti, {Transparency = 0.15}):Play()
-	TweenService:Create(ringStroke, ti, {Transparency = 0}):Play()
-	TweenService:Create(glow, ti, {BackgroundTransparency = 0}):Play()
-	TweenService:Create(logo, ti, {ImageTransparency = 0}):Play()
-	TweenService:Create(title, ti, {TextTransparency = 0}):Play()
-	TweenService:Create(sub, ti, {TextTransparency = 0}):Play()
-	TweenService:Create(box, ti, {BackgroundTransparency = 0}):Play()
-	TweenService:Create(boxStroke, ti, {Transparency = 0}):Play()
-	TweenService:Create(input, ti, {TextTransparency = 0}):Play()
-	TweenService:Create(footer, ti, {TextTransparency = 0}):Play()
-	for _, b in ipairs({getBtn, verifyBtn, discBtn, ytBtn}) do
-		TweenService:Create(b, ti, {BackgroundTransparency = b == verifyBtn and 0 or 0.1}):Play()
-		for _, d in ipairs(b:GetDescendants()) do
-			if d:IsA("TextLabel") then TweenService:Create(d, ti, {TextTransparency = 0}):Play() end
-		end
-	end
-end)
-local spin = RunService.Heartbeat:Connect(function(dt)
-	borderGrad.Rotation = (borderGrad.Rotation + dt * 60) % 360
-	ringGrad.Rotation = (ringGrad.Rotation + dt * 140) % 360
-end)
-gui.Destroying:Connect(function() spin:Disconnect() end)
-
--- arrastar pelo cartão
-do
-	local dragging, startMouse, startPos
-	card.InputBegan:Connect(function(i)
-		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
-			if UserInputService:GetFocusedTextBox() == input then return end
-			dragging, startMouse, startPos = true, i.Position, card.Position
-			i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then dragging = false end end)
-		end
+	b.MouseEnter:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.12), {Scale = 1.025}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Transparency = filled and 0.6 or 0}):Play()
 	end)
-	UserInputService.InputChanged:Connect(function(i)
-		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
-			local d = i.Position - startMouse
-			card.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-		end
+	b.MouseLeave:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.12), {Scale = 1}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Transparency = filled and 1 or 0.3}):Play()
 	end)
+	b.MouseButton1Down:Connect(function() TweenService:Create(sc, TweenInfo.new(0.06), {Scale = 0.97}):Play() end)
+	b.MouseButton1Up:Connect(function() TweenService:Create(sc, TweenInfo.new(0.1), {Scale = 1.025}):Play() end)
+	return b, tl
 end
 
 local statusTok = 0
+local status
 local function setStatus(msg, color, autoClear)
 	statusTok += 1
 	local mine = statusTok
@@ -480,20 +441,234 @@ local function setStatus(msg, color, autoClear)
 		task.delay(3, function() if mine == statusTok and status.Parent then status.Text = "" end end)
 	end
 end
-
--- fecha com animação
-local function close()
-	local ti = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
-	TweenService:Create(scale, ti, {Scale = 0.92}):Play()
-	TweenService:Create(card, ti, {BackgroundTransparency = 1, Position = UDim2.new(0.5, 0, 0.5, 14)}):Play()
-	TweenService:Create(dim, ti, {BackgroundTransparency = 1}):Play()
-	task.delay(0.32, function() gui:Destroy() end)
-end
-
 local function copy(url)
 	local ok = false
 	if setclipboard then ok = pcall(setclipboard, url) elseif toclipboard then ok = pcall(toclipboard, url) end
 	return ok
+end
+local function copyLink(url, what)
+	if copy(url) then setStatus("Link do " .. what .. " copiado!", GOOD, true) else setStatus(url, WARN) end
+end
+
+-- ===== página: Get Key =====
+local pKey = newPage("key")
+header(pKey, "lucide", "key-round", 'Get <font color="#a878ff">Key</font>', "Insira sua key abaixo para acessar o hub.")
+
+local box = frame(pKey, UDim2.new(0, 22, 0, 92), UDim2.new(1, -44, 0, 46), Color3.fromRGB(10, 7, 22), 0)
+round(box, 14)
+local boxStroke = stroke(box, STROKE, 1.2, 0)
+local lockIcon = lucide(box, "lock", 18, MUTED)
+lockIcon.AnchorPoint = Vector2.new(0, 0.5)
+lockIcon.Position = UDim2.new(0, 16, 0.5, 0)
+local input = Instance.new("TextBox")
+input.BackgroundTransparency = 1
+input.Position = UDim2.new(0, 48, 0, 0)
+input.Size = UDim2.new(1, -96, 1, 0)
+input.Font = Enum.Font.GothamMedium
+input.PlaceholderText = "Digite sua key aqui..."
+input.PlaceholderColor3 = Color3.fromRGB(110, 100, 150)
+input.Text = ""
+input.TextColor3 = TEXT
+input.TextSize = 14
+input.TextXAlignment = Enum.TextXAlignment.Left
+input.ClearTextOnFocus = false
+input.Parent = box
+-- olho: esconde a key (mostra bolinhas quando o campo não está em foco)
+local hidden = false
+local mask = text(box, "", 14, UDim2.new(0, 48, 0, 0), UDim2.new(1, -96, 1, 0), TEXT, Enum.Font.GothamMedium)
+local function refreshMask()
+	local show = hidden and not input:IsFocused() and #input.Text > 0
+	mask.Text = show and string.rep("•", math.min(#input.Text, 40)) or ""
+	input.TextTransparency = show and 1 or 0
+end
+local eyeBtn = Instance.new("TextButton")
+eyeBtn.AnchorPoint = Vector2.new(1, 0.5)
+eyeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+eyeBtn.Size = UDim2.new(0, 32, 0, 32)
+eyeBtn.BackgroundTransparency = 1
+eyeBtn.Text = ""
+eyeBtn.Parent = box
+local eyeIcon = lucide(eyeBtn, "eye", 18, MUTED)
+local eyeOff = lucide(eyeBtn, "eye-off", 18, MUTED)
+for _, e in ipairs({eyeIcon, eyeOff}) do e.AnchorPoint = Vector2.new(0.5, 0.5) e.Position = UDim2.new(0.5, 0, 0.5, 0) end
+eyeOff.Visible = false
+eyeBtn.MouseButton1Click:Connect(function()
+	hidden = not hidden
+	eyeIcon.Visible = not hidden
+	eyeOff.Visible = hidden
+	refreshMask()
+end)
+input:GetPropertyChangedSignal("Text"):Connect(refreshMask)
+input.Focused:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT2}):Play()
+	TweenService:Create(lockIcon, TweenInfo.new(0.15), {ImageColor3 = ACCENT2}):Play()
+	refreshMask()
+end)
+input.FocusLost:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play()
+	TweenService:Create(lockIcon, TweenInfo.new(0.15), {ImageColor3 = MUTED}):Play()
+	refreshMask()
+end)
+
+local verifyBtn, verifyTxt = mkButton(pKey, "Verificar Key", "lucide", "circle-check", UDim2.new(0, 16, 0, 148), UDim2.new(1, -32, 0, 46), true)
+-- brilho que passa sobre o botão
+do
+	local shine = frame(verifyBtn, UDim2.new(-0.3, 0, 0.5, 0), UDim2.new(0, 34, 2, 0), Color3.new(1, 1, 1), 0.82)
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.Rotation = 20
+	shine.ZIndex = 5
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
+	g.Parent = shine
+	task.spawn(function()
+		while shine.Parent do
+			shine.Position = UDim2.new(-0.1, 0, 0.5, 0)
+			TweenService:Create(shine, TweenInfo.new(1, Enum.EasingStyle.Quad), {Position = UDim2.new(1.1, 0, 0.5, 0)}):Play()
+			task.wait(3.4)
+		end
+	end)
+end
+
+status = text(pKey, "", 11, UDim2.new(0, 22, 0, 198), UDim2.new(1, -44, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+
+-- três cartões: Discord, YouTube, Suporte
+local function infoCard(i, set, iconName, title, desc, btnText, tint, onClick)
+	local w = (1 / 3)
+	local c = frame(pKey, UDim2.new(w * (i - 1), i == 1 and 16 or 5, 0, 216), UDim2.new(w, i == 2 and -10 or -21 + (i == 3 and 6 or 0), 0, 88), Color3.fromRGB(18, 13, 38), 0)
+	round(c, 12)
+	stroke(c, STROKE, 1, 0.3)
+	local ic = icon(c, set, iconName, 20, tint)
+	ic.Position = UDim2.new(0, 12, 0, 9)
+	text(c, title, 13, UDim2.new(0, 38, 0, 8), UDim2.new(1, -44, 0, 22), TEXT, Enum.Font.GothamBold)
+	local d = text(c, desc, 9, UDim2.new(0, 12, 0, 32), UDim2.new(1, -20, 0, 24), MUTED, Enum.Font.GothamMedium)
+	d.TextWrapped = true
+	d.TextYAlignment = Enum.TextYAlignment.Top
+	local b = mkButton(c, btnText, "lucide", "external-link", UDim2.new(0, 10, 1, -30), UDim2.new(1, -20, 0, 24), false, tint)
+	b.MouseButton1Click:Connect(onClick)
+	return c
+end
+infoCard(1, "simple-icons", "discord", "Discord", "Entre no nosso servidor para pegar sua key!", "Acessar", DISCORD, function() copyLink(DISCORD_URL, "Discord") end)
+infoCard(2, "simple-icons", "youtube", "YouTube", "Confira nossos vídeos e fique por dentro!", "Acessar", YOUTUBE, function() copyLink(YOUTUBE_URL, "YouTube") end)
+infoCard(3, "lucide", "star", "Suporte", "Precisa de ajuda? Entre em contato!", "Abrir Discord", ACCENT2, function() copyLink(DISCORD_URL, "Discord") end)
+
+-- ===== páginas: Discord / YouTube / Informações =====
+local function simplePage(name, set, iconName, titleRich, subtitle, tint, url, what)
+	local p = newPage(name)
+	header(p, set, iconName, titleRich, subtitle, tint)
+	local b = mkButton(p, "Copiar link do " .. what, "lucide", "copy", UDim2.new(0, 16, 0, 120), UDim2.new(1, -32, 0, 46), true)
+	b.MouseButton1Click:Connect(function() copyLink(url, what) end)
+	local hint = text(p, url, 11, UDim2.new(0, 22, 0, 176), UDim2.new(1, -44, 0, 16), MUTED, Enum.Font.Gotham, Enum.TextXAlignment.Center)
+	hint.TextTruncate = Enum.TextTruncate.AtEnd
+	return p
+end
+simplePage("discord", "simple-icons", "discord", 'Nosso <font color="#7c8cff">Discord</font>', "Comunidade, novidades e suporte.", DISCORD, DISCORD_URL, "Discord")
+simplePage("youtube", "simple-icons", "youtube", 'Nosso <font color="#ff5560">YouTube</font>', "Tutoriais, vídeos e atualizações.", YOUTUBE, YOUTUBE_URL, "YouTube")
+do
+	local p = newPage("info")
+	header(p, "lucide", "info", 'Como <font color="#a878ff">funciona</font>', "Pegue sua key em poucos passos.")
+	local steps = {
+		"1.  Clique em Get Key e copie o link da key.",
+		"2.  Abra o link no navegador e conclua as etapas.",
+		"3.  Cole a key e clique em Verificar Key.",
+		"A key válida fica salva até o tempo dela acabar.",
+	}
+	for i, s in ipairs(steps) do
+		local l = text(p, s, 12, UDim2.new(0, 28, 0, 100 + (i - 1) * 30), UDim2.new(1, -56, 0, 24), i == 4 and MUTED or TEXT, Enum.Font.GothamMedium)
+		l.TextTruncate = Enum.TextTruncate.AtEnd
+	end
+end
+
+-- botão "Get Key" copia o link da key (a aba Get Key é a principal; o ícone de chave do cabeçalho também)
+local getKeyLink = frame(pKey, UDim2.new(1, -150, 0, 28), UDim2.new(0, 128, 0, 30), nil)
+local getBtn = mkButton(getKeyLink, "Copiar link", "lucide", "key-round", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), false, ACCENT2)
+for _, d in ipairs(getBtn:GetDescendants()) do
+	if d:IsA("ImageLabel") and d.Image == "" then end
+end
+getBtn.MouseButton1Click:Connect(function()
+	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
+	if not okUrl or type(url) ~= "string" then
+		setStatus("Não consegui gerar o link da key.", BAD, true)
+		return
+	end
+	if copy(url) then setStatus("Link da key copiado! Cole no navegador.", GOOD, true) else setStatus(url, WARN) end
+end)
+
+-- ===== barra de status =====
+local bar = frame(body, UDim2.new(0, 16, 1, -62), UDim2.new(0, 520, 0, 42), Color3.fromRGB(14, 10, 30), 0)
+bar.Position = UDim2.new(0, 16, 0, 332)
+round(bar, 21)
+stroke(bar, STROKE, 1, 0.3)
+local function barItem(x, w, set, iconName, label, color)
+	local f = frame(bar, UDim2.new(0, x, 0, 0), UDim2.new(0, w, 1, 0), nil)
+	local ic
+	if set then
+		ic = icon(f, set, iconName, 16, color)
+		ic.Position = UDim2.new(0, 0, 0.5, -8)
+	end
+	local t = text(f, label, 12, UDim2.new(0, set and 24 or 20, 0, 0), UDim2.new(1, -24, 1, 0), color or TEXT, Enum.Font.GothamMedium)
+	return f, t
+end
+do
+	local dotF = frame(bar, UDim2.new(0, 18, 0.5, -6), UDim2.new(0, 12, 0, 12), GOOD, 0)
+	round(dotF, 6)
+	TweenService:Create(dotF, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.55}):Play()
+	text(bar, "Servidor Online", 12, UDim2.new(0, 38, 0, 0), UDim2.new(0, 110, 1, 0), GOOD, Enum.Font.GothamMedium)
+	frame(bar, UDim2.new(0, 160, 0.5, -10), UDim2.new(0, 1, 0, 20), STROKE, 0.2)
+	barItem(176, 130, "lucide", "zap", "Versão: " .. VERSION, ACCENT2)
+	frame(bar, UDim2.new(0, 312, 0.5, -10), UDim2.new(0, 1, 0, 20), STROKE, 0.2)
+	barItem(328, 180, "lucide", "user", "Jogador: " .. (player.DisplayName or player.Name), ACCENT2)
+end
+do
+	local f = frame(body, UDim2.new(0, 560, 0, 332), UDim2.new(1, -576, 0, 42), nil)
+	local ic = lucide(f, "crown", 18, ACCENT2)
+	ic.AnchorPoint = Vector2.new(1, 0.5)
+	ic.Position = UDim2.new(1, -118, 0.5, 0)
+	text(f, "Aetheris Hub", 12, UDim2.new(1, -112, 0, 0), UDim2.new(0, 112, 1, 0), TEXT, Enum.Font.GothamMedium)
+end
+
+-- ===== entrada animada, borda girando, minimizar, arrastar =====
+selectTab("key")
+task.defer(function()
+	local ti = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(card, ti, {GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0, 0)}):Play()
+	TweenService:Create(introScale, ti, {Scale = 1}):Play()
+end)
+local spin = RunService.Heartbeat:Connect(function(dt)
+	borderGrad.Rotation = (borderGrad.Rotation + dt * 55) % 360
+	ringGrad.Rotation = (ringGrad.Rotation + dt * 120) % 360
+end)
+gui.Destroying:Connect(function() spin:Disconnect() end)
+
+local minimized = false
+minBtn.MouseButton1Click:Connect(function()
+	minimized = not minimized
+	if minimized then body.Visible = false end
+	TweenService:Create(fit, TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Size = UDim2.new(0, W, 0, minimized and 68 or H)}):Play()
+	if not minimized then task.delay(0.15, function() body.Visible = true end) end
+end)
+
+do
+	local dragging, startMouse, startPos
+	top.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging, startMouse, startPos = true, i.Position, fit.Position
+			i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then dragging = false end end)
+		end
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - startMouse
+			fit.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
+	end)
+end
+
+local function close()
+	local ti = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+	TweenService:Create(introScale, ti, {Scale = 0.94}):Play()
+	TweenService:Create(card, ti, {GroupTransparency = 1}):Play()
+	TweenService:Create(dim, ti, {BackgroundTransparency = 1}):Play()
+	task.delay(0.32, function() gui:Destroy() end)
 end
 
 -- ===== validação =====
@@ -510,7 +685,7 @@ local function validate(key)
 	setStatus("Verificando key...", MUTED)
 	local ok, result = pcall(function() return PUSL.validate(key) end)
 	busy = false
-	verifyTxt.Text = "Verificar"
+	verifyTxt.Text = "Verificar Key"
 	if ok and type(result) == "table" and result.success then
 		finished = true
 		authed, lastResult = true, result
@@ -524,28 +699,8 @@ local function validate(key)
 		task.delay(1.2, function() if boxStroke.Parent then TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = STROKE}):Play() end end)
 	end
 end
-
 verifyBtn.MouseButton1Click:Connect(function() validate(input.Text) end)
 input.FocusLost:Connect(function(enter) if enter then validate(input.Text) end end)
-
-getBtn.MouseButton1Click:Connect(function()
-	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
-	if not okUrl or type(url) ~= "string" then
-		setStatus("Não consegui gerar o link da key.", BAD, true)
-		return
-	end
-	if copy(url) then
-		setStatus("Link da key copiado! Cole no navegador.", GOOD, true)
-	else
-		setStatus(url, WARN)
-	end
-end)
-discBtn.MouseButton1Click:Connect(function()
-	if copy(DISCORD_URL) then setStatus("Link do Discord copiado!", GOOD, true) else setStatus(DISCORD_URL, WARN) end
-end)
-ytBtn.MouseButton1Click:Connect(function()
-	if copy(YOUTUBE_URL) then setStatus("Link do YouTube copiado!", GOOD, true) else setStatus(YOUTUBE_URL, WARN) end
-end)
 closeBtn.MouseButton1Click:Connect(function()
 	finished = true
 	close()
