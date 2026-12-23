@@ -557,7 +557,6 @@ if not authed then return end
 onAuthenticated(lastResult)
 end
 
-
 -- ============================================================
 -- AETHERIS HUB — Loader
 -- In a SUPPORTED game: just loads that game's hub (no UI).
@@ -895,6 +894,8 @@ closeBtn.MouseButton1Click:Connect(closeLoader)
 -- TELEPORT (tries several ways, in order)
 -----------------------------------------------------------------
 local teleportFailedFlag = false
+local teleportStarted = false
+local lastReason = nil
 
 local function httpGet(url)
 	local req = (syn and syn.request) or request or http_request or (http and http.request)
@@ -920,13 +921,47 @@ local function pickServer(placeId)
 	return options[math.random(1, #options)]
 end
 
-local function waitUnlessFailed(seconds)
-	local t = 0
-	while t < seconds do
-		if teleportFailedFlag or not gui.Parent then return end
+-- Roblox tells us when a teleport really starts or fails
+local failedConn = TeleportService.TeleportInitFailed:Connect(function(_, result, message)
+	teleportFailedFlag = true
+	lastReason = tostring(result and result.Name or result)
+	warn("[Aetheris Loader] teleport refused: " .. tostring(result) .. " - " .. tostring(message))
+end)
+local onTeleportConn
+pcall(function()
+	onTeleportConn = player.OnTeleport:Connect(function(state)
+		if state == Enum.TeleportState.Started or state == Enum.TeleportState.WaitingForServer or state == Enum.TeleportState.InProgress then
+			teleportStarted = true
+		elseif state == Enum.TeleportState.Failed then
+			teleportFailedFlag = true
+		end
+	end)
+end)
+
+local REASONS = {
+	Unauthorized = "Game blocks teleports",
+	GameFull = "Server is full",
+	GameNotFound = "Game not found",
+	GameEnded = "Server ended",
+	Flooded = "Too many requests",
+	Failure = "Roblox error",
+	IsTeleporting = "Already teleporting",
+}
+
+-- waits for the teleport. returns "left" (the game is closing this script), "failed" or "timeout"
+local function waitForTeleport(startSeconds, startedSeconds, status)
+	local t, limit = 0, startSeconds
+	while t < limit do
+		if not gui.Parent then return "left" end
+		if teleportFailedFlag then return "failed" end
+		if teleportStarted and limit < startedSeconds then
+			limit = startedSeconds -- it started: give it plenty of time, don't fire another one on top
+			status("Loading game...")
+		end
 		task.wait(0.25)
 		t = t + 0.25
 	end
+	return gui.Parent and "timeout" or "left"
 end
 
 local function goToGame(g, status)
@@ -936,42 +971,45 @@ local function goToGame(g, status)
 	end
 
 	-- 1) normal teleport
-	teleportFailedFlag = false
+	teleportFailedFlag, teleportStarted, lastReason = false, false, nil
 	status("Teleporting...")
 	local ok, err = pcall(function() TeleportService:Teleport(g.homePlaceId, player) end)
 	if not ok then
 		warn("[Aetheris Loader] Teleport(placeId, player) error: " .. tostring(err))
 		pcall(function() TeleportService:Teleport(g.homePlaceId) end)
 	end
-	waitUnlessFailed(6)
-	if not gui.Parent then return true end
+	local result = waitForTeleport(15, 90, status)
+	if result == "left" then return true end
+	if teleportStarted and result == "timeout" then
+		status("Taking long - try again")
+		return false
+	end
 
-	-- 2) join a specific public server
+	-- 2) join a specific public server (only if the first one failed / never started)
 	status("Trying another way...")
-	teleportFailedFlag = false
+	teleportFailedFlag, teleportStarted = false, false
 	local serverId = pickServer(g.homePlaceId)
 	if serverId then
 		local ok2, err2 = pcall(function() TeleportService:TeleportToPlaceInstance(g.homePlaceId, serverId, player) end)
 		if not ok2 then warn("[Aetheris Loader] TeleportToPlaceInstance error: " .. tostring(err2)) end
-		waitUnlessFailed(6)
-		if not gui.Parent then return true end
+		result = waitForTeleport(15, 90, status)
+		if result == "left" then return true end
 	else
 		warn("[Aetheris Loader] could not list servers (no http function?)")
 	end
 
-	-- 3) last resort: copy / open the game link
+	-- 3) last resort: copy / open the game link and tell why it failed
 	local webLink = "https://www.roblox.com/games/" .. tostring(g.homePlaceId)
 	local copied = false
 	if setclipboard then copied = pcall(setclipboard, webLink) end
 	pcall(function() GuiService:OpenBrowserWindow("roblox://placeId=" .. tostring(g.homePlaceId)) end)
-	status(copied and "Link copied - open it" or "Teleport failed")
+	if lastReason then
+		status((REASONS[lastReason] or lastReason) .. (copied and " - link copied" or ""))
+	else
+		status(copied and "Link copied - open it" or "Teleport failed")
+	end
 	return false
 end
-
-local failedConn = TeleportService.TeleportInitFailed:Connect(function(_, result, message)
-	teleportFailedFlag = true
-	warn("[Aetheris Loader] teleport refused: " .. tostring(result) .. " - " .. tostring(message))
-end)
 
 -----------------------------------------------------------------
 -- GAME CARDS
@@ -1175,7 +1213,7 @@ local function buildCard(game_, order)
 	end
 
 	-- button (gradient on its own layer so it doesn't tint the text)
-	local btn = new("Frame", {Position = UDim2.new(0, 12, 0, 152), Size = UDim2.new(1, -24, 0, 28), BackgroundTransparency = 1, ClipsDescendants = true}, card)
+	local btn = new("Frame", {Position = UDim2.new(0, 12, 0, 152), Size = UDim2.new(1, -24 - 46, 0, 28), BackgroundTransparency = 1, ClipsDescendants = true}, card)
 	corner(btn, 9)
 	local fill = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0}, btn)
 	local fillGrad = gradient(fill, 0)
@@ -1187,6 +1225,27 @@ local function buildCard(game_, order)
 	local btnLabel = label(btn, "Go to game", 11, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, -2), WHITE, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
 	btnLabel.ZIndex = 4
 	local hit = new("TextButton", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 5, AutoButtonColor = false}, btn)
+
+	-- small "Link" button: copies the game link so you can always join by hand
+	local linkBtn = new("TextButton", {
+		Position = UDim2.new(1, -12 - 40, 0, 152), Size = UDim2.new(0, 40, 0, 28), BackgroundColor3 = CARD2, BorderSizePixel = 0,
+		AutoButtonColor = false, Font = Enum.Font.GothamBold, Text = "Link", TextColor3 = Color3.fromRGB(190, 200, 222), TextSize = 9,
+	}, card)
+	corner(linkBtn, 9)
+	local linkStroke = stroke(linkBtn, LINE, 1)
+	linkBtn.MouseEnter:Connect(function() TweenService:Create(linkStroke, TweenInfo.new(0.15), {Color = BLUE}):Play() end)
+	linkBtn.MouseLeave:Connect(function() TweenService:Create(linkStroke, TweenInfo.new(0.15), {Color = LINE}):Play() end)
+	local linkBusy = false
+	linkBtn.Activated:Connect(function()
+		if linkBusy then return end
+		linkBusy = true
+		local ok = setclipboard and pcall(setclipboard, "https://www.roblox.com/games/" .. tostring(game_.homePlaceId))
+		linkBtn.Text = ok and "Copied!" or "No clip"
+		task.delay(1.5, function()
+			if linkBtn.Parent then linkBtn.Text = "Link" end
+			linkBusy = false
+		end)
+	end)
 
 	local busy = false
 	local function setLabel(text) btnLabel.Text = text end
@@ -1365,4 +1424,7 @@ if cam then
 		scale.Scale = baseScale
 	end)
 end
-gui.Destroying:Connect(function() failedConn:Disconnect() end)
+gui.Destroying:Connect(function()
+	failedConn:Disconnect()
+	if onTeleportConn then onTeleportConn:Disconnect() end
+end)
