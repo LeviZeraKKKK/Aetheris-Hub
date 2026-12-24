@@ -501,6 +501,8 @@ end
 -- Se o executor não tiver HttpGet/writefile/getcustomasset, nada quebra: os botões continuam com o símbolo de texto.
 AetherisIcons = {cache = {}, waiters = {}, started = {}}
 AetherisIcons.EMBED = {
+	["lu_eye-off"] = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAFeUlEQVR4nO2bXYhVVRTH/3tGJ6VSJz9SsRT6QIVsgkwfKixLJCyRvkwielEfgoJErUAfo09CEqNSCREMISw06kWEPigjwodiQinL0qacRlPTadT59bIGL3fO3mefc8896nj/cB7mzlnrv9a6+6y19trnSg000EADlzCc7x9Am6Ql9uc7zrk95Zl1ngG0Aac4h25g3vm2qzQA6+iP/wZiEJoy3Nsi6YOBGIR+sEegO2EVDLiVEEqCcyVtkzQk4d89kh5xzn2UhQxoljRJ0mhJV0gaJumMpKN2HZF00DnXm8ubogHMrUqG1SthfoSO8cB6oN1k0nAM+AJYCywEhpXjrd+B3EEAmoHvI5wOoRv4GHgcaCnX+3OO5AoCcFuNzlfjILASGH5RBAGYXHAA+nAYWAJkqWJ1D0IvsCpB5v06BQHgO2BaLT55q0AoCIHqIEmLnHNbKu5vlvSwpMmSDknaK2m/pGOSjksaJGm4XRMl3SKpTdJsSWMiTOqWtELSWuccWf3JBcvQPvTEVIcIjmbgDuM6HrEatgJDi/HQb1QTsCbCmKgSmYG3FXge6Erh/QqIWTW5jHCePUIpQTAbRgNvA2cDvO3AuCJ5+8hfyuB83YJgtsy2khgKwtgiCVcFyP4Anqm1Y8xh0yhgV8Cu3YXkBGBpgOQH4BoV1DbnsK0F2BSwbzOQudJVEkwP7Ar3VT9rKUHoAR4rwvEqTpdSlVbmVdwK/OxR+hswySMXCgJJzVKtsCBs9PCdtd4ls8IdHoUdwI0p8mkdYz0eh8GBnHAIaM2i7FmPotPAnZE63gisgnrlhJHATx7ODbFKJgQ6r+WROsYBRwMBqGcQpgEnE/h6gTkxCrZ6DN4em1GBl1Ocr3cQlnn42oFBIcF7PYIHY58h6+H/8nwDpQTBWvbPPXyLfUKDgB89QgszkN/q0bGmzD4BmGo5qxoHgMFJAnd5jNuZkfiJBB2ngWFlN0vAWx6uu/vuiZmo7MvIOzLhsw7n3DHn3KeSFtgevhotkrYWHIRrPZ/3nxvYI3DA8+1NjWUEnk7Q0Vl1T91XAvCQR//exEfAhBZ7hL62yU4M8QMeHVPKCoJtlDo8uu8LCYbG2Msiycd7Mn6/RiTPjDGC3wHbPDp3xCiY43HgJHBzpBG7PQ71K0ERe4dMGyhguUfPCeC6WCUbPEp+iRk5AYs88r3Ae5U5BRhhuzlfnxA9YwRmeUofwNIo503RcE9CxI6tLkuRb7L5XAh/G0dovNWH1JwATDGdSfgk81zAlqbPuI1pCoEbgM4I52IROoEaA+z3yB0ARmVyvkLxcwGD1qedzAAzywgCsCVw/4xczlco3xwwaFPagSVwPfBlBie7gNeylEjPgLQXeLIm5035UOCbgMG7gNEpOpqARy0v+JJdB/BiX5LN0icAOxPuWV2z8xUEY20r6cMh4J5IXeOA+22SvNIqRlvS4xQ7YwRuAn6v+OZfL8z5KsNDQTgLvJu2GnLwRs0YgSHA7cDEIvmrjRkTUd6OAC8AVxXIuyBQ3+syYwwZMzQwNarECduOzordR1TxODsc3RhxOJp775Dr0MB6gKckvRo4Jq/EYUk7Je2x69eKF6OcpFa7rpY0XdJMSTMkZTnjy/XiVk2w5PNtxGooC3WZMaYFwdkUyLf9rAc6rQpcGEHQuf3DCjs1qhf+BFYDl5+Ps8jYQAy22r49pXzFogf4EJhfPcm5YINQYeCV1gG+aWPqfyIc/hf4DHjFyl9al1lTEPIfHeeAVY8JkkbY1WoDyi57TbZLUqdz7kxGvYW/1nvRAZgXeBW3234AMrCREoR1STLlvmlZZzjndkh60Jb9pQtbCZVvtpzyPQKlJsEycUn/6KuBBhpoIBb/A5hzw9Af04zrAAAAAElFTkSuQmCC",
+	["lu_eye"] = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAFVklEQVR4nO2aTYiVVRjH/2em0Qx0nMzP1LFlml+L2qShGGYtyrKMIoIQtQgqMD+qXUQgLjMsTcWPIIo2hdqmMhRMicwwrUVQ48yYmGlqzjXTXwufwdvtPec95869V8H3D2dz7/v8/89zvs9zjlSgQIECBQoUKFDg+oRrpBjQJGm0pMFlRZJOWTkpqcs5d6lRPtW1AoBWSQ9ImiZpsqRJkgbmmJ2R9L2k7yTtlrTdOXe6nn7WFEA/4GlgO3CevqMEbAOeAvpd7fi8AAYDK4DuGgTtQxew3HrWtQGgyVr8WB0Dr8QJ4EWg+WoHPwXY38DAK/EtMKkvMVQ1CQJO0guSVkrqH2FyTNLnNrHtl9Qh6U8rktRqpV3SVElTJM2SNCyCuyRpmaTVzjmqiScJwE3AxxGtcwZ4C5hmy1+qTjMwHVhtXHn4EBhQn6ivODUc2JvjyB82GQ6OoIzVbQNeMe4Q9gAxvaYqJ0YBPwXELwJrgFvq4sBlH4YC75qWD4eBkbUWHgH8GBDtBGbWVDTszyxbEkOVMCKGK3cStHH1laQ7PZ98IWm+c+5EpPOtkuZIusO2xZLUKemgpB2xuz7raR9JmuH5ZJ+kGc65nhg+n4gD3g/U9EagJZLrNmBrzu7wPLAFGBfJ2Q/YHODbaitW1RXwaoB8bSw58FzitrgELI7kdrZS+LC82uDvD0w26xOCX5UQeCVWJlTCBg/HRWBOavCtwBEP4a7YQwmwoA/B9+LZSK0W4EsPRzfQllIBGz1Ev8SuszbmQ92+y05523IOUD1Ae6TmEOBnD8/62ODv8xD8BUyMIrnMs9XD0wk8VD6ErAvPDSxtmxN0JwHnMjguAbPzjJuBgx4nXkpwotXT+p3A6IDdWE9vKAGDEvSXeGI4DNwQMlzsMdyTcvQEHvfwPBhh+7DH9rEE/Sabq7Kw0GfUAnRkGPwN3B4rblxvZPB0xawc5nxWL3g90YfxwIUMno7yvUv5KW26pDEZXOucc4dTxCWNyvjtQMxx1RKiBzL+ujXFAefcIUnrMv4aY7FKFRXg5UoRNmQFmsKT5Vc1Z/14zcAQuACMT1H1DIHuhCFwtAZDYIJnCPzq3b4DCzMMAL5OnATne3jmRtjO89g+mqDfBOz28CwIGYaWwSUJDgzyLINdwNiAXbun9UtA3n1COc8yTwyHgsugGc+2TUMlzgGTE5zY4nGiG3ikPE1mLTbPEzzApgTdKYGN0L2xJOs9jqRshcdZy/lwFNhh5bfAdz2hXlOhGdoKr40KXld2clkTIja2YjLBAp4JBBaLRZFaLcBOD0dXco4SmBM4Dm9IOA6v7EPwb0ZquMAB7p/cM0CAeEXAufdi093AIuvKsegJztb/D/7tANfSqoIvE/Cd6rB0VGxuoN2+D80LJWBTwpjvn5Oy25LHEZsU3SnpLs8nOy0pejzS6UEZSdEjlhT9zDl3JpJnmCVF7/F8steSoqUYvjyxEXaU9KE7eompAWyp9i2Z2Ho/vNaiI3Mq4SKwDhhaU+H/+jDM5p6sfUovfqh58BUO7AmIA5y0bPLNNdQdArxm3CHsrufNVK8zA+wiMg9n7apsRjX3+LYtnwm8Y+m4PHwA3Jiq05fr8eclrZIUI3o843q892GUyh5MtdvV+FS7Ho9pzR5JL0ta05Dr8XIAE4FvIlqnXtgHTGho0BmV4OyJTGg/X2v8fk08kSmHnR+WBS5UaoEOYGlKhrjhsEPJk8CnidtfH3qAT4AnYi9iU1Dvh5ID7aHk3Ta5TZaU13qnLSla/lDybL18bPRTWVfxVLbNkp2nykpnw2fzAgUKFChQoECBAtch/gWeboSxJ+ZxJAAAAABJRU5ErkJggg==",
 	["lu_chevron-down"] = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAABE0lEQVR4nO3YQQ6CMBCF4eLC83AMTYjewiOx8A7cxdsAq3HTiQSRCrQFyv/tjJGZeW2N1hgAAAAAAAAAOJBs7gdFJDfGPOzLZ5ZlL39tbby+iOQiUstHIyJFxPqFralqG0i0Bkr51sYIwQ7fDtQv5zzv5LG3szGmChmCfXZla63HHoFmYBWC7YSRldcjGO8I2IYuve+Bfgh3j7Wujlo3X7WmNhY8hM0O32kwWAibH16FCGE3wyufIexueOUjhN0Or5aEsPvh1ZwQkhleTQkhueHVPyEkO7xy/IRtHe9F+4cZlGMnpLnyfY6dkObK9/0RQrrDq5HjkN62/2XgSivqlVrX7EvRpda+VAUAAAAAAACAQ3oDJ4JsR4qdhlMAAAAASUVORK5CYII=",
 	["lu_chevron-up"] = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAABIUlEQVR4nO3YQW7CMBCFYZsT5RithMqCO/RIWfQcHITbJOnmsbHElKIYgmPH5v92EcnY82JLwc4BAAAAAAAAwBvxpQaW1DnnvsPlj/f+XGou2UnaSxp1NUral55XFpI+JQ36b5J0KD2/Vc00334IYdlPM83bENraDg+8+XZXQuTNT5Hf6l4JkTc/SfqS9BG5p86V8Ejz5t62QnimefNMGyEsad48W3cIrzRvatQZQormTa26QkjZvKlZRwhrNG9qbzuENZs3Y2wzhBzNm7G2FYKk7ub//O2Ekn/CRj6px3DAkoekPmfzZty5EPolNXcJ5/frnDt6708Ja/4Rah/DWOWELWD3ZNYjrTtHasPSLbD4ULT0oWbp8QEAAAAAAACgShdFHHBRzhPqIwAAAABJRU5ErkJggg==",
 	["lu_server"] = "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAABmJLR0QA/wD/AP+gvaeTAAAD2klEQVR4nO2bXYgVZRjHf8+67UXuSiiBWZFKUJpWIH5Fkd2YQrEpZVR4070GRYUXGnTfRTfdGlFURAXe5EcRBIVuN0UbRKCRYlHu6tKHF2vsvwvfWd6d877H4+zMnPOenR8cmHnmmeH/PGfmnWeedwYaGhoaFjDWbqOkEWAnsBlYDtxQn7R5MQ38AZwEjprZ39e1t6RBSQckTSl9Lkl6RdKiUKwtZ4CkxcDHwKPz+Ad6kWPAbjO77BsH/BVJBrzTh8HjYno7bxzIre92v37lKUm7fMOcS0DSGLAxsOOfwDfAlcollsMQ8ABwc2DbmJltbrFKWiFpJjCIHHfjQlJIGpZ0IhDPjKRbQjs8EhlF7+pKBCUgaU0kpoczH38MWBY5zs/VS62MnyL22UvDT0B+QATAzFS6rJpoo32gZWGhUjgBkg5KuiBpQtLrroZIF0l7QqNFxPe5gOvz9au+NpFBcE+2vegZsL1DW89TNAFnOrT1PEUT8Cbwnbc+DrxRkqZaGSyyk5lNSdoIPOSS+JWZpVImz6FQAriahP+AL8uVUz9NHeAtB9tGkpbWJ6dcJMXK+7+yBT8BZyPO+8qVVSv7I/Zfs4XZ6s1VcmeB23LOAt51LaXpyqSWy5Br5j4baPudA+4IPidIOhSpnPqJg37M+Y7QMPA9sLqif6bbnAbuM7N/M8Ocu4CZ/QOMApNdkVctk8CoHzyh26CZjbuJkLFa5VXLKWCTmf2Y3xB9hHWD4hPA08BWNzM0VLnUcpgGfnOBvw8ciTVHrlUIDbhfis/6i5zutjEGA5N0J/ABsKEyefXyLfCMmZ3ObwhNja13NX6sikqVSWCbG+NmCd0GfwBW1i6vHn4B7nV3OwhcHy/1cfAAq4AXfUO+FD4H3JrbSW7C9ERipfB2YG/gMj8P3N5yV5B0TyelY0pIei0S09qQ886Ic9KPw5GYdmQ+/hgwEjqImV2sRW0FmFmspF+SLSz4jlDhnqCkwQXbFJV0kyuW7nemcUnb2pxyPUvRS+AFL3iAda6GSI6iCQg1TJJsohRNwPEObT1P0Zmh9yStdl1XA94CDpcvr0auZ3o8JSKF0Lynx/sGPwEzIYeU3/yQFPuDZ2P1HSYizsm+JgfcHbFfaLG0eVHyc9coSQpJI5K+CMQzI2l55pfvCJ0CNgWONwF8nVg/4MFIW++kmW3NVvIJ2AV8UovE7jFqZkeylfzM0KfAR12RVQ8f+sET6Qrf6D6Y2JHfljifAU+2/WCCq2fBZeAx4FVgqlaJ1XAJeBl4PB88HXw0NezOhC0JTo397qbGjvpt8IaGhoYGj/8BT5oTsr2TR/oAAAAASUVORK5CYII=",
@@ -556,6 +558,63 @@ function AetherisIcons.onReady(key, urls, fn)
 		end
 		I.waiters[key] = nil
 	end)
+end
+-- ===== AetherisPrivacy: censura o nome do personagem (com animação) em todos os lugares ligados =====
+AetherisPrivacy = {hidden = false, items = {}}
+do
+	local P = AetherisPrivacy
+	local function chars(str)
+		local t = {}
+		local ok = pcall(function() for _, c in utf8.codes(str) do t[#t + 1] = utf8.char(c) end end)
+		if not ok then t = {} for i = 1, #str do t[i] = str:sub(i, i) end end
+		return t
+	end
+	local NOISE = {"#", "@", "%", "&", "$", "?"}
+	local function frame(item, k, hide)
+		-- k letras já trocadas; a letra da frente da "onda" vira símbolo aleatório
+		local out = {}
+		for i, c in ipairs(item.chars) do
+			if hide then
+				out[i] = i <= k and "•" or (i == k + 1 and NOISE[math.random(1, #NOISE)] or c)
+			else
+				out[i] = i <= (#item.chars - k) and "•" or (i == #item.chars - k + 1 and NOISE[math.random(1, #NOISE)] or c)
+			end
+		end
+		return table.concat(out)
+	end
+	local function render(item, shown)
+		if item.label.Parent then item.label.Text = item.fmt and item.fmt(shown) or shown end
+	end
+	function P.bind(label, real, fmt)
+		local item = {label = label, real = real, chars = chars(real), fmt = fmt, token = 0}
+		table.insert(P.items, item)
+		render(item, P.hidden and string.rep("•", #item.chars) or real)
+		return item
+	end
+	function P.set(hidden)
+		if P.hidden == hidden then return end
+		P.hidden = hidden
+		for _, item in ipairs(P.items) do
+			item.token += 1
+			local tok = item.token
+			task.spawn(function()
+				local n = #item.chars
+				local step = math.max(0.012, 0.32 / math.max(n, 1))
+				for k = 0, n do
+					if tok ~= item.token or not item.label.Parent then return end
+					render(item, frame(item, k, hidden))
+					task.wait(step)
+				end
+				if tok == item.token then render(item, hidden and string.rep("•", n) or item.real) end
+			end)
+		end
+		for _, f in ipairs(P.listeners or {}) do pcall(f, hidden) end
+	end
+	function P.onChange(f)
+		P.listeners = P.listeners or {}
+		table.insert(P.listeners, f)
+	end
+	function P.toggle() P.set(not P.hidden) end
 end
 local GH = "https://raw.githubusercontent.com/google/material-design-icons/master/png/navigation/expand_more/materialicons/"
 AetherisIcons.DNS = {"https://raw.githubusercontent.com/google/material-design-icons/master/png/action/dns/materialicons/48dp/2x/baseline_dns_white_48dp.png", "https://raw.githubusercontent.com/google/material-design-icons/master/png/action/dns/materialicons/24dp/2x/baseline_dns_white_24dp.png"}
@@ -1854,26 +1913,31 @@ function AetherisDropdown(parent, cfg)
 	local titleText = cfg.title or (cfg.prefix and cfg.prefix:gsub("%s*:%s*$", "")) or nil
 	local split = titleText ~= nil
 	-- split: linha "Título [caixa]" como as outras funções (26px), caixa pequena e simples à direita.
-	local HEADER, ROW, GAP = split and 20 or 28, split and 20 or 22, 4
-	local ROW_H = 26
+	local HEADER, ROW, GAP = split and 22 or 30, split and 22 or 24, 4
+	local ROW_H = 28
 	local GRAYSTROKE = Color3.fromRGB(70, 70, 95)
 	local state = {open = false, value = cfg.value, label = cfg.label, icon = cfg.icon, options = {}}
 
 	-- Com título (cfg.title, ou cfg.prefix sem os dois pontos) o dropdown vira "Título [caixa]":
 	-- o título fica à esquerda e só a caixa (com a lista) ocupa a direita, em vez da linha inteira.
-	local BOX_W = cfg.boxWidth or 96          -- largura da caixa fechada (px)
+	local BOX_W = cfg.boxWidth or 104          -- largura da caixa fechada (px)
 	local BOX_OPEN = cfg.boxOpenScale or 0.72 -- largura da caixa aberta (fração da linha)
 
 	local frame = Instance.new("Frame")
 	frame.Size = UDim2.new(1, 0, 0, split and ROW_H or HEADER)
-	frame.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-	frame.BackgroundTransparency = split and 0.5 or 1
+	frame.BackgroundColor3 = Color3.fromRGB(21, 23, 35)
+	frame.BackgroundTransparency = split and 0.1 or 1
 	frame.BorderSizePixel = 0
 	frame.ClipsDescendants = true
 	frame.Parent = parent
 	if split then
 		local rowCorner = Instance.new("UICorner")
-		rowCorner.CornerRadius = UDim.new(0, 5)
+		rowCorner.CornerRadius = UDim.new(0, 7)
+		local rowStroke = Instance.new("UIStroke")
+		rowStroke.Color = Color3.fromRGB(52, 56, 80)
+		rowStroke.Transparency = 0.5
+		rowStroke.Thickness = 1
+		rowStroke.Parent = frame
 		rowCorner.Parent = frame
 	end
 
@@ -1900,18 +1964,18 @@ function AetherisDropdown(parent, cfg)
 		box.ClipsDescendants = true
 		box.Parent = frame
 	end
-	box.BackgroundColor3 = split and Color3.fromRGB(19, 19, 28) or Color3.fromRGB(19, 20, 30)
+	box.BackgroundColor3 = split and Color3.fromRGB(14, 15, 24) or Color3.fromRGB(19, 20, 30)
 	box.BackgroundTransparency = split and 0 or 0.35
 	box.BorderSizePixel = 0
 	local frameCorner = Instance.new("UICorner")
-	frameCorner.CornerRadius = UDim.new(0, split and 7 or 8)
+	frameCorner.CornerRadius = UDim.new(0, split and 8 or 9)
 	frameCorner.Parent = box
 	local frameStroke = Instance.new("UIStroke")
 	frameStroke.Color = GRAYSTROKE
 	frameStroke.Transparency = 0.55
 	frameStroke.Thickness = 1
 	frameStroke.Parent = box
-	if split then frameStroke.Enabled = false end
+	if split then frameStroke.Transparency = 0.6 end
 
 	local header = Instance.new("TextButton")
 	header.Size = UDim2.new(1, 0, 0, HEADER)
@@ -1968,6 +2032,22 @@ function AetherisDropdown(parent, cfg)
 	arrow.TextSize = split and 8 or 10
 	arrow.Parent = header
 	table.insert(themeTexts, arrow)
+	local arrowImg = Instance.new("ImageLabel")
+	arrowImg.AnchorPoint = Vector2.new(0.5, 0.5)
+	arrowImg.Position = UDim2.new(0.5, 0, 0.5, 0)
+	arrowImg.Size = UDim2.new(0, 12, 0, 12)
+	arrowImg.BackgroundTransparency = 1
+	arrowImg.ImageColor3 = currentThemeColor
+	arrowImg.ScaleType = Enum.ScaleType.Fit
+	arrowImg.Visible = false
+	arrowImg.Parent = arrow
+	table.insert(themeImages, arrowImg)
+	AetherisIcons.onReady("lu_chevron-down", {}, function(asset)
+		if not arrow.Parent then return end
+		arrowImg.Image = asset
+		arrowImg.Visible = true
+		arrow.TextTransparency = 1
+	end)
 
 	-- A lista abre num painel flutuante (não empurra a tela): abre para baixo ou para cima, onde
 	-- houver mais espaço, com altura limitada, barra de pesquisa e contagem de opções.
@@ -2023,7 +2103,7 @@ function AetherisDropdown(parent, cfg)
 		gui.AnchorPoint = Vector2.new(0, down and 0 or 1)
 		gui.Position = UDim2.fromOffset(px, py)
 		gui.Size = UDim2.fromOffset(popW, 0)
-		gui.BackgroundColor3 = Color3.fromRGB(12, 12, 18)
+		gui.BackgroundColor3 = Color3.fromRGB(14, 15, 23)
 		gui.BackgroundTransparency = 0
 		gui.BorderSizePixel = 0
 		gui.ClipsDescendants = true
@@ -2031,12 +2111,12 @@ function AetherisDropdown(parent, cfg)
 		gui.Parent = screenGui
 		pop.gui = gui
 		local gCorner = Instance.new("UICorner")
-		gCorner.CornerRadius = UDim.new(0, 9)
+		gCorner.CornerRadius = UDim.new(0, 11)
 		gCorner.Parent = gui
 		pop.stroke = Instance.new("UIStroke")
 		pop.stroke.Color = currentThemeColor
-		pop.stroke.Transparency = 0.45
-		pop.stroke.Thickness = 1
+		pop.stroke.Transparency = 0.35
+		pop.stroke.Thickness = 1.2
 		pop.stroke.Parent = gui
 
 		local search = Instance.new("TextBox")
@@ -2103,13 +2183,13 @@ function AetherisDropdown(parent, cfg)
 					local b = Instance.new("TextButton")
 					b.LayoutOrder = index
 					b.Size = UDim2.new(1, -6, 0, ROW - 2)
-					b.BackgroundColor3 = selected and currentThemeColor or Color3.fromRGB(17, 17, 25)
-					b.BackgroundTransparency = selected and 0.4 or 0
+					b.BackgroundColor3 = selected and currentThemeColor or Color3.fromRGB(19, 20, 30)
+					b.BackgroundTransparency = selected and 0.7 or 0
 					b.BorderSizePixel = 0
 					b.AutoButtonColor = false
 					b.Font = opt.font or currentGlobalFont
 					b.Text = opt.label
-					b.TextColor3 = currentTextColor
+					b.TextColor3 = selected and Color3.new(1, 1, 1) or currentTextColor
 					b.TextSize = 9
 					b.TextXAlignment = Enum.TextXAlignment.Left
 					b.TextTruncate = Enum.TextTruncate.AtEnd
@@ -2146,8 +2226,20 @@ function AetherisDropdown(parent, cfg)
 					bc.CornerRadius = UDim.new(0, 7)
 					bc.Parent = b
 					local bp = Instance.new("UIPadding")
-					bp.PaddingLeft = UDim.new(0, 6)
+					bp.PaddingLeft = UDim.new(0, 8)
 					bp.Parent = b
+					if selected then
+						local bar = Instance.new("Frame")
+						bar.Size = UDim2.new(0, 3, 1, -10)
+						bar.Position = UDim2.new(0, -5, 0, 5)
+						bar.BackgroundColor3 = currentThemeColor
+						bar.BorderSizePixel = 0
+						bar.ZIndex = 63
+						bar.Parent = b
+						local barc = Instance.new("UICorner")
+						barc.CornerRadius = UDim.new(1, 0)
+						barc.Parent = bar
+					end
 					b.MouseEnter:Connect(function()
 						if not (state.value ~= nil and opt.value == state.value) then
 							TweenService:Create(b, TweenInfo.new(0.1), {BackgroundColor3 = Color3.fromRGB(34, 36, 50)}):Play()
@@ -2155,7 +2247,7 @@ function AetherisDropdown(parent, cfg)
 					end)
 					b.MouseLeave:Connect(function()
 						if not (state.value ~= nil and opt.value == state.value) then
-							TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(17, 17, 25)}):Play()
+							TweenService:Create(b, TweenInfo.new(0.12), {BackgroundColor3 = Color3.fromRGB(19, 20, 30)}):Play()
 						end
 					end)
 					b.MouseButton1Click:Connect(function()
@@ -5567,7 +5659,7 @@ function showMainPanel()
 
 		local function ucText(text, size, y, h, color, font)
 			local l = Instance.new("TextLabel")
-			l.Size = UDim2.new(1, -38, 0, h)
+			l.Size = UDim2.new(1, -62, 0, h)
 			l.Position = UDim2.new(0, 34, 0, y)
 			l.BackgroundTransparency = 1
 			l.Font = font
@@ -5579,8 +5671,73 @@ function showMainPanel()
 			l.Parent = userCard
 			return l
 		end
-		ucText(player.DisplayName or player.Name, 10, 6, 12, Color3.new(1, 1, 1), Enum.Font.GothamBold)
-		ucText("@" .. player.Name, 8, 18, 10, Color3.fromRGB(110, 120, 145), Enum.Font.GothamMedium)
+		local ucName = ucText(player.DisplayName or player.Name, 10, 6, 12, Color3.new(1, 1, 1), Enum.Font.GothamBold)
+		local ucUser = ucText("@" .. player.Name, 8, 18, 10, Color3.fromRGB(110, 120, 145), Enum.Font.GothamMedium)
+		AetherisPrivacy.bind(ucName, player.DisplayName or player.Name)
+		AetherisPrivacy.bind(ucUser, player.Name, function(shown) return "@" .. shown end)
+
+		-- botão do olho (roxo): censura / mostra o nome do personagem
+		do
+			local PURPLE = Color3.fromRGB(150, 80, 255)
+			local eyeBtn = Instance.new("TextButton")
+			eyeBtn.Name = "PrivacyEyeButton"
+			eyeBtn.Size = UDim2.new(0, 20, 0, 20)
+			eyeBtn.Position = UDim2.new(1, -24, 0.5, -10)
+			eyeBtn.BackgroundColor3 = Color3.fromRGB(22, 16, 38)
+			eyeBtn.BorderSizePixel = 0
+			eyeBtn.AutoButtonColor = false
+			eyeBtn.Text = "◎"
+			eyeBtn.Font = Enum.Font.GothamBold
+			eyeBtn.TextSize = 11
+			eyeBtn.TextColor3 = PURPLE
+			eyeBtn.Parent = userCard
+			local ebc = Instance.new("UICorner")
+			ebc.CornerRadius = UDim.new(0, 7)
+			ebc.Parent = eyeBtn
+			local ebs = Instance.new("UIStroke")
+			ebs.Color = PURPLE
+			ebs.Thickness = 1.2
+			ebs.Transparency = 0.35
+			ebs.Parent = eyeBtn
+			local ebScale = Instance.new("UIScale")
+			ebScale.Parent = eyeBtn
+			local eyeImg = Instance.new("ImageLabel")
+			eyeImg.AnchorPoint = Vector2.new(0.5, 0.5)
+			eyeImg.Position = UDim2.new(0.5, 0, 0.5, 0)
+			eyeImg.Size = UDim2.new(0, 12, 0, 12)
+			eyeImg.BackgroundTransparency = 1
+			eyeImg.ImageColor3 = PURPLE
+			eyeImg.ScaleType = Enum.ScaleType.Fit
+			eyeImg.Visible = false
+			eyeImg.Parent = eyeBtn
+			local function paintEye()
+				local key = AetherisPrivacy.hidden and "lu_eye-off" or "lu_eye"
+				local asset = AetherisIcons.cache[key]
+				if asset then
+					eyeImg.Image = asset
+					eyeImg.Visible = true
+					eyeBtn.Text = ""
+				else
+					eyeBtn.Text = AetherisPrivacy.hidden and "–" or "◎"
+				end
+			end
+			for _, key in ipairs({"lu_eye", "lu_eye-off"}) do
+				AetherisIcons.onReady(key, {}, paintEye)
+			end
+			AetherisPrivacy.onChange(function()
+				paintEye()
+				TweenService:Create(ebs, TweenInfo.new(0.2), {Transparency = AetherisPrivacy.hidden and 0 or 0.35}):Play()
+				TweenService:Create(eyeBtn, TweenInfo.new(0.2), {BackgroundColor3 = AetherisPrivacy.hidden and Color3.fromRGB(46, 28, 84) or Color3.fromRGB(22, 16, 38)}):Play()
+			end)
+			eyeBtn.MouseEnter:Connect(function() TweenService:Create(ebScale, TweenInfo.new(0.12, Enum.EasingStyle.Back), {Scale = 1.1}):Play() end)
+			eyeBtn.MouseLeave:Connect(function() TweenService:Create(ebScale, TweenInfo.new(0.12), {Scale = 1}):Play() end)
+			eyeBtn.MouseButton1Click:Connect(function()
+				ebScale.Scale = 0.85
+				TweenService:Create(ebScale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+				AetherisPrivacy.toggle()
+			end)
+			paintEye()
+		end
 
 		task.spawn(function()
 			local ok, image = pcall(function()
@@ -5634,7 +5791,7 @@ function showMainPanel()
 			btn.Name = isUp and "HiddenTabsUp" or "HiddenTabsDown"
 			btn.AnchorPoint = Vector2.new(0.5, isUp and 0 or 1)
 			btn.Position = UDim2.new(0.5, 0, isUp and 0 or 1, isUp and 4 or -4)
-			btn.Size = UDim2.fromOffset(26, 26)
+			btn.Size = UDim2.fromOffset(20, 20)
 			btn.BackgroundColor3 = Color3.fromRGB(14, 18, 30)
 			btn.BackgroundTransparency = 0.05
 			btn.BorderSizePixel = 0
@@ -5660,32 +5817,12 @@ function showMainPanel()
 			bgrad.Rotation = 90
 			bgrad.Color = ColorSequence.new(Color3.fromRGB(34, 40, 62), Color3.fromRGB(10, 13, 24))
 			bgrad.Parent = btn
-			-- brilho suave atrás do botão
-			local glow = Instance.new("Frame")
-			glow.Name = "Glow"
-			glow.AnchorPoint = Vector2.new(0.5, 0.5)
-			glow.Position = UDim2.new(0.5, 0, 0.5, 0)
-			glow.Size = UDim2.fromOffset(40, 40)
-			glow.BackgroundColor3 = currentThemeColor
-			glow.BackgroundTransparency = 0.82
-			glow.BorderSizePixel = 0
-			glow.ZIndex = 30
-			glow.Parent = holder
-			glow.Visible = false
-			local gcr = Instance.new("UICorner")
-			gcr.CornerRadius = UDim.new(1, 0)
-			gcr.Parent = glow
-			table.insert(themeSliders, glow)
-			local function syncGlow()
-				glow.Position = UDim2.new(0.5, 0, isUp and 0 or 1, isUp and 17 or -17)
-			end
-			syncGlow()
 			-- ícone (chevron); o texto fica só de reserva
 			local arrow = Instance.new("TextLabel")
 			arrow.Name = "Arrow"
 			arrow.AnchorPoint = Vector2.new(0.5, 0.5)
 			arrow.Position = UDim2.new(0.5, 0, 0.5, 0)
-			arrow.Size = UDim2.fromOffset(18, 18)
+			arrow.Size = UDim2.fromOffset(14, 14)
 			arrow.BackgroundTransparency = 1
 			arrow.Font = Enum.Font.GothamBold
 			arrow.Text = isUp and "▲" or "▼"
@@ -5698,7 +5835,7 @@ function showMainPanel()
 			img.Name = "ArrowIcon"
 			img.AnchorPoint = Vector2.new(0.5, 0.5)
 			img.Position = UDim2.new(0.5, 0, 0.5, 0)
-			img.Size = UDim2.fromOffset(16, 16)
+			img.Size = UDim2.fromOffset(12, 12)
 			img.BackgroundTransparency = 1
 			img.ImageColor3 = currentThemeColor
 			img.ScaleType = Enum.ScaleType.Fit
@@ -5715,7 +5852,6 @@ function showMainPanel()
 			end)
 			table.insert(AetherisThemeHooks, function(color)
 				if img.Parent then img.ImageColor3 = color end
-				if glow.Parent then glow.BackgroundColor3 = color end
 				if bs.Parent then bs.Color = color end
 			end)
 			-- numeração no canto do círculo
@@ -5723,26 +5859,21 @@ function showMainPanel()
 			count.Name = "Count"
 			count.AnchorPoint = Vector2.new(0.5, 0.5)
 			count.Position = UDim2.new(1, -1, isUp and 0 or 1, isUp and 3 or -3)
-			count.Size = UDim2.fromOffset(12, 12)
+			count.Size = UDim2.fromOffset(10, 10)
 			count.BackgroundColor3 = currentThemeColor
 			count.BorderSizePixel = 0
 			count.Font = Enum.Font.GothamBold
 			count.Text = "0"
-			count.TextSize = 8
+			count.TextSize = 6
 			count.TextColor3 = Color3.new(1, 1, 1)
 			count.ZIndex = 34
+			count.Visible = false
 			count.Parent = btn
 			local cr = Instance.new("UICorner")
 			cr.CornerRadius = UDim.new(1, 0)
 			cr.Parent = count
 			table.insert(themeSliders, count)
 			table.insert(themeSections, bs)
-			-- animações: o ícone flutua e o brilho pulsa enquanto o botão está visível
-			local dir = isUp and -3 or 3
-			local bob = TweenService:Create(img, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.5, 0, 0.5, dir)})
-			local bob2 = TweenService:Create(arrow, TweenInfo.new(0.7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.5, 0, 0.5, dir)})
-			local pulse = TweenService:Create(glow, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.94, Size = UDim2.fromOffset(52, 52)})
-			bob:Play() bob2:Play() pulse:Play()
 			btn.MouseEnter:Connect(function()
 				TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundTransparency = 0}):Play()
 				TweenService:Create(bs, TweenInfo.new(0.12), {Transparency = 0.05}):Play()
@@ -5762,7 +5893,6 @@ function showMainPanel()
 				shown = on
 				if on then
 					btn.Visible = true
-					glow.Visible = true
 					bscale.Scale = 0.5
 					TweenService:Create(bscale, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
 					TweenService:Create(fade, TweenInfo.new(0.3), {BackgroundTransparency = 0}):Play()
@@ -5771,7 +5901,7 @@ function showMainPanel()
 					t:Play()
 					TweenService:Create(bscale, TweenInfo.new(0.18), {Scale = 0.5}):Play()
 					task.delay(0.2, function()
-						if not shown then btn.Visible = false glow.Visible = false end
+						if not shown then btn.Visible = false end
 					end)
 				end
 			end
@@ -5958,7 +6088,7 @@ function showMainPanel()
 
 		local sLayout = Instance.new("UIListLayout")
 		sLayout.SortOrder = Enum.SortOrder.LayoutOrder
-		sLayout.Padding = UDim.new(0, 3)
+		sLayout.Padding = UDim.new(0, 5)
 		sLayout.Parent = sContainer
 
 		-- Seção recolhível: a setinha no canto do cabeçalho esconde/mostra as funções dela.
@@ -6830,18 +6960,24 @@ function showMainPanel()
 	local function addEspToggleWithColor(parent, name, defaultColor, colorCallback, toggleCallback, modeCallback, modeText)
 		local toggleFrame = Instance.new("Frame")
 		toggleFrame.Size = UDim2.new(1, 0, 0, 26)
-		toggleFrame.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-		toggleFrame.BackgroundTransparency = 0.3
+		toggleFrame.BackgroundColor3 = Color3.fromRGB(21, 23, 35)
+		toggleFrame.BackgroundTransparency = 0.1
 		toggleFrame.Parent = parent
 
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 5)
+		corner.CornerRadius = UDim.new(0, 7)
 		corner.Parent = toggleFrame
+		local espStroke = Instance.new("UIStroke")
+		espStroke.Color = Color3.fromRGB(52, 56, 80)
+		espStroke.Transparency = 0.5
+		espStroke.Thickness = 1
+		espStroke.Parent = toggleFrame
 
 		local ledIndicator = Instance.new("Frame")
 		ledIndicator.Size = UDim2.new(0, 6, 0, 6)
 		ledIndicator.Position = UDim2.new(0, 8, 0.5, -3)
 		ledIndicator.BackgroundColor3 = Color3.fromRGB(80, 80, 100)
+		ledIndicator.Visible = false
 		ledIndicator.Parent = toggleFrame
 
 		local ledCorner = Instance.new("UICorner")
@@ -6849,8 +6985,8 @@ function showMainPanel()
 		ledCorner.Parent = ledIndicator
 
 		local label = Instance.new("TextLabel")
-		label.Size = UDim2.new(1, modeCallback and -134 or -84, 1, 0)
-		label.Position = UDim2.new(0, 20, 0, 0)
+		label.Size = UDim2.new(1, modeCallback and -126 or -76, 1, 0)
+		label.Position = UDim2.new(0, 8, 0, 0)
 		label.BackgroundTransparency = 1
 		label.Font = currentGlobalFont
 		label.Text = name
@@ -6869,7 +7005,8 @@ function showMainPanel()
 		local toggleBtn = Instance.new("TextButton")
 		toggleBtn.Size = UDim2.new(0, 28, 0, 16)
 		toggleBtn.Position = UDim2.new(1, -34, 0.5, -8)
-		toggleBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+		toggleBtn.BackgroundColor3 = Color3.fromRGB(44, 47, 68)
+		toggleBtn.AutoButtonColor = false
 		toggleBtn.Text = ""
 		toggleBtn.Parent = toggleFrame
 
@@ -6955,19 +7092,25 @@ function showMainPanel()
 
 	local function addToggle(parent, name, callback, defaultState, configName)
 		local toggleFrame = Instance.new("Frame")
-		toggleFrame.Size = UDim2.new(1, 0, 0, 22)
-		toggleFrame.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-		toggleFrame.BackgroundTransparency = 0.3
+		toggleFrame.Size = UDim2.new(1, 0, 0, 24)
+		toggleFrame.BackgroundColor3 = Color3.fromRGB(21, 23, 35)
+		toggleFrame.BackgroundTransparency = 0.1
 		toggleFrame.Parent = parent
 
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 5)
+		corner.CornerRadius = UDim.new(0, 7)
 		corner.Parent = toggleFrame
+		local rowStroke = Instance.new("UIStroke")
+		rowStroke.Color = defaultState and currentThemeColor or Color3.fromRGB(52, 56, 80)
+		rowStroke.Transparency = defaultState and 0.55 or 0.5
+		rowStroke.Thickness = 1
+		rowStroke.Parent = toggleFrame
 
 		local ledIndicator = Instance.new("Frame")
 		ledIndicator.Size = UDim2.new(0, 6, 0, 6)
 		ledIndicator.Position = UDim2.new(0, 8, 0.5, -3)
 		ledIndicator.BackgroundColor3 = defaultState and accentBlue or Color3.fromRGB(80, 80, 100)
+		ledIndicator.Visible = false
 		ledIndicator.Parent = toggleFrame
 
 		local ledCorner = Instance.new("UICorner")
@@ -6975,8 +7118,8 @@ function showMainPanel()
 		ledCorner.Parent = ledIndicator
 
 		local label = Instance.new("TextLabel")
-		label.Size = UDim2.new(1, -50, 1, 0)
-		label.Position = UDim2.new(0, 20, 0, 0)
+		label.Size = UDim2.new(1, -42, 1, 0)
+		label.Position = UDim2.new(0, 8, 0, 0)
 		label.BackgroundTransparency = 1
 		label.Font = currentGlobalFont
 		label.Text = name
@@ -6993,9 +7136,10 @@ function showMainPanel()
 		table.insert(allTextLabels, label)
 
 		local toggleBtn = Instance.new("TextButton")
-		toggleBtn.Size = UDim2.new(0, 26, 0, 14)
-		toggleBtn.Position = UDim2.new(1, -32, 0.5, -7)
-		toggleBtn.BackgroundColor3 = defaultState and currentThemeColor or Color3.fromRGB(50, 50, 70)
+		toggleBtn.Size = UDim2.new(0, 30, 0, 16)
+		toggleBtn.Position = UDim2.new(1, -38, 0.5, -8)
+		toggleBtn.AutoButtonColor = false
+		toggleBtn.BackgroundColor3 = defaultState and currentThemeColor or Color3.fromRGB(44, 47, 68)
 		toggleBtn.Text = ""
 		toggleBtn.Parent = toggleFrame
 
@@ -7004,38 +7148,39 @@ function showMainPanel()
 		tCorner.Parent = toggleBtn
 
 		local circle = Instance.new("Frame")
-		circle.Size = UDim2.new(0, 10, 0, 10)
-		circle.Position = defaultState and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5)
-		circle.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+		circle.Size = UDim2.new(0, 12, 0, 12)
+		circle.Position = defaultState and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+		circle.BackgroundColor3 = Color3.fromRGB(245, 246, 250)
 		circle.Parent = toggleBtn
 
 		local cCorner = Instance.new("UICorner")
 		cCorner.CornerRadius = UDim.new(1, 0)
 		cCorner.Parent = circle
 
-		local toggleStateRef = {isToggled = (defaultState == true), circle = circle, button = toggleBtn, led = ledIndicator, onPos = UDim2.new(1, -12, 0.5, -5), baseSize = UDim2.new(0, 10, 0, 10)}
+		local toggleStateRef = {isToggled = (defaultState == true), circle = circle, button = toggleBtn, led = ledIndicator, onPos = UDim2.new(1, -14, 0.5, -6), baseSize = UDim2.new(0, 12, 0, 12), rowStroke = rowStroke}
 		table.insert(themeToggles, toggleStateRef)
 
 		local squashTok = 0
 		local function setToggleState(state)
 			toggleStateRef.isToggled = state == true
-			local targetPos = toggleStateRef.isToggled and UDim2.new(1, -12, 0.5, -5) or UDim2.new(0, 2, 0.5, -5)
-			local targetColor = toggleStateRef.isToggled and currentThemeColor or Color3.fromRGB(50, 50, 70)
+			local targetPos = toggleStateRef.isToggled and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+			local targetColor = toggleStateRef.isToggled and currentThemeColor or Color3.fromRGB(44, 47, 68)
 			local targetLedColor = toggleStateRef.isToggled and accentBlue or Color3.fromRGB(80, 80, 100)
 			TweenService:Create(circle, TweenInfo.new(0.18), {Position = targetPos}):Play()
 			TweenService:Create(toggleBtn, TweenInfo.new(0.18), {BackgroundColor3 = targetColor}):Play()
 			TweenService:Create(ledIndicator, TweenInfo.new(0.18), {BackgroundColor3 = targetLedColor}):Play()
+			TweenService:Create(rowStroke, TweenInfo.new(0.2), {Color = toggleStateRef.isToggled and currentThemeColor or Color3.fromRGB(52, 56, 80), Transparency = toggleStateRef.isToggled and 0.55 or 0.5}):Play()
 			squashTok = squashTok + 1
 			local myTok = squashTok
-			TweenService:Create(circle, TweenInfo.new(0.08), {Size = UDim2.new(0, 14, 0, 10)}):Play()
+			TweenService:Create(circle, TweenInfo.new(0.08), {Size = UDim2.new(0, 16, 0, 12)}):Play()
 			task.delay(0.08, function()
 				if myTok == squashTok then
-					TweenService:Create(circle, TweenInfo.new(0.14), {Size = UDim2.new(0, 10, 0, 10)}):Play()
+					TweenService:Create(circle, TweenInfo.new(0.14), {Size = UDim2.new(0, 12, 0, 12)}):Play()
 				end
 			end)
 			-- garantia: no fim, a bolinha sempre volta ao tamanho normal
 			task.delay(0.4, function()
-				if myTok == squashTok and circle.Parent then circle.Size = UDim2.new(0, 10, 0, 10) end
+				if myTok == squashTok and circle.Parent then circle.Size = UDim2.new(0, 12, 0, 12) end
 			end)
 			callback(toggleStateRef.isToggled)
 		end
@@ -7342,7 +7487,7 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- Linha A: marca, boas-vindas, tags e avatar à direita
 		-----------------------------------------------------------------
-		local rowA = rowF(0, 0.22)
+		local rowA = rowF(0, 0.27)
 		local welcome = rowA
 		local BLUE, PURP = Color3.fromRGB(56, 132, 255), Color3.fromRGB(150, 80, 255)
 		do
@@ -7351,43 +7496,25 @@ function showMainPanel()
 			banner.Position = UDim2.new(0, 6, 0, 6)
 			banner.Size = UDim2.new(1, -12, 1, -8)
 			banner.BackgroundColor3 = Color3.new(1, 1, 1)
-			banner.BackgroundTransparency = 0.12
+			banner.BackgroundTransparency = 0
 			banner.BorderSizePixel = 0
 			banner.ClipsDescendants = true
 			banner.Parent = rowA
 			round(banner, 10)
 			local bg = Instance.new("UIGradient")
-			bg.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(30, 70, 170)), ColorSequenceKeypoint.new(0.55, Color3.fromRGB(86, 60, 200)), ColorSequenceKeypoint.new(1, Color3.fromRGB(140, 66, 235))})
-			bg.Rotation = 15
+			bg.Color = ColorSequence.new(Color3.fromRGB(52, 54, 62), Color3.fromRGB(26, 27, 33))
+			bg.Rotation = 20
 			bg.Parent = banner
-			local bst = stroke(banner, Color3.new(1, 1, 1), 1)
-			bst.Transparency = 0.35
-			local bsg = Instance.new("UIGradient")
-			bsg.Color = ColorSequence.new(BLUE, PURP)
-			bsg.Parent = bst
-			-- brilhos suaves
-			for _, o in ipairs({{PURP, 120, 0.85, 0.15}, {BLUE, 100, 0.1, 1.0}}) do
-				local glow = Instance.new("Frame")
-				glow.AnchorPoint = Vector2.new(0.5, 0.5)
-				glow.Position = UDim2.new(o[3], 0, o[4], 0)
-				glow.Size = UDim2.new(0, o[2], 0, o[2])
-				glow.BackgroundColor3 = o[1]
-				glow.BackgroundTransparency = 0.7
-				glow.BorderSizePixel = 0
-				glow.Parent = banner
-				round(glow, o[2])
-				local gg = Instance.new("UIGradient")
-				gg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1)})
-				gg.Parent = glow
-			end
-			-- reflexo que passa de tempos em tempos
+			local bst = stroke(banner, Color3.fromRGB(96, 99, 112), 1)
+			bst.Transparency = 0.3
+			-- reflexo discreto que passa de tempos em tempos
 			local sheen = Instance.new("Frame")
 			sheen.AnchorPoint = Vector2.new(0.5, 0.5)
 			sheen.Position = UDim2.new(-0.2, 0, 0.5, 0)
 			sheen.Size = UDim2.new(0, 36, 2, 0)
 			sheen.Rotation = 20
 			sheen.BackgroundColor3 = Color3.new(1, 1, 1)
-			sheen.BackgroundTransparency = 0.85
+			sheen.BackgroundTransparency = 0.9
 			sheen.BorderSizePixel = 0
 			sheen.Parent = banner
 			local sg = Instance.new("UIGradient")
@@ -7400,104 +7527,88 @@ function showMainPanel()
 					task.wait(5)
 				end
 			end)
-		end
-		local avatar = Instance.new("ImageLabel")
-		avatar.Name = "PlayerAvatar"
-		avatar.AnchorPoint = Vector2.new(1, 0.5)
-		avatar.Size = UDim2.new(0, 48, 0, 48)
-		avatar.Position = UDim2.new(1, -20, 0.5, 0)
-		avatar.BackgroundColor3 = Color3.fromRGB(34, 38, 54)
-		avatar.BorderSizePixel = 0
-		avatar.Image = ""
-		avatar.ScaleType = Enum.ScaleType.Crop
-		avatar.Parent = rowA
-		round(avatar, 12)
-		stroke(avatar, Color3.fromRGB(190, 170, 255), 1.5)
-		do
-			local od = Instance.new("Frame")
-			od.Size = UDim2.new(0, 9, 0, 9)
-			od.AnchorPoint = Vector2.new(0.5, 0.5)
-			od.Position = UDim2.new(1, -4, 1, -4)
-			od.BackgroundColor3 = GOOD
-			od.BorderSizePixel = 0
-			od.ZIndex = 3
-			od.Parent = avatar
-			round(od, 8)
-			stroke(od, Color3.fromRGB(20, 24, 38), 2)
-		end
-		task.spawn(function()
-			local ok, image = pcall(function()
-				return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
+			-- boneco na ponta direita: aparece saindo de um degradê
+			local avatar = Instance.new("ImageLabel")
+			avatar.Name = "PlayerAvatar"
+			avatar.AnchorPoint = Vector2.new(1, 1)
+			avatar.Position = UDim2.new(1, 40, 1.04, 0)
+			avatar.Size = UDim2.new(0, 0, 1.25, 0)
+			avatar.BackgroundTransparency = 1
+			avatar.Image = ""
+			avatar.ImageTransparency = 1
+			avatar.ScaleType = Enum.ScaleType.Fit
+			avatar.Parent = banner
+			local ar = Instance.new("UIAspectRatioConstraint")
+			ar.AspectRatio = 1
+			ar.DominantAxis = Enum.DominantAxis.Height
+			ar.Parent = avatar
+			local ag = Instance.new("UIGradient")
+			ag.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.75), NumberSequenceKeypoint.new(0.6, 0.1), NumberSequenceKeypoint.new(1, 0)})
+			ag.Parent = avatar
+			banner:SetAttribute("AvatarReady", false)
+			avatar:GetPropertyChangedSignal("Image"):Connect(function()
+				if avatar.Image ~= "" then
+					TweenService:Create(avatar, TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageTransparency = 0, Position = UDim2.new(1, 8, 1.04, 0)}):Play()
+				end
 			end)
-			if ok and avatar.Parent then avatar.Image = image end
-		end)
+		end
 		do
+			local banner = rowA:FindFirstChild("WelcomeBanner")
+			-- thumbnail do boneco
+			task.spawn(function()
+				local ok, image = pcall(function()
+					return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
+				end)
+				local av = banner and banner:FindFirstChild("PlayerAvatar")
+				if ok and av then av.Image = image end
+			end)
+			-- logo + título + saudação (só o apelido)
 			local stack = Instance.new("Frame")
 			stack.AnchorPoint = Vector2.new(0, 0.5)
-			stack.Position = UDim2.new(0, 22, 0.5, 2)
-			stack.Size = UDim2.new(1, -100, 0, 52)
+			stack.Position = UDim2.new(0, 20, 0.5, 2)
+			stack.Size = UDim2.new(1, -250, 1, -14)
 			stack.BackgroundTransparency = 1
 			stack.Parent = rowA
-			local sl = Instance.new("UIListLayout")
-			sl.SortOrder = Enum.SortOrder.LayoutOrder
-			sl.Padding = UDim.new(0, 3)
-			sl.Parent = stack
-			-- marca
-			local brand = Instance.new("Frame")
-			brand.LayoutOrder = 1
-			brand.Size = UDim2.new(1, 0, 0, 20)
-			brand.BackgroundTransparency = 1
-			brand.Parent = stack
 			local logo = Instance.new("ImageLabel")
-			logo.Size = UDim2.new(0, 20, 0, 20)
+			logo.AnchorPoint = Vector2.new(0, 0.5)
+			logo.Position = UDim2.new(0, 0, 0.5, 0)
+			logo.Size = UDim2.new(0, 38, 0, 38)
 			logo.BackgroundTransparency = 1
 			logo.Image = "rbxassetid://92797653374824"
 			logo.ScaleType = Enum.ScaleType.Fit
-			logo.Parent = brand
-			lbl(brand, "Aetheris Hub", 13, UDim2.new(0, 26, 0, 0), UDim2.new(0, 84, 1, 0), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-			lbl(brand, "por Noahzin", 8, UDim2.new(0, 114, 0, 0), UDim2.new(1, -114, 1, 0), Color3.fromRGB(215, 205, 255))
-			-- saudação
+			logo.Parent = stack
+			lbl(stack, "Aetheris Hub", 14, UDim2.new(0, 48, 0.5, -19), UDim2.new(1, -48, 0, 18), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 			local hourNow = tonumber(os.date("%H")) or 12
 			local greeting = hourNow < 12 and "Bom dia" or (hourNow < 18 and "Boa tarde" or "Boa noite")
-			local g = lbl(stack, greeting .. ", " .. (player.DisplayName or player.Name) .. "   @" .. player.Name, 9, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 12), Color3.fromRGB(255, 255, 255))
-			g.Font = Enum.Font.GothamBold
-			g.LayoutOrder = 2
-			-- tags
-			local tags = Instance.new("Frame")
-			tags.LayoutOrder = 3
-			tags.Size = UDim2.new(1, 0, 0, 14)
-			tags.BackgroundTransparency = 1
-			tags.Parent = stack
-			local tl = Instance.new("UIListLayout")
-			tl.FillDirection = Enum.FillDirection.Horizontal
-			tl.Padding = UDim.new(0, 4)
-			tl.SortOrder = Enum.SortOrder.LayoutOrder
-			tl.Parent = tags
-			local pid = game.PlaceId
-			local here = (pid == 2753915549 or pid == 4442272183 or pid == 7449423635)
-			local function tag(order, text, width, color)
-				local f = Instance.new("Frame")
-				f.LayoutOrder = order
-				f.Size = UDim2.new(0, width, 1, 0)
-				f.BackgroundColor3 = Color3.new(1, 1, 1)
-				f.BackgroundTransparency = 0.8
-				f.BorderSizePixel = 0
-				f.Parent = tags
-				round(f, 7)
-				local tx = 7
-				if color then dot(f, color, 6, 4, 6) tx = 15 end
-				lbl(f, text, 7, UDim2.new(0, tx, 0, 0), UDim2.new(1, -tx - 3, 1, 0), Color3.fromRGB(200, 208, 228), Enum.Font.GothamMedium)
-			end
-			tag(1, "Online", 44, GOOD)
-			tag(2, here and "Blox Fruits" or "Universal", 56, here and GOOD or GRAY)
-			tag(3, "Delta · Arceus X", 76, nil)
+			local g = lbl(stack, greeting, 10, UDim2.new(0, 48, 0.5, 1), UDim2.new(1, -48, 0, 16), Color3.fromRGB(215, 218, 228), Enum.Font.GothamBold)
+			AetherisPrivacy.bind(g, player.DisplayName or player.Name, function(shown) return greeting .. ", " .. shown end)
 		end
-		hline(0.22)
+		do
+			local sg = Instance.new("Frame")
+			sg.Name = "SupportedGames"
+			sg.AnchorPoint = Vector2.new(1, 0.5)
+			sg.Position = UDim2.new(1, -104, 0.5, 2)
+			sg.Size = UDim2.new(0, 110, 0, 46)
+			sg.BackgroundTransparency = 1
+			sg.ZIndex = 3
+			sg.Parent = rowA
+			local sl = Instance.new("UIListLayout")
+			sl.SortOrder = Enum.SortOrder.LayoutOrder
+			sl.Padding = UDim.new(0, 1)
+			sl.Parent = sg
+			local h = lbl(sg, "Jogos suportados", 8, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 12), Color3.fromRGB(170, 175, 190), Enum.Font.GothamBold)
+			h.LayoutOrder = 1
+			for k, name in ipairs({"Blox Fruits", "Rivals"}) do
+				local t = lbl(sg, "•  " .. name, 9, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 13), Color3.new(1, 1, 1), Enum.Font.GothamMedium)
+				t.LayoutOrder = k + 1
+			end
+		end
+		hline(0.27)
 
 		-----------------------------------------------------------------
 		-- Linha B: FPS | PING | JOGADORES | MEMÓRIA
 		-----------------------------------------------------------------
-		local rowB = rowF(0.22, 0.35)
+		local rowB = rowF(0.27, 0.46)
 		local function stat(i, title, value, color)
 			local cell = Instance.new("Frame")
 			cell.Position = UDim2.new((i - 1) / 4, 0, 0, 0)
@@ -7520,12 +7631,12 @@ function showMainPanel()
 		local pingLabel = stat(2, "PING", "-- ms", GOOD)
 		local playerCount = stat(3, "JOGADORES", "-- / " .. tostring(Players.MaxPlayers), Color3.new(1, 1, 1))
 		local memLabel = stat(4, "MEMÓRIA", "-- MB", Color3.new(1, 1, 1))
-		hline(0.35)
+		hline(0.46)
 
 		-----------------------------------------------------------------
 		-- Linha C: gráfico (FPS | PING) à esquerda, conta e sessão à direita
 		-----------------------------------------------------------------
-		local rowC = rowF(0.35, 0.55)
+		local rowC = rowF(0.46, 0.71)
 		local graphMode = "fps"
 		local segFps, segPing
 		local function segButton(text, xOff)
@@ -7639,12 +7750,12 @@ function showMainPanel()
 			sessionLabel = kv(4, "Sessão")
 			sessionLabel.Text = "0s"
 		end
-		hline(0.55)
+		hline(0.71)
 
 		-----------------------------------------------------------------
 		-- Linha D: servidor atual (jogo, ações e entrar por Job ID)
 		-----------------------------------------------------------------
-		local server = rowF(0.55, 0.79)
+		local server = rowF(0.71, 1)
 		-- capa do jogo atual (esquerda)
 		local cover = Instance.new("Frame")
 		cover.Name = "CurrentGameCover"
@@ -7912,102 +8023,6 @@ function showMainPanel()
 					joinBusy = false
 				end)
 			end)
-		end
-
-		hline(0.79)
-
-		-----------------------------------------------------------------
-		-- Linha E: jogos suportados (edite a lista SUPPORTED_GAMES para adicionar)
-		-----------------------------------------------------------------
-		do
-			local rowE = rowF(0.79, 1)
-			local pidE = game.PlaceId
-			local here = (pidE == 2753915549 or pidE == 4442272183 or pidE == 7449423635)
-			local SUPPORTED_GAMES = {
-				{name = "Blox Fruits", sub = "Suporte completo", universe = 994732206, isHere = here},
-				{name = "Universal", sub = "Qualquer jogo", logo = true, isHere = not here},
-				{name = "Mais em breve", sub = "Novos jogos", soon = true},
-			}
-			local head = Instance.new("Frame")
-			head.Position = UDim2.new(0, 14, 0, 3)
-			head.Size = UDim2.new(1, -28, 0, 12)
-			head.BackgroundTransparency = 1
-			head.Parent = rowE
-			lbl(head, "★", 9, UDim2.new(0, 0, 0, 0), UDim2.new(0, 12, 1, 0), PURP, Enum.Font.GothamBold)
-			lbl(head, "Jogos suportados", 9, UDim2.new(0, 15, 0, 0), UDim2.new(0.6, 0, 1, 0), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-			local list = Instance.new("Frame")
-			list.Position = UDim2.new(0, 14, 0, 18)
-			list.Size = UDim2.new(1, -28, 1, -23)
-			list.BackgroundTransparency = 1
-			list.Parent = rowE
-			local grid = Instance.new("UIGridLayout")
-			grid.CellSize = UDim2.new(1 / #SUPPORTED_GAMES, -7, 1, 0)
-			grid.CellPadding = UDim2.new(0, 8, 0, 0)
-			grid.SortOrder = Enum.SortOrder.LayoutOrder
-			grid.Parent = list
-			for i, g in ipairs(SUPPORTED_GAMES) do
-				local c = Instance.new("Frame")
-				c.LayoutOrder = i
-				c.BackgroundColor3 = Color3.fromRGB(20, 26, 44)
-				c.BorderSizePixel = 0
-				c.ClipsDescendants = true
-				c.Parent = list
-				round(c, 9)
-				local cs = stroke(c, Color3.new(1, 1, 1), 1.2)
-				cs.Transparency = g.soon and 0.6 or 0.25
-				local csg = Instance.new("UIGradient")
-				csg.Color = ColorSequence.new(BLUE, PURP)
-				csg.Parent = cs
-				if g.universe then
-					local im = Instance.new("ImageLabel")
-					im.Size = UDim2.new(1, 0, 1, 0)
-					im.BackgroundTransparency = 1
-					im.Image = "rbxthumb://type=GameIcon&id=" .. tostring(here and game.GameId or g.universe) .. "&w=150&h=150"
-					im.ScaleType = Enum.ScaleType.Crop
-					im.Parent = c
-				else
-					local bgf = Instance.new("Frame")
-					bgf.Size = UDim2.new(1, 0, 1, 0)
-					bgf.BackgroundColor3 = Color3.new(1, 1, 1)
-					bgf.BorderSizePixel = 0
-					bgf.Parent = c
-					local bgg = Instance.new("UIGradient")
-					bgg.Color = g.soon and ColorSequence.new(Color3.fromRGB(26, 30, 50), Color3.fromRGB(18, 20, 34)) or ColorSequence.new(Color3.fromRGB(40, 90, 210), Color3.fromRGB(130, 70, 230))
-					bgg.Rotation = 25
-					bgg.Parent = bgf
-					if g.logo then
-						local lg = Instance.new("ImageLabel")
-						lg.AnchorPoint = Vector2.new(1, 0.5)
-						lg.Position = UDim2.new(1, -8, 0.5, 0)
-						lg.Size = UDim2.new(0, 26, 0, 26)
-						lg.BackgroundTransparency = 1
-						lg.Image = "rbxassetid://92797653374824"
-						lg.ScaleType = Enum.ScaleType.Fit
-						lg.Parent = c
-					end
-				end
-				local shade = Instance.new("Frame")
-				shade.Size = UDim2.new(1, 0, 1, 0)
-				shade.BackgroundColor3 = Color3.fromRGB(6, 8, 18)
-				shade.BorderSizePixel = 0
-				shade.ZIndex = 2
-				shade.Parent = c
-				local sgr = Instance.new("UIGradient")
-				sgr.Rotation = 90
-				sgr.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.05)})
-				sgr.Parent = shade
-				local nm = lbl(c, g.name, 9, UDim2.new(0, 8, 1, -25), UDim2.new(1, -16, 0, 12), Color3.new(1, 1, 1), Enum.Font.GothamBold)
-				nm.ZIndex = 4
-				local sb = lbl(c, g.sub, 7, UDim2.new(0, 8, 1, -13), UDim2.new(1, -16, 0, 10), Color3.fromRGB(200, 196, 235))
-				sb.ZIndex = 4
-				if g.isHere then
-					local cd = dot(c, GOOD, 0, 6, 6)
-					cd.AnchorPoint = Vector2.new(1, 0)
-					cd.Position = UDim2.new(1, -7, 0, 6)
-					cd.ZIndex = 5
-					TweenService:Create(cd, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.6}):Play()
-				end
-			end
 		end
 
 		-----------------------------------------------------------------
