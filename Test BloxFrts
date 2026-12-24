@@ -1551,6 +1551,8 @@ do
 		{"Auto comprar isca", "Auto buy bait"},
 		{"Comprar isca agora", "Buy bait now"},
 		{"Comprando isca…", "Buying bait…"},
+		{"Ajustar Aim Assist do jogo (armas)", "Adjust game Aim Assist (guns)"},
+		{"Ir até o NPC se o servidor recusar", "Go to the NPC if the server refuses"},
 		{"Isca", "Bait"},
 		{"Conta", "Account"},
 		{"Sessão", "Session"},
@@ -19512,7 +19514,15 @@ table.insert(o, {label = lab, value = b[1]})
 					local t = input.UserInputType
 					if t == Enum.UserInputType.Keyboard then
 						S.touch = false
-						if SKILL_KEYS[input.KeyCode] then S.windowUntil = tick() + 0.7 end
+						if SKILL_KEYS[input.KeyCode] then
+							S.windowUntil = tick() + 0.7
+							S.winRays = 0
+							task.delay(0.9, function()
+								if S.on and S.pos and S.method == "GameRay" and (S.winRays or 0) == 0 then
+									warn("[Aetheris SilentAim] a skill foi usada mas o jogo não pediu o raio do mouse (FindPartOnRay/Raycast). Método atual: " .. tostring(S.method) .. ". Tente outro método e me mande esta linha.")
+								end
+							end)
+						end
 					elseif t == Enum.UserInputType.MouseButton1 then
 						S.touch = false
 						S.windowUntil = tick() + 0.7
@@ -19617,10 +19627,22 @@ table.insert(o, {label = lab, value = b[1]})
 										local args = {...}
 										local ray = args[1]
 										local cam = workspace.CurrentCamera
-										if typeof(ray) == "Ray" and cam and ray.Direction.Magnitude >= 500 and (ray.Origin - cam.CFrame.Position).Magnitude < 8 then
+										if typeof(ray) == "Ray" and cam and ray.Direction.Magnitude >= 500 and (ray.Origin - cam.CFrame.Position).Magnitude < 40 then
 											local o = ray.Origin
 											local d = S.pos - o
+											S.winRays = (S.winRays or 0) + 1
 											args[1] = Ray.new(o, d.Unit * (d.Magnitude + 1.5))
+											return oldNamecall(self, table.unpack(args, 1, select("#", ...)))
+										end
+									elseif self == workspace and method == "Raycast" then
+										-- jogo atualizado: alguns scripts já usam workspace:Raycast com um raio longo saindo da câmera
+										local args = {...}
+										local origin, dir = args[1], args[2]
+										local cam = workspace.CurrentCamera
+										if typeof(origin) == "Vector3" and typeof(dir) == "Vector3" and cam and dir.Magnitude >= 500 and (origin - cam.CFrame.Position).Magnitude < 40 then
+											local d = S.pos - origin
+											S.winRays = (S.winRays or 0) + 1
+											args[2] = d.Unit * (d.Magnitude + 1.5)
 											return oldNamecall(self, table.unpack(args, 1, select("#", ...)))
 										end
 									end
@@ -19761,7 +19783,7 @@ table.insert(o, {label = lab, value = b[1]})
 								local want = (S.method == "AAIM") or nil
 								if player:GetAttribute("AAIM") ~= want then player:SetAttribute("AAIM", want) end
 							end)
-							pcall(applyAssist, S.method == "Assist" or S.method == "AssistMouse" or S.method == "GameRay")
+							pcall(applyAssist, S.assistTouch ~= false and (S.method == "Assist" or S.method == "AssistMouse" or S.method == "GameRay"))
 						end
 						pcall(function()
 							local now = tick()
@@ -19804,6 +19826,7 @@ table.insert(o, {label = lab, value = b[1]})
 					function(v) S.priority = v end, "Silent: prioridade", function() return S.priority end)
 				addSlider(sec, "FOV (0 = tela toda)", 0, 1000, 300, function(v) S.fov = v; S.assistAt = 0 end, 0, " px")
 				addSlider(sec, "Alcance", 50, 3000, 600, function(v) S.range = v; S.assistAt = 0 end, 0, " studs")
+				addToggle(sec, "Ajustar Aim Assist do jogo (armas)", function(state) S.assistTouch = state; S.assistAt = 0 end, true)
 				addToggle(sec, "Ignorar amigos do Roblox", function(state) S.friends = state end, true)
 				addToggle(sec, "Ignorar aliados do Aim", function(state) S.allies = state end, true)
 				screenGui.Destroying:Connect(function() S.on = false; pcall(applyAssist, false); pcall(function() player:SetAttribute("AAIM", nil) end); if S.conn then S.conn:Disconnect() end; if S.inputConn then S.inputConn:Disconnect() end; if S.inputEnd then S.inputEnd:Disconnect() end end)
@@ -20993,12 +21016,68 @@ table.insert(o, {label = lab, value = b[1]})
 			if not remoteReady then
 				resultMessage = "Remote indisponível: " .. tostring(remoteError)
 			else
-				local invoked, response, errorInfo = pcall(function()
-					return gachaRemoteFunction:InvokeServer({
-						Context = "Purchase",
-						BoxName = fruitRollBoxName,
-					})
+				-- Jogo atualizado: o cliente tem "Check" (com SpokeNPC) além de "Purchase". Aqui o hub descobre o NPC do gacha,
+				-- faz o Check antes de comprar e imprime tudo no F9 para diagnóstico.
+				local function dump(v, depth)
+					if type(v) ~= "table" then return tostring(v) end
+					if depth <= 0 then return "{...}" end
+					local parts = {}
+					for k, x in pairs(v) do parts[#parts + 1] = tostring(k) .. "=" .. dump(x, depth - 1) end
+					return "{" .. table.concat(parts, ", ") .. "}"
+				end
+				local function findNpc(cfg)
+					if type(cfg) == "table" then
+						for k, v in pairs(cfg) do
+							if type(v) == "string" and tostring(k):lower():find("npc", 1, true) then return v end
+						end
+					end
+					local wanted = tostring(fruitRollBoxName):lower():gsub("gacha", "")
+					local best
+					for _, root in ipairs({workspace:FindFirstChild("NPCs"), workspace}) do
+						if root then
+							for _, o in ipairs(root:GetDescendants()) do
+								if o:IsA("Model") and wanted ~= "" and o.Name:lower():find(wanted:sub(1, 5), 1, true) then best = o break end
+							end
+						end
+						if best then break end
+					end
+					return best and best.Name or nil, best
+				end
+				local okCfg, cfg = pcall(function() return gachaRemoteFunction:InvokeServer({Context = "getGachaFromBoxName", BoxName = fruitRollBoxName}) end)
+				if okCfg then warn("[Aetheris Gacha] config: " .. dump(cfg, 2)) end
+				local npcName, npcModel = findNpc(okCfg and cfg or nil)
+				if type(npcName) ~= "string" then npcName = nil end
+				if npcName and not npcModel then
+					local nn = workspace:FindFirstChild("NPCs") and workspace.NPCs:FindFirstChild(npcName, true) or workspace:FindFirstChild(npcName, true)
+					if nn and nn:IsA("Model") then npcModel = nn end
+				end
+				warn("[Aetheris Gacha] NPC usado no Check: " .. tostring(npcName))
+				local okCheck, chk = pcall(function()
+					return gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName})
 				end)
+				warn("[Aetheris Gacha] Check -> " .. tostring(okCheck) .. " " .. dump(chk, 2))
+				local function buy()
+					return pcall(function()
+						return gachaRemoteFunction:InvokeServer({Context = "Purchase", BoxName = fruitRollBoxName})
+					end)
+				end
+				local invoked, response, errorInfo = buy()
+				warn("[Aetheris Gacha] Purchase -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+				-- se o servidor recusar e o usuário permitiu, vai até o NPC, compra e volta
+				if invoked and not response and fruitRollState.GoToNpc and npcModel then
+					local hrp = character and character:FindFirstChild("HumanoidRootPart")
+					local npcPivot = npcModel:GetPivot()
+					if hrp then
+						local back = hrp.CFrame
+						pcall(function() character:PivotTo(npcPivot * CFrame.new(0, 0, -5)) end)
+						task.wait(0.6)
+						pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
+						invoked, response, errorInfo = buy()
+						warn("[Aetheris Gacha] Purchase (perto do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+						task.wait(0.3)
+						pcall(function() character:PivotTo(back) end)
+					end
+				end
 				if not invoked then
 					resultMessage = tostring(response)
 				elseif response then
@@ -21039,6 +21118,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 	end
 
+	addToggle(secFrutaAction, "Ir até o NPC se o servidor recusar", function(state) fruitRollState.GoToNpc = state end, false)
 	addToggle(secFrutaAction, "Auto Roletar Frutas", function(state)
 		setAutoFruitRoll(state)
 	end, false)
@@ -22284,19 +22364,27 @@ table.insert(o, {label = lab, value = b[1]})
 						busy = false
 						return
 					end
-					local got, done = {}, 0
-					local N = 100
-					for i = 1, N do
-						task.delay(i / 40, function()
-							local ok, res = pcall(function() return sb:InvokeServer(i) end)
-							if ok and type(res) == "table" then
-								for k, v in pairs(res) do got[k] = v end
-							end
-							done = done + 1
-						end)
+					local got = {}
+					-- Versão nova do jogo: InvokeServer("list") devolve (tabela de servidores por JobId, JobId atual)
+					local okList, res = pcall(function() return sb:InvokeServer("list") end)
+					if okList and type(res) == "table" then
+						for k, v in pairs(res) do got[k] = v end
 					end
-					local t0 = tick()
-					while done < N and tick() - t0 < 20 do task.wait(0.1) end
+					-- Versão antiga (por páginas): só tenta se a nova não devolveu nada
+					if next(got) == nil then
+						local done, N = 0, 100
+						for i = 1, N do
+							task.delay(i / 40, function()
+								local ok, r = pcall(function() return sb:InvokeServer(i) end)
+								if ok and type(r) == "table" then
+									for k, v in pairs(r) do got[k] = v end
+								end
+								done = done + 1
+							end)
+						end
+						local t0 = tick()
+						while done < N and tick() - t0 < 20 do task.wait(0.1) end
+					end
 					local pingMap = fetchPing()
 					local here = game.JobId
 					local list, regions = {}, {}
