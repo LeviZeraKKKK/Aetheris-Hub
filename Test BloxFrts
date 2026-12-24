@@ -21066,14 +21066,23 @@ table.insert(o, {label = lab, value = b[1]})
 				-- se o servidor recusar e o usuário permitiu, vai até o NPC, compra e volta
 				if invoked and not response and fruitRollState.GoToNpc and npcModel then
 					local hrp = character and character:FindFirstChild("HumanoidRootPart")
-					local npcPivot = npcModel:GetPivot()
+					local npcRoot = npcModel:FindFirstChild("HumanoidRootPart") or npcModel.PrimaryPart
+					local npcPos = npcRoot and npcRoot.Position or npcModel:GetPivot().Position
 					if hrp then
 						local back = hrp.CFrame
-						pcall(function() character:PivotTo(npcPivot * CFrame.new(0, 0, -5)) end)
-						task.wait(0.6)
-						pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
-						invoked, response, errorInfo = buy()
-						warn("[Aetheris Gacha] Purchase (perto do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+						-- chega bem perto (o servidor só aceita colado no NPC): tenta 3 studs, depois 1.5 e por fim 0.5
+						for _, dist in ipairs({3, 1.5, 0.5}) do
+							local dir = back.Position - npcPos
+							dir = Vector3.new(dir.X, 0, dir.Z)
+							dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, 1)
+							local target = npcPos + dir * dist
+							pcall(function() character:PivotTo(CFrame.lookAt(Vector3.new(target.X, npcPos.Y, target.Z), Vector3.new(npcPos.X, npcPos.Y, npcPos.Z))) end)
+							task.wait(0.5)
+							pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
+							invoked, response, errorInfo = buy()
+							warn("[Aetheris Gacha] Purchase (a " .. tostring(dist) .. " studs do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+							if invoked and response then break end
+						end
 						task.wait(0.3)
 						pcall(function() character:PivotTo(back) end)
 					end
