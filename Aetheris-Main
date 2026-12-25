@@ -5,8 +5,8 @@
 local SERVICE_ID = "aetherishub"
 local VERSION = "1.0.0"
 local KEY_FILE = "AetherisHub_Key.txt"                 -- a key válida fica salva aqui
-local DISCORD_URL = "https://discord.gg/SEU_CONVITE"   -- << troque pelo seu convite do Discord
-local YOUTUBE_URL = "https://youtube.com/@SEU_CANAL"   -- << troque pelo link do seu canal
+local DISCORD_URL = "https://discord.gg/fdwvcY553m"   -- << troque pelo seu convite do Discord
+local YOUTUBE_URL = "https://www.youtube.com/@AetherisCommunity_Oficial"   -- << troque pelo link do seu canal
 
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -101,42 +101,56 @@ local function text(parent, str, size, pos, dim, color, font, align)
 	return l
 end
 
--- ===== ícones (Lucide + Simple Icons via Iconify → PNG; baixados uma vez e guardados) =====
-local function enc(s) return HttpService:UrlEncode(s) end
-local function iconUrls(set, name)
-	local svg = "https://api.iconify.design/" .. set .. "/" .. name .. ".svg?color=%23ffffff"
-	local q = "&output=png&w=96&h=96"
-	return {"https://wsrv.nl/?url=" .. enc(svg) .. q, "https://images.weserv.nl/?url=" .. enc(svg) .. q}
-end
-local function isPng(d) return type(d) == "string" and #d > 100 and d:sub(2, 4) == "PNG" end
-local function loadIcon(img, set, name)
-	task.spawn(function()
-		local path = "AetherisHub/kicon_" .. set .. "_" .. name .. ".png"
-		pcall(function() if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end end)
-		local data
-		pcall(function() if isfile and isfile(path) then data = readfile(path) end end)
-		if not isPng(data) then
-			data = nil
-			for _, url in ipairs(iconUrls(set, name)) do
-				local req = (syn and syn.request) or request or http_request or (http and http.request)
-				if req then
-					local ok, res = pcall(req, {Url = url, Method = "GET"})
-					if ok and res and isPng(res.Body) then data = res.Body break end
-				end
-				if not data then
-					local ok, b = pcall(function() return game:HttpGet(url) end)
-					if ok and isPng(b) then data = b break end
-				end
+-- ===== ícones: embutidos no próprio script (nada é baixado da internet) =====
+-- Na 1ª vez cada PNG é gravado na pasta do executor (writefile) e usado com getcustomasset.
+local ICON_DATA = {
+	["lucide_circle-check"] = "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",
+	["lucide_crown"] = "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",
+	["lucide_external-link"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAD9klEQVR4nO2du24UMRSG/wN0QLi02UhcRFDqFNCDoECIKBQUiDdAIEpeg5qIAlEuBbcU8ADhCQIpEBIkdBGbpUz2p3HECiXjmfXleHbO186sz/H/e22Px/IAhmEYhmEYhmEYUwjJeZJ9kjtMz4jkJskb2vUuAif+dgbhDzLCa4LkkUEPkn0Ay0rht0RktuqGLhgwADCjFV5EjlTdUHnRCMbbwLtgwCftBKroQhc0D2ANwBmN+CJSqfHU/wNEZAPAVQCvAQy18zEmgOTipFNZ7dxbT4j4ZkAgoeKbAQHEEL+OAccCk5wDcAfALQDnAfQAHA8pswZDAB8BPHUDbHRILroYKjMnLyR7JFdI7oa2kAC23RQzdt2atPzfvhti5weSSySH4fpFoR+5bk3Fv+K7KWZ+IPmY5F64btEYRKxbY/Hd7yqJld9+yy9JfMYyYFLxEcGAWk/CJHsAXhb45By8ztNwwB0AuCkin0PjNoLk8/DGGp3gQTik5Y+VUUmQ8C7AnPJs53923OtFdfGRyYCHNRJcd2PEyeCAGYglPjIZsFpD/NPBgTIRU3xkMuCrJ8ZScJBMxBYfmQzwbeXQet/aiBTiI5MBaQNkIJX4MAP8pBQfZkA1qcWHGXA4OcSHGXAwucR3sQYVZYevVbXNgJziu3j9ivLDl8vbZEBu8VG9+TfOC6O2GKAh/ljs8e3vUdaqxgsv3gBN8ZNTugFTLT4KN2DqxUfBBnRCfBRqQGfER4EGdEp8FGZA58RHQQZ0UnwUYoDC8kK6B6sJklE1QEn8dEsLEySkZoDS2k7axbUJElIxQKvPT768PEFC2Q1QXljLXt+iEmp4tkP02Y4ZUN0HJxUfZoC3D04qPhTqW9p28zrobBFPRIkGVO35nyrxa6HQBR02CGdZXshd3yIT0lwKyF1f72kpvqC+00DaRu76ljgGdAozQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQJk6BlQeeN2WwzrqQPKU55boh3/XMeCX5/q1SLmUwHXP9a1MefyD5AfPW7ovJMs8YbYBJM+S3PDU9V3suHX+Ae891y8DWCO53MbuiOQMybvuIw+XPLf7tGhMnXfCPQDfARyNHbxl7AI4JyKbMQv1/gNE5CeAFzGDtpSV2OKj7jdkSM4CWAfQilMREzAAsCAivglJY2o9Bzjn7wHYi51ACxgBeJBCfDR5EBORVQBPXEJdYQTgkYi8TRWg8SYjkrcBvOpAdzQAcF9Eos98xmm8FOFaw0UAz9zMYNoYuYPKF1KLj9APubnBef8TJhfcJ0xOxEsvC38A/ADwzc3z36SY7RiGYRiGYRiGYezzF3m7OXluXcRxAAAAAElFTkSuQmCC",
+	["lucide_eye-off"] = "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",
+	["lucide_eye"] = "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",
+	["lucide_key-round"] = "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",
+	["lucide_lock"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAEyUlEQVR4nO2dz49eUxjHvwfTxNDRKtMwI6kibRPEspbCDtFqhQSJDJGG0kiVndQfgMReLMTCoiE1bXdmqSyGrjpTiSEtIlbv/KiFej82p1FT855z3vfe+7zzvs9ne+69z3Oe7z33nnPuec6VHMdxnGElWDuQA7BV0kOSdkvaKWm7pFsk3SgJSSuS/pC0IGlO0mlJMyGE3619X7cAW4CDwDdAm3La8dyDwBbr+qwbgAngA2C5i6CvxTLwPnC7df36FmAEOAQsVhj41awAR4EN1vXtK4AdwPc1Bn41s8A91vXuC4B9wFKDwb/MIrDHuv6mAC8AfxkE/zKXgAPWcTABOGAY+NW8bBUHk3EAsF/SZ5KuKThtUdK0pBlJZ2KfvxXLNknaJumBOF54TNLGgmv/LWl/COGLwqqsP+ILt+SZPw9MAdcX2BgFXgTOFdhpDfyLGdhQ0Nu5CBwGruvB3ghwJF4rh1lgpNpa9xHA25mBmAfurdDufcAPmbbfrMpuXxFHuDmj21ng1hrsjwPfZdhfAm6r2r45cXohxTlgvEYfxjNbwnt1+WBCnFhbSVR6pcrHTgdf7gf+TPiyPFATeHFGMsXhBv15K8OfV5vyp3aAbxOVne+lt9OFPyMZj6Kvm/KnVoCtGfP5UwZ+vZTwqV1HZ6BxgGcSFW0BowZ+jWZMfT9Vtx8lUwHdsjtRPh1CuNiAH/8h2jyZOOzBuv1oQoCdifKZBnxYi68S5Snfe6YJAe5OlJ9pwIdubdc+N9SEAJsS5T824MNaLCTKN9ftQBMCpKaFFxvwYS1aifKSKe2uqP17AEBHB0IwXZtk7V8TLcDpgAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgTE/zHMAdkp6Q9KikOyVNSrqhOvf6khVJF+JM6rSk4yGE891erCsBgAlJ70iaktTYx/Q+pS3pmKQjIYSfS08uFiAmNXwSMxSdf1mS9FwI4XjJSUXvAOBQVNuDfzUbJX0OvFZyUnYLiHf+MX9xJ2lL2pvbErIEACYlnfU7P5tFSbtCCL+mDsy9m9/14BcxJulozoHJFhC7mguSrq3EteHhkqRtIYRferpK5sLas8AeoPaP2NYAY8BeYC4jLq9UYfBURvBTS08GDmBzXFTciekqDKWMDG2yM/Bk6uaswkhqAetYJbVZh8THUSeSa55yXsJ9va7Hml7j44MqY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY3IEWOpUOOSLc29KHNIxdsoU4LdE+cMZ1xhUHkmUJ3PEkgAnE0uw54Da99fsN4CbM34SlEzQyGkBJxLlOySdjskKA/84ijkB++Ivc1M766Zil5UfMCnpJ0/SKyYrSS/ZAkIIFyR9XKlrw8FHORmSuYnaEzFRe+CzICuiFRO1Ux2YvHFAVPLp+Ms/pzNtSc/nBF8lA7EQwilJb0QDzv/TlvR6COHL3BO62a7mcUmf+uPoKlqSng0hJHs+V1I8FRHVvUvSh/FNP+y04/5Ju0qDrwq2LJu4Ysuy7XHLskHf1GNZ0vn444kTccuy3vaDcBzHcYaSfwCfvLmvm4GL1wAAAABJRU5ErkJggg==",
+	["lucide_star"] = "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",
+	["lucide_user"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAE80lEQVR4nO2czW9VRRTAz1Bb5KMuDBDtR9yVhUsQ3GKCxp2AgajEnSv/ADeKbgB1h4RE3ZhgExTBWBeuBP8A0Z0muLBUWkmksqgmtkH7c+F5yUtT35n33sw99743v1XTM50z55zeuTNn5h6RQqFQKBQKhUKhMGwE7wHEAGwRkYMickhE9onIjIhMishObfKniPwqIjdF5DsRuSYi34YQ1p2H3myAaeBtYJHuua1/O+VtR+MAdgEfAGs9OH4ja8D7wC5vuxoB8CLwewLHb2QZOOptX20BRoEPMzi+nXXgTaAR777KALYDX2V2fjufAdu87a4F+p9fpfNbXC1Pwn8ByD3tdOKUt/2u6Au3G34GzgCHgQl9ekaBSf3dWWC+i/7WgSPefnAB2N3FamceOK4bMqvfLcAJ4FZk33eAnVa/A4eu82O4COzoof9x4ItIHcM1FekON2aT9W4/L0p9Gs5F6FkB9qS1ssZoisDiYopVigZhLkLfmTTW1RxgJCK3M9/LtNNB5ziwZOj8JeYd03iAJyP+G49n0PtKhN4DqfVaeET8KUM+LyJXMuj9SEQWjDbW2JLjEYD9hvxSjjx+COFvEfnUaGaNLTkeAZgx5N9k1H3dkFtjS45HAB415D9m1P2DIbfGlhyPAFi7zuWMuu8a8vGMujdl8JddNccjAH8Y8pxHh7sNuTW25HgE4I4hfzyjbqtva2zJ8QjAT4b8UEbd1jr/Zkbdm+IRgBuG/IUcKQFgREROGM2ssTUf4GBESsByVC96T0bofSK13tqh2cnbhiNuAcmWhMBDmmzrxIJHMq5yhZpmmDWaPSYiH6dwiPYxKyLTRtPZobnKCExFHsic6ycI+rS9F6FnFZhMa2XN0euCMcz1Mh3ptPNlpI7zeaysMXr/cznSQUuaz38got8R4KWI90yL34CHq7G6ZgDH9GpILAt6nPm0TmNjwFY9Y34GeEfbxPIP8Jy3H1wB3urCYal53dt+d4AAXHJwfrma2ALYBlyu0PmXy+XcDeiT8JrOy7lY13dIScP/H8ARvS6YmrtD/8KNBdgBnNIba/2yCpwf2qVmPwB79Da0lcfZjAXgNDDhbUcnGrEK0Dl7v+bzW5+pTm34THVRzxpu6Geq3w9NbqdQKBQKhUKhUCg0CpeNmG6sDrRtrPaKyIRurEYzq7+vG7elto3bda/6QpUGAJgWkVdF5KQWXKoTi3p74kIIYdF7MEnRj7JT1f/JzWDVF8pY/yc3y8Axb//1TEX1f3KTvb5Qlo6B7fql47M5+nfgioi8HEL4K3XHyQMAjIrI3AA5v8XnIvJ8CIGUneY4G70wgM4XETkqIm94D6IjPdb/Od1e/6eCMY6qrsN62jYY9YX0qmHy+j8VjHsw6gvlrv+Tm0bXF6qq/k9uGltfqMr6P7lpXH0hj/o/uWlUfSGv+j+5qaq+UIoIetX/yU0l9YVSBGCfIf+kiRekIusLWbabpAjAXkNu1eipM9cMuWW7SYoAPGLIrRo9dcaqXdR3faEUZSHXRGSsQ5OxEML9fvV4AGwVkdUOTdZCCA/2oyNFADpmB0MItV/7dyK3ff7r2CGnBMCZEgBnSgCcKQFwpgTAmRIAZ1IEYKVHWVPIal+KAHzdo6wp1Ns+YAa4t0mu/B5QeTHs1DTCPh3kVT0rXdGf6zG4BAy6fYVCoVAoFAqFQqFa/gVDsTmrqK5TIQAAAABJRU5ErkJggg==",
+	["lucide_x"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAB0klEQVR4nO3cW27CMBSEYdrFsID2gW6apRWVsoDhobYUpQrxLTnH8f9JPCKdzKAQxZZPJwAAAAAAAAAAAAAAMkg6S7pK+g2fq6Sz9Vypup4/DH/Tfz+SLtbzrZF0CbPO3booIfxalrgu4UX40dV6xlWS7i8uwG0JCeFL0t16zlUJBbgrITH8bgp4dQtyV0JG+OrlFrT0J+yuhMzw+/gTPv1d2Iek74wSvgxm/Ozlh1LEcwmHDz/yWMIw4UeeShgu/MhDCcOGH1mWMHz4kUUJhD+zZwmEv2CPEgh/xZYlEH6iLUog/EwtSyD8Qi1KIPxKNSUQfiMlJRB+Y5klPMKuBcJvKbMEwt9CwxIIv1SDEgi/VkUJhN9KKCFlu0v06CX8d+sBEr3t9B3MZT7nz29Bu++2OJSK8CmhVoPwKaFUw/ApIVdm+I+MpyNKWFPyYs3DlpdDqHmrSQmVWrxSpoRCLd/nU0KmLRZTKCHRlitZlLBij2VESliw5xouJcxYLKBTQmC5e2H4EjxsHRm2BA/hT2YZqwRP4U9mGqMEj+FPZjt2CZ7Dn8x4zBI4qsAYh3UY47gaYxzYZIwjy4xxaJ8DXR/7eID5AQAAAAAAAAAAAAA+PAGmpyPVJ9XqawAAAABJRU5ErkJggg==",
+	["lucide_zap"] = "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",
+	["simple-icons_discord"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFhElEQVR4nO2cW8hUVRTH/1szLbyQdDW8QaalmSFakPZgUg+WiijR9UFTwjC6PJSB9KgUIabRhZ6ql6I7QZFWmr0YZYmahqWkaeYlFMH8NP310LbGz5lvzt5n78+Zb9YPhmHgrP9aZ61z9uyzL0cyDMMwDMMwDMMwDMMwDMMwOhlgOPA44DJoO699dWrtpgboCcwCVgKn+Jc7M/iZyv98C8wDLkztp2kABgDPAQc4mzUZ/K2p4ucA8CxwRWp/DQswCFgGHK2SkEpuSuhzXB1fbcDrwFWpfBYleVtbC2CYpIWS7pPUo4DJR5JeljRI0mD/PVBSH0n9/KePP/aIpMP+c0TSLkk7Jf3qvx+SNLWAz+OS3pC0xDn3c8lTbgyAi4Al/iprFk4ArwAXn+v8ReN7HfNqtPHNwn5gbo5e2WmyCAODJb0maXIO/XPAWkmzczRLOfrbt0j6uKJ97iockXSHc+6rlKJJCwD0lPSDpBEpdRuIbZJGO+eOpRLslkrIs7ALJ1+Shkl6MqVgsjvA96E3SuqVSrNBaZM0xjm3NYVYyjvgpRZIviT1lLQ8lViSAgBTulCPpwiTU41XJWmCgHWSxqfQaiI2+qboVBmR0ncAMK0Fky9J10m6q6xIqTvAPyGulzSmbCBNyjZJI51zJ2IFyt4B01o4+fLd0vvLCJQtwPyS9l2BJ8qMFUUbAkMk/ZLhYa4ZmeSc+zLGsEzyZlvy/2NBrGHUHQB0k7TDT5IY0klJw5xzO0INY6/gWy35Z9Bd0pwYw9gCFJneazXujjGKbYK2SxoaY1uDPyV9KGmT/z3Kd3H7N4n+acY659Yn1jwTYEjiab/lwFmTN0AfYEUT6FeyOGvyfeD3Jgx4UQF/zzSwfnvyr6QAXkgU7KoiDzB+cv+LBtSvxehkya4RcKpgbw7wObEB9WvxSHRyCwa7L0GQuwN9OmBPA+l3xDshvoO6oUBvSZeE2NTgu5CDnXME2uTW74iJIWNDoc8BqRaxHoywOdBA+h1xacjChNACXB4eT1X6Rtj0ayD9ekwoemBoAXqHx1KVkRE2oxpIP5lWaAEuCI+lKsNDdqoAI/zkR6Po1+OaogeGFuC88Fhq8nSmYztLvyMKFyCIdtt8ynIKmFHA58wG1a/nO/3aWOC2xIG2AXOqddt83/zBkvsKcut3xLgiOQ0aDfWi34TYFGSdpDclbfa/R/mdNKmWu+TWr8ZM59y79Q4KbdP3xsfTITf6Ty5y61ej0O6a0D/hPySVWgnWQhQaMQgqgHPuuN/0ZtQnfQE8WyJsWpEsTZAk/Rhh04pkK0COXlBXpMhe6KgCfB1h04p0L3JQcAGcc3vsj7gQeQrg+SzSrpUolNvYAnwSaddKZL0DVkr6LdK2GpslzfLDBcn24BbkoKSlkh6QtD+h7u8Jtc4G6A+8l2DQqg24vZ3uo8D3CbRrcQL4HLgH6OX9dvNv1CrLSf9ykkK9oBSFmAscShD4p8D4dtoDgNnAWwlWY2wHXgVmAP0qfDhgGrAhwTlsByaF5C/VLskrJa2QND2B3FpJL0p63w99VPq5zE83XitpuJ/7rfwcqnhv0CH/1L5J0hbn3OF2Wn19szM/wQTKSUnLJC1yzh0tqRUPMAXYkuBKAng+c6yrE8W5Crg+Z6xBAD2Ah4HdJU5qH5B65XL7OMcCf5eIcUOOlwsmA+gFLAB2RpxcqZ2HATEujYhtvf8f6bTXvZXC9y4mA28XvOJWd9bJ+SXquwrEdMzH39yvYwCGAouBvTVO9C//cr/OjGl6B4nfCjyWuznsdPxdMcH3l3+qOOG66/kzxfNBRQybfVwTmqaZKQtwA/AUcP458j/QX+kpt10ZhmEYhmEYhmEYhmEYhmEYhmEYhmEYhmG0MP8AvlntAVTiqpEAAAAASUVORK5CYII=",
+	["simple-icons_youtube"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFDklEQVR4nO2dS2xVVRSGv//0CpSC8mgKSCKJqAV8MgANMdGBGhVxYJz7mGCMCQydOFCDwYEPTDTqSMcYJxg1xolxBgPUKEJIEyOogOXR2kItrcsB6+LheltauO2+55z1Jc09j31P/qzVvfc9e6+9NgRBEARBEARBEARBEARBEFQBtfqBZjYPuBa4zv8W+WcnMB/oAuZ4mZrfr7PQr+FlunL3Fk1DrwFncufDwKgfnweGcvfOAGPAoJcZBs4C54AB4LTfGwAGJY1coWmaMi0HmFkNuBm4HVgDLAeuB3qAlf45r5UC25AR4DjwO3DCP48BB4EfgMOSxqf6sMs6wMx6gKeBJ4A7K2Dgq2UE+A74FPhI0p+TFZ7QAWY2F3gJ2N7QFARTZxh4E9gh6e9mBZo6wMxWAXu8qQmunu+BLZKONN74nwPM7EbgW2/bg9bxG3CvpF/yFy9xgJktAPZ5Bxu0ngPARknD9QtZQ4GdYfwZZR3wWv7CxRpgZqv9p1St6VeDVjEOrJV0mIYasD2MPyt0AC/UT8SF/355J7EiqbTq8AewUpLVa0BvGH9WWeEjCheboI1p9VSSjeQcsCGtlkqygZwDbk2rpZKsI+eA1Wm1VJLVADKzOT7+3ZFaUcUYBzozYFUYPwkdwA0ZsCy1kgrTkwFLUquYgNOpBcwC3ZlPI7YjD/nwyGBqITNIdwYsTa1iAkYl7fJfC+94p1U22toBAEjql7TNX1y+Sa2nxSzNgO7UKqaCpP2S7gceB/pS62kR3YVxQB1Je4C13j8MpNZzlXRnDYFRhUDSee8fbgE+KHD/sDjzaLVCIumEpOeA24DPU+u5AjozDxksNJIOStoMPAj8lFrPNCiHA+pI+hpYD2wF+lPrmQLlcgD/9Q8f+izf67mg3HakfA6oI+mUpBeBO4DPUuuZgM4MmJtaxUwi6ZCkLcAjwM+p9TQwL6tKKIqkL702bPWw8nagllVpLkDSmPcPa7x/aBqxPIt0NIYmBrNMzd8iK9EM+QqfZ4FX22QYfqzm66NK7wAze9gXS6xNrSXHeNYG7eCMYma9ZrYH+KLNjA8wkvlqwNJhZkvMbKcvnHsstZ4JOFcrmwPM7BrgGWBHAYbay+UAM3sAeLtAkX7lcICZrQHeAB5NrWWanMs8Kq6QmFmPmb0P/FhA41OvAYWLv/F2/nngZU+DUFRO1Qoybn4RM9sCvFWSgOL+wjjAzNa74e9LraWF9GfAydQqJsPMus1sl69fLpPxAU62cw2YY2bbgFc8tU0Zaesm6CtgcWoRM8zJdm6Cym586n3A8dQqKsyJWKKUjnFgfiZpFDiaWk0F+VXSaH1KsizRxkWij9wy1SKF85WFA+QcsC+tlkqyl5wD9qbVUkn2EelqknFpuhpJBuxOrapC7HabR8qyBDRPWSapD3gvqbRq8G7d+DRJW9nlHfK6JNLKz+RpK/3G5ngznhGOApvzxqdJ3lA8s+smT0AdtIb9wKbGrLk0cwAXnHAEuNsnvYealQmmxJDb8J5meaOZYvr6buAp4Engrkhff1nq6es/AT6WNOmE13Q3cOgAbvKs6r25DRyW+fHyCqS6H/YNG47lNnI4BhzyONS+lm7gcCWY2eLcdiULfU63y68tAhb4eVfD1iSduRrW0TAXvHAa7yhjwF+58wHgHz8eyUUD1rc6GfI5kSE/P+uGHvTnDANnJRUuhioIgiAIgiAIgiAIgiAIgqA9+Bf6C0GohHUftQAAAABJRU5ErkJggg==",
+}
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local B64IDX = {}
+for i = 1, #B64 do B64IDX[string.byte(B64, i)] = i - 1 end
+local function b64decode(str)
+	local out, n, acc, bits = {}, 0, 0, 0
+	for i = 1, #str do
+		local v = B64IDX[string.byte(str, i)]
+		if v then
+			acc = acc * 64 + v
+			bits = bits + 6
+			if bits >= 8 then
+				bits = bits - 8
+				local byte = math.floor(acc / 2 ^ bits)
+				acc = acc - byte * 2 ^ bits
+				n = n + 1
+				out[n] = string.char(byte)
 			end
-			if data then pcall(function() writefile(path, data) end) end
 		end
-		if data then
-			local getAsset = getcustomasset or getsynasset
-			local ok, asset = pcall(function() return getAsset(path) end)
-			if ok and asset and img.Parent then
-				img.Image = asset
-				TweenService:Create(img, TweenInfo.new(0.3), {ImageTransparency = 0}):Play()
-			end
+	end
+	return table.concat(out)
+end
+local function loadIcon(img, set, name)
+	local data = ICON_DATA[set .. "_" .. name]
+	if not data then return end
+	task.spawn(function()
+		local path = "AetherisHub/kei_" .. set .. "_" .. name .. ".png"
+		pcall(function() if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end end)
+		pcall(function() if writefile and not (isfile and isfile(path)) then writefile(path, b64decode(data)) end end)
+		local getAsset = getcustomasset or getsynasset
+		local ok, asset = pcall(function() return getAsset(path) end)
+		if ok and asset and img.Parent then
+			img.Image = asset
+			TweenService:Create(img, TweenInfo.new(0.3), {ImageTransparency = 0}):Play()
 		end
 	end)
 end
@@ -672,1103 +686,690 @@ if not authed then return end
 onAuthenticated(lastResult)
 end
 
--- ============================================================
--- AETHERIS HUB — Loader
--- In a SUPPORTED game: just loads that game's hub (no UI).
--- In any other game: shows the launcher so you can go to a supported game.
--- ============================================================
+-- Aetheris Hub | Tela de Get Key (Panda Auth - PUSL-V4)
+-- Cole este arquivo no TOPO do seu script protegido. Tudo que vem DEPOIS só roda com a key válida.
+-- Não faz parte do Aetheris Hub: é um arquivo separado.
 
-local CONFIG = {
-	VERSION = "v1.0",
-	LOGO = "rbxassetid://92797653374824",
-}
+local SERVICE_ID = "aetherishub"
+local VERSION = "1.0.0"
+local KEY_FILE = "AetherisHub_Key.txt"                 -- a key válida fica salva aqui
+local DISCORD_URL = "https://discord.gg/SEU_CONVITE"   -- << troque pelo seu convite do Discord
+local YOUTUBE_URL = "https://youtube.com/@SEU_CANAL"   -- << troque pelo link do seu canal
 
--- Supported games (to add another one, copy a block)
-local GAMES = {
-	{
-		name = "Blox Fruits",
-		subtitle = "Sea 1  ·  Sea 2  ·  Sea 3",
-		universeId = 994732206,
-		placeIds = {[2753915549] = true, [4442272183] = true, [7449423635] = true},
-		homePlaceId = 2753915549,
-		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/BloxFrts",
-	},
-	{
-		name = "Rivals",
-		subtitle = "FPS Duels  ·  1v1 to 5v5",
-		universeId = 6035872082, -- if wrong, the loader finds the real one from the place id by itself
-		placeIds = {[17625359962] = true},
-		homePlaceId = 17625359962,
-		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/Rivls",
-	},
-}
-
------------------------------------------------------------------
--- SERVICES
------------------------------------------------------------------
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
-local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TeleportService = game:GetService("TeleportService")
-local GuiService = game:GetService("GuiService")
+local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
 local player = Players.LocalPlayer
 
--- saved data: last game played + favorite games
-local SAVE_FILE = "AetherisLoader.json"
-local saved = {last = nil, favorites = {}}
-pcall(function()
-	if readfile and isfile and isfile(SAVE_FILE) then
-		local data = HttpService:JSONDecode(readfile(SAVE_FILE))
-		if type(data) == "table" then
-			saved.last = data.last
-			if type(data.favorites) == "table" then saved.favorites = data.favorites end
+-- biblioteca Panda
+local okLib, PUSL = pcall(function()
+	return loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))()
+end)
+if not okLib or not PUSL or type(PUSL.configure) ~= "function" then
+	return warn("[Panda] Library failed to initialize.")
+end
+PUSL.configure({serviceId = SERVICE_ID})
+
+-- ===== o que roda depois que a key for validada =====
+local function onAuthenticated(result)
+	print("[Panda] Authenticated. Premium:", result.isPremium)
+	-- >>> COLOQUE AQUI O SEU CÓDIGO PROTEGIDO <<<
+end
+
+-- ===== key salva: se ainda estiver válida, entra direto, sem mostrar a tela =====
+local preAuthed, preResult = false, nil
+do
+	local saved
+	pcall(function() if readfile and isfile and isfile(KEY_FILE) then saved = readfile(KEY_FILE) end end)
+	saved = saved and tostring(saved):gsub("%s+", "") or nil
+	if saved and #saved >= 6 then
+		local ok, result = pcall(function() return PUSL.validate(saved) end)
+		if ok and type(result) == "table" and result.success then
+			preAuthed, preResult = true, result
+		else
+			pcall(function() if delfile and isfile and isfile(KEY_FILE) then delfile(KEY_FILE) end end)
 		end
 	end
-end)
-local function persist()
-	pcall(function()
-		if writefile then writefile(SAVE_FILE, HttpService:JSONEncode(saved)) end
-	end)
+end
+if preAuthed then
+	onAuthenticated(preResult)
 end
 
------------------------------------------------------------------
--- SUPPORTED GAME: load straight away, no UI
------------------------------------------------------------------
-for _, g in ipairs(GAMES) do
-	if g.placeIds[game.PlaceId] == true or game.GameId == g.universeId then
-		saved.last = g.name
-		persist()
-		local ok, err = pcall(function()
-			loadstring(game:HttpGet(g.url))()
-		end)
-		if not ok then warn("[Aetheris Loader] failed to load " .. g.name .. ": " .. tostring(err)) end
-		return
-	end
-end
+if not preAuthed then
+-- ===== interface (só aparece quando não há key válida salva) =====
+local root = (gethui and gethui()) or game:GetService("CoreGui")
+local old = root:FindFirstChild("AetherisKeyUI")
+if old then old:Destroy() end
 
------------------------------------------------------------------
--- (below: you are NOT in a supported game, so show the launcher)
------------------------------------------------------------------
-local PURPLE = Color3.fromRGB(150, 70, 255)
-local BLUE = Color3.fromRGB(84, 120, 255)
-local VIOLET = Color3.fromRGB(139, 92, 246)
-local WHITE = Color3.new(1, 1, 1)
-local BG = Color3.fromRGB(10, 7, 22)
-local PANEL2 = Color3.fromRGB(13, 9, 28)
-local CARD = Color3.fromRGB(19, 14, 40)
-local CARD2 = Color3.fromRGB(26, 19, 54)
-local LINE = Color3.fromRGB(58, 40, 108)
-local GRAY = Color3.fromRGB(150, 140, 185)
-local RED = Color3.fromRGB(255, 70, 90)
-local GREEN = Color3.fromRGB(80, 220, 130)
-local YELLOW = Color3.fromRGB(255, 205, 60)
-
-local function new(class, props, parent)
-	local inst = Instance.new(class)
-	for k, v in pairs(props or {}) do inst[k] = v end
-	if parent then inst.Parent = parent end
-	return inst
-end
-local function corner(parent, r) return new("UICorner", {CornerRadius = UDim.new(0, r)}, parent) end
-local function stroke(parent, color, thickness, transparency)
-	return new("UIStroke", {Color = color or LINE, Thickness = thickness or 1, Transparency = transparency or 0}, parent)
-end
-local function gradient(parent, rotation, c1, c2)
-	return new("UIGradient", {Color = ColorSequence.new(c1 or PURPLE, c2 or BLUE), Rotation = rotation or 0}, parent)
-end
-local function label(parent, text, size, pos, dim, color, font, align)
-	return new("TextLabel", {
-		BackgroundTransparency = 1, Position = pos, Size = dim, Font = font or Enum.Font.GothamMedium,
-		Text = text, TextColor3 = color or WHITE, TextSize = size,
-		TextXAlignment = align or Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-	}, parent)
-end
-local function iconFor(id) return "rbxthumb://type=GameIcon&id=" .. tostring(id) .. "&w=150&h=150" end
-
-local function getGuiParent()
-	if gethui then
-		local ok, h = pcall(gethui)
-		if ok and h then return h end
-	end
-	local ok, cg = pcall(function() return game:GetService("CoreGui") end)
-	if ok and cg then
-		local probe = Instance.new("Folder")
-		local okParent = pcall(function() probe.Parent = cg end)
-		probe:Destroy()
-		if okParent then return cg end
-	end
-	return player:WaitForChild("PlayerGui")
-end
-
-do -- remove an older loader if run again
-	local parentGui = getGuiParent()
-	local old = parentGui:FindFirstChild("AetherisLoader")
-	if old then old:Destroy() end
-end
-
------------------------------------------------------------------
--- SCREEN
------------------------------------------------------------------
-local gui = new("ScreenGui", {
-	Name = "AetherisLoader", ResetOnSpawn = false, IgnoreGuiInset = true,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 100,
-})
--- turn off Roblox auto-translation: the text stays exactly as written
+local gui = Instance.new("ScreenGui")
+gui.Name = "AetherisKeyUI"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 2147483647
 pcall(function() gui.AutoLocalize = false end)
-gui.DescendantAdded:Connect(function(d)
-	if d:IsA("GuiObject") then pcall(function() d.AutoLocalize = false end) end
-end)
-gui.Parent = getGuiParent()
+local okParent = pcall(function() gui.Parent = root end)
+if not okParent or not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
 
-local PANEL_W, PANEL_H = 700, 420
-local SIDE_W = 178
-local MAIN_X = 10 + SIDE_W + 10
+-- paleta roxa
+local BG = Color3.fromRGB(6, 4, 14)
+local PANEL1, PANEL2 = Color3.fromRGB(22, 16, 42), Color3.fromRGB(10, 8, 22)
+local STROKE, STROKE2 = Color3.fromRGB(58, 40, 112), Color3.fromRGB(88, 58, 170)
+local ACCENT, ACCENT2 = Color3.fromRGB(124, 77, 255), Color3.fromRGB(168, 120, 255)
+local TEXT, MUTED = Color3.fromRGB(240, 238, 252), Color3.fromRGB(150, 140, 186)
+local GOOD, BAD, WARN = Color3.fromRGB(70, 230, 120), Color3.fromRGB(245, 90, 105), Color3.fromRGB(245, 195, 80)
+local DISCORD, YOUTUBE = Color3.fromRGB(100, 112, 255), Color3.fromRGB(255, 70, 80)
 
-local panel = new("CanvasGroup", {
-	Name = "Panel", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 0),
-	Size = UDim2.new(0, PANEL_W, 0, PANEL_H), BackgroundColor3 = BG, BorderSizePixel = 0, GroupTransparency = 1,
-}, gui)
-corner(panel, 18)
-local scale = new("UIScale", {Scale = 0.9}, panel)
-
-local border = stroke(panel, WHITE, 2, 0)
-local borderGrad = gradient(border, 0, PURPLE, BLUE)
-
-local function fitScale()
-	local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or Vector2.new(1280, 720)
-	return math.clamp(math.min(vp.X / (PANEL_W + 40), vp.Y / (PANEL_H + 40)), 0.5, 1.15)
+local function round(o, r) local c = Instance.new("UICorner") c.CornerRadius = UDim.new(0, r) c.Parent = o return c end
+local function stroke(o, col, th, tr) local s = Instance.new("UIStroke") s.Color = col s.Thickness = th or 1 s.Transparency = tr or 0 s.Parent = o return s end
+local function grad(o, c1, c2, rot) local g = Instance.new("UIGradient") g.Color = ColorSequence.new(c1, c2) g.Rotation = rot or 0 g.Parent = o return g end
+local function frame(parent, pos, size, color, transp)
+	local f = Instance.new("Frame")
+	f.Position = pos
+	f.Size = size
+	f.BackgroundColor3 = color or Color3.new(1, 1, 1)
+	f.BackgroundTransparency = color and (transp or 0) or 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
 end
-local baseScale = fitScale()
-
--- background: purple haze + light streaks (decoration)
-local function haze(x, y, size, color, transparency)
-	local g = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, y, 0), Size = UDim2.new(0, size, 0, size),
-		BackgroundColor3 = color, BackgroundTransparency = transparency, BorderSizePixel = 0, ZIndex = 0, Active = false,
-	}, panel)
-	corner(g, size / 2)
-	new("UIGradient", {
-		Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 1)}), Rotation = 90,
-	}, g)
-end
-haze(0.2, 0.0, 320, PURPLE, 0.8)
-haze(0.95, 1.0, 340, BLUE, 0.82)
-haze(0.7, 0.35, 220, VIOLET, 0.9)
-
-local function streak(x, y, w, rot, transparency)
-	local f = new("Frame", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, 0, y, 0), Size = UDim2.new(0, w, 0, 2),
-		Rotation = rot, BackgroundColor3 = WHITE, BackgroundTransparency = transparency, BorderSizePixel = 0, ZIndex = 0, Active = false,
-	}, panel)
-	new("UIGradient", {
-		Color = ColorSequence.new(PURPLE, BLUE),
-		Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)}),
-	}, f)
-end
-streak(0.62, 0.06, 200, -35, 0.35)
-streak(0.9, 0.55, 160, -35, 0.5)
-streak(0.34, 0.97, 220, -35, 0.45)
-
--- floating particles
-local particleLayer = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ZIndex = 0, Active = false}, panel)
-local particles = {}
-for i = 1, 16 do
-	local size = math.random(2, 4)
-	local p = new("Frame", {
-		Size = UDim2.new(0, size, 0, size), BackgroundColor3 = (i % 2 == 0) and PURPLE or BLUE,
-		BackgroundTransparency = 0.5 + math.random() * 0.3, BorderSizePixel = 0, ZIndex = 0,
-	}, particleLayer)
-	corner(p, size)
-	particles[i] = {
-		frame = p, x = math.random() * PANEL_W, y = math.random() * PANEL_H,
-		speed = 8 + math.random() * 16, drift = 4 + math.random() * 8, phase = math.random() * 6.28,
-	}
+local function text(parent, str, size, pos, dim, color, font, align)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Text = str
+	l.TextSize = size
+	l.Font = font or Enum.Font.GothamMedium
+	l.TextColor3 = color or TEXT
+	l.TextXAlignment = align or Enum.TextXAlignment.Left
+	l.TextYAlignment = Enum.TextYAlignment.Center
+	l.Position = pos
+	l.Size = dim
+	l.Parent = parent
+	return l
 end
 
--- sci-fi corner brackets on the outer frame
-local function bracket(ax, ay)
-	local x = ax == 0 and 8 or -8 - 18
-	local y = ay == 0 and 8 or -8 - 2
-	local h = new("Frame", {
-		Size = UDim2.new(0, 18, 0, 2), Position = UDim2.new(ax, ax == 0 and 8 or -26, ay, ay == 0 and 8 or -10),
-		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 20, Active = false,
-	}, panel)
-	gradient(h, 0)
-	local v = new("Frame", {
-		Size = UDim2.new(0, 2, 0, 18), Position = UDim2.new(ax, ax == 0 and 8 or -10, ay, ay == 0 and 8 or -26),
-		BackgroundColor3 = WHITE, BorderSizePixel = 0, ZIndex = 20, Active = false,
-	}, panel)
-	gradient(v, 90)
-end
-bracket(0, 0); bracket(1, 0); bracket(0, 1); bracket(1, 1)
-
------------------------------------------------------------------
--- SIDEBAR
------------------------------------------------------------------
-local sidebar = new("Frame", {
-	Position = UDim2.new(0, 10, 0, 10), Size = UDim2.new(0, SIDE_W, 1, -20), BackgroundColor3 = PANEL2, BackgroundTransparency = 0.05,
-	BorderSizePixel = 0, Active = true,
-}, panel)
-corner(sidebar, 16)
-gradient(stroke(sidebar, WHITE, 1.4, 0.25), 60)
-
--- logo with an orbiting ring
-local logoGlow = new("Frame", {
-	Size = UDim2.new(0, 96, 0, 96), Position = UDim2.new(0.5, -48, 0, 4), BackgroundColor3 = PURPLE,
-	BackgroundTransparency = 0.84, BorderSizePixel = 0, Active = false,
-}, sidebar)
-corner(logoGlow, 48)
-local logo = new("Frame", {
-	Size = UDim2.new(0, 64, 0, 64), Position = UDim2.new(0.5, -32, 0, 20), BackgroundColor3 = Color3.fromRGB(20, 14, 44), BorderSizePixel = 0,
-}, sidebar)
-corner(logo, 32)
-local logoRing = stroke(logo, WHITE, 2.4, 0)
-local logoRingGrad = new("UIGradient", {
-	Color = ColorSequence.new(PURPLE, BLUE),
-	Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.55, 0.9), NumberSequenceKeypoint.new(1, 0.9),
-	}),
-}, logoRing)
-new("ImageLabel", {
-	Size = UDim2.new(1, -18, 1, -18), Position = UDim2.new(0, 9, 0, 9), BackgroundTransparency = 1,
-	Image = CONFIG.LOGO, ScaleType = Enum.ScaleType.Fit,
-}, logo)
-
-local brand = label(sidebar, "Aetheris", 20, UDim2.new(0, 0, 0, 92), UDim2.new(1, 0, 0, 26), WHITE, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-new("UIGradient", {Color = ColorSequence.new(WHITE, Color3.fromRGB(205, 190, 255))}, brand)
-label(sidebar, "Explore. Play. Evolve.", 9, UDim2.new(0, 0, 0, 119), UDim2.new(1, 0, 0, 12), GRAY, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-local perfLabel = label(sidebar, "", 8, UDim2.new(0, 0, 0, 134), UDim2.new(1, 0, 0, 11), Color3.fromRGB(110, 100, 150), Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-
--- toast (bottom center of the panel)
-local toastFrame = new("Frame", {
-	AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, SIDE_W / 2, 1, -16), Size = UDim2.new(0, 0, 0, 24),
-	AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(10, 7, 22), BackgroundTransparency = 1,
-	BorderSizePixel = 0, ZIndex = 60, Active = false,
-}, panel)
-corner(toastFrame, 12)
-local toastStroke = stroke(toastFrame, PURPLE, 1.2, 1)
-new("UIPadding", {PaddingLeft = UDim.new(0, 12), PaddingRight = UDim.new(0, 12)}, toastFrame)
-local toastText = new("TextLabel", {
-	Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = Enum.Font.GothamMedium,
-	Text = "", TextColor3 = WHITE, TextSize = 10, TextTransparency = 1, ZIndex = 61,
-}, toastFrame)
-local toastToken = 0
-local function toast(text, keep)
-	toastToken = toastToken + 1
-	local my = toastToken
-	toastText.Text = text
-	TweenService:Create(toastFrame, TweenInfo.new(0.15), {BackgroundTransparency = 0.05}):Play()
-	TweenService:Create(toastStroke, TweenInfo.new(0.15), {Transparency = 0.2}):Play()
-	TweenService:Create(toastText, TweenInfo.new(0.15), {TextTransparency = 0}):Play()
-	if keep then return end
-	task.delay(2.4, function()
-		if toastToken ~= my or not toastFrame.Parent then return end
-		TweenService:Create(toastFrame, TweenInfo.new(0.3), {BackgroundTransparency = 1}):Play()
-		TweenService:Create(toastStroke, TweenInfo.new(0.3), {Transparency = 1}):Play()
-		TweenService:Create(toastText, TweenInfo.new(0.3), {TextTransparency = 1}):Play()
-	end)
-end
-
--- navigation
-local view = "home"
-local renderMain -- defined below
-local NAV = {
-	{key = "home", name = "Home", icon = {Image = "rbxassetid://16898613509", Offset = Vector2.new(612, 869)}},
-	{key = "games", name = "Games", icon = {Image = "rbxassetid://16898613777", Offset = Vector2.new(967, 759)}},
-	{key = "favorites", name = "Favorites", glyph = "★"},
-	{key = "updates", name = "Updates", icon = {Image = "rbxassetid://16898613353", Offset = Vector2.new(771, 563)}, soon = true},
-	{key = "settings", name = "Settings", icon = {Image = "rbxassetid://16898613777", Offset = Vector2.new(771, 257)}, soon = true},
+-- ===== ícones: embutidos no próprio script (nada é baixado da internet) =====
+-- Na 1ª vez cada PNG é gravado na pasta do executor (writefile) e usado com getcustomasset.
+local ICON_DATA = {
+	["lucide_circle-check"] = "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",
+	["lucide_crown"] = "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",
+	["lucide_external-link"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAD9klEQVR4nO2du24UMRSG/wN0QLi02UhcRFDqFNCDoECIKBQUiDdAIEpeg5qIAlEuBbcU8ADhCQIpEBIkdBGbpUz2p3HECiXjmfXleHbO186sz/H/e22Px/IAhmEYhmEYhmEYUwjJeZJ9kjtMz4jkJskb2vUuAif+dgbhDzLCa4LkkUEPkn0Ay0rht0RktuqGLhgwADCjFV5EjlTdUHnRCMbbwLtgwCftBKroQhc0D2ANwBmN+CJSqfHU/wNEZAPAVQCvAQy18zEmgOTipFNZ7dxbT4j4ZkAgoeKbAQHEEL+OAccCk5wDcAfALQDnAfQAHA8pswZDAB8BPHUDbHRILroYKjMnLyR7JFdI7oa2kAC23RQzdt2atPzfvhti5weSSySH4fpFoR+5bk3Fv+K7KWZ+IPmY5F64btEYRKxbY/Hd7yqJld9+yy9JfMYyYFLxEcGAWk/CJHsAXhb45By8ztNwwB0AuCkin0PjNoLk8/DGGp3gQTik5Y+VUUmQ8C7AnPJs53923OtFdfGRyYCHNRJcd2PEyeCAGYglPjIZsFpD/NPBgTIRU3xkMuCrJ8ZScJBMxBYfmQzwbeXQet/aiBTiI5MBaQNkIJX4MAP8pBQfZkA1qcWHGXA4OcSHGXAwucR3sQYVZYevVbXNgJziu3j9ivLDl8vbZEBu8VG9+TfOC6O2GKAh/ljs8e3vUdaqxgsv3gBN8ZNTugFTLT4KN2DqxUfBBnRCfBRqQGfER4EGdEp8FGZA58RHQQZ0UnwUYoDC8kK6B6sJklE1QEn8dEsLEySkZoDS2k7axbUJElIxQKvPT768PEFC2Q1QXljLXt+iEmp4tkP02Y4ZUN0HJxUfZoC3D04qPhTqW9p28zrobBFPRIkGVO35nyrxa6HQBR02CGdZXshd3yIT0lwKyF1f72kpvqC+00DaRu76ljgGdAozQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQBkzQJk6BlQeeN2WwzrqQPKU55boh3/XMeCX5/q1SLmUwHXP9a1MefyD5AfPW7ovJMs8YbYBJM+S3PDU9V3suHX+Ae891y8DWCO53MbuiOQMybvuIw+XPLf7tGhMnXfCPQDfARyNHbxl7AI4JyKbMQv1/gNE5CeAFzGDtpSV2OKj7jdkSM4CWAfQilMREzAAsCAivglJY2o9Bzjn7wHYi51ACxgBeJBCfDR5EBORVQBPXEJdYQTgkYi8TRWg8SYjkrcBvOpAdzQAcF9Eos98xmm8FOFaw0UAz9zMYNoYuYPKF1KLj9APubnBef8TJhfcJ0xOxEsvC38A/ADwzc3z36SY7RiGYRiGYRiGYezzF3m7OXluXcRxAAAAAElFTkSuQmCC",
+	["lucide_eye-off"] = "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",
+	["lucide_eye"] = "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",
+	["lucide_key-round"] = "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",
+	["lucide_lock"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAEyUlEQVR4nO2dz49eUxjHvwfTxNDRKtMwI6kibRPEspbCDtFqhQSJDJGG0kiVndQfgMReLMTCoiE1bXdmqSyGrjpTiSEtIlbv/KiFej82p1FT855z3vfe+7zzvs9ne+69z3Oe7z33nnPuec6VHMdxnGElWDuQA7BV0kOSdkvaKWm7pFsk3SgJSSuS/pC0IGlO0mlJMyGE3619X7cAW4CDwDdAm3La8dyDwBbr+qwbgAngA2C5i6CvxTLwPnC7df36FmAEOAQsVhj41awAR4EN1vXtK4AdwPc1Bn41s8A91vXuC4B9wFKDwb/MIrDHuv6mAC8AfxkE/zKXgAPWcTABOGAY+NW8bBUHk3EAsF/SZ5KuKThtUdK0pBlJZ2KfvxXLNknaJumBOF54TNLGgmv/LWl/COGLwqqsP+ILt+SZPw9MAdcX2BgFXgTOFdhpDfyLGdhQ0Nu5CBwGruvB3ghwJF4rh1lgpNpa9xHA25mBmAfurdDufcAPmbbfrMpuXxFHuDmj21ng1hrsjwPfZdhfAm6r2r45cXohxTlgvEYfxjNbwnt1+WBCnFhbSVR6pcrHTgdf7gf+TPiyPFATeHFGMsXhBv15K8OfV5vyp3aAbxOVne+lt9OFPyMZj6Kvm/KnVoCtGfP5UwZ+vZTwqV1HZ6BxgGcSFW0BowZ+jWZMfT9Vtx8lUwHdsjtRPh1CuNiAH/8h2jyZOOzBuv1oQoCdifKZBnxYi68S5Snfe6YJAe5OlJ9pwIdubdc+N9SEAJsS5T824MNaLCTKN9ftQBMCpKaFFxvwYS1aifKSKe2uqP17AEBHB0IwXZtk7V8TLcDpgAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgjAtgTE/zHMAdkp6Q9KikOyVNSrqhOvf6khVJF+JM6rSk4yGE891erCsBgAlJ70iaktTYx/Q+pS3pmKQjIYSfS08uFiAmNXwSMxSdf1mS9FwI4XjJSUXvAOBQVNuDfzUbJX0OvFZyUnYLiHf+MX9xJ2lL2pvbErIEACYlnfU7P5tFSbtCCL+mDsy9m9/14BcxJulozoHJFhC7mguSrq3EteHhkqRtIYRferpK5sLas8AeoPaP2NYAY8BeYC4jLq9UYfBURvBTS08GDmBzXFTciekqDKWMDG2yM/Bk6uaswkhqAetYJbVZh8THUSeSa55yXsJ9va7Hml7j44MqY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY1wAY3IEWOpUOOSLc29KHNIxdsoU4LdE+cMZ1xhUHkmUJ3PEkgAnE0uw54Da99fsN4CbM34SlEzQyGkBJxLlOySdjskKA/84ijkB++Ivc1M766Zil5UfMCnpJ0/SKyYrSS/ZAkIIFyR9XKlrw8FHORmSuYnaEzFRe+CzICuiFRO1Ux2YvHFAVPLp+Ms/pzNtSc/nBF8lA7EQwilJb0QDzv/TlvR6COHL3BO62a7mcUmf+uPoKlqSng0hJHs+V1I8FRHVvUvSh/FNP+y04/5Ju0qDrwq2LJu4Ysuy7XHLskHf1GNZ0vn444kTccuy3vaDcBzHcYaSfwCfvLmvm4GL1wAAAABJRU5ErkJggg==",
+	["lucide_star"] = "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",
+	["lucide_user"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAE80lEQVR4nO2czW9VRRTAz1Bb5KMuDBDtR9yVhUsQ3GKCxp2AgajEnSv/ADeKbgB1h4RE3ZhgExTBWBeuBP8A0Z0muLBUWkmksqgmtkH7c+F5yUtT35n33sw99743v1XTM50z55zeuTNn5h6RQqFQKBQKhUKhMGwE7wHEAGwRkYMickhE9onIjIhMishObfKniPwqIjdF5DsRuSYi34YQ1p2H3myAaeBtYJHuua1/O+VtR+MAdgEfAGs9OH4ja8D7wC5vuxoB8CLwewLHb2QZOOptX20BRoEPMzi+nXXgTaAR777KALYDX2V2fjufAdu87a4F+p9fpfNbXC1Pwn8ByD3tdOKUt/2u6Au3G34GzgCHgQl9ekaBSf3dWWC+i/7WgSPefnAB2N3FamceOK4bMqvfLcAJ4FZk33eAnVa/A4eu82O4COzoof9x4ItIHcM1FekON2aT9W4/L0p9Gs5F6FkB9qS1ssZoisDiYopVigZhLkLfmTTW1RxgJCK3M9/LtNNB5ziwZOj8JeYd03iAJyP+G49n0PtKhN4DqfVaeET8KUM+LyJXMuj9SEQWjDbW2JLjEYD9hvxSjjx+COFvEfnUaGaNLTkeAZgx5N9k1H3dkFtjS45HAB415D9m1P2DIbfGlhyPAFi7zuWMuu8a8vGMujdl8JddNccjAH8Y8pxHh7sNuTW25HgE4I4hfzyjbqtva2zJ8QjAT4b8UEbd1jr/Zkbdm+IRgBuG/IUcKQFgREROGM2ssTUf4GBESsByVC96T0bofSK13tqh2cnbhiNuAcmWhMBDmmzrxIJHMq5yhZpmmDWaPSYiH6dwiPYxKyLTRtPZobnKCExFHsic6ycI+rS9F6FnFZhMa2XN0euCMcz1Mh3ptPNlpI7zeaysMXr/cznSQUuaz38got8R4KWI90yL34CHq7G6ZgDH9GpILAt6nPm0TmNjwFY9Y34GeEfbxPIP8Jy3H1wB3urCYal53dt+d4AAXHJwfrma2ALYBlyu0PmXy+XcDeiT8JrOy7lY13dIScP/H8ARvS6YmrtD/8KNBdgBnNIba/2yCpwf2qVmPwB79Da0lcfZjAXgNDDhbUcnGrEK0Dl7v+bzW5+pTm34THVRzxpu6Geq3w9NbqdQKBQKhUKhUCg0CpeNmG6sDrRtrPaKyIRurEYzq7+vG7elto3bda/6QpUGAJgWkVdF5KQWXKoTi3p74kIIYdF7MEnRj7JT1f/JzWDVF8pY/yc3y8Axb//1TEX1f3KTvb5Qlo6B7fql47M5+nfgioi8HEL4K3XHyQMAjIrI3AA5v8XnIvJ8CIGUneY4G70wgM4XETkqIm94D6IjPdb/Od1e/6eCMY6qrsN62jYY9YX0qmHy+j8VjHsw6gvlrv+Tm0bXF6qq/k9uGltfqMr6P7lpXH0hj/o/uWlUfSGv+j+5qaq+UIoIetX/yU0l9YVSBGCfIf+kiRekIusLWbabpAjAXkNu1eipM9cMuWW7SYoAPGLIrRo9dcaqXdR3faEUZSHXRGSsQ5OxEML9fvV4AGwVkdUOTdZCCA/2oyNFADpmB0MItV/7dyK3ff7r2CGnBMCZEgBnSgCcKQFwpgTAmRIAZ1IEYKVHWVPIal+KAHzdo6wp1Ns+YAa4t0mu/B5QeTHs1DTCPh3kVT0rXdGf6zG4BAy6fYVCoVAoFAqFQqFa/gVDsTmrqK5TIQAAAABJRU5ErkJggg==",
+	["lucide_x"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAB0klEQVR4nO3cW27CMBSEYdrFsID2gW6apRWVsoDhobYUpQrxLTnH8f9JPCKdzKAQxZZPJwAAAAAAAAAAAAAAMkg6S7pK+g2fq6Sz9Vypup4/DH/Tfz+SLtbzrZF0CbPO3booIfxalrgu4UX40dV6xlWS7i8uwG0JCeFL0t16zlUJBbgrITH8bgp4dQtyV0JG+OrlFrT0J+yuhMzw+/gTPv1d2Iek74wSvgxm/Ozlh1LEcwmHDz/yWMIw4UeeShgu/MhDCcOGH1mWMHz4kUUJhD+zZwmEv2CPEgh/xZYlEH6iLUog/EwtSyD8Qi1KIPxKNSUQfiMlJRB+Y5klPMKuBcJvKbMEwt9CwxIIv1SDEgi/VkUJhN9KKCFlu0v06CX8d+sBEr3t9B3MZT7nz29Bu++2OJSK8CmhVoPwKaFUw/ApIVdm+I+MpyNKWFPyYs3DlpdDqHmrSQmVWrxSpoRCLd/nU0KmLRZTKCHRlitZlLBij2VESliw5xouJcxYLKBTQmC5e2H4EjxsHRm2BA/hT2YZqwRP4U9mGqMEj+FPZjt2CZ7Dn8x4zBI4qsAYh3UY47gaYxzYZIwjy4xxaJ8DXR/7eID5AQAAAAAAAAAAAAA+PAGmpyPVJ9XqawAAAABJRU5ErkJggg==",
+	["lucide_zap"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAG7ElEQVR4nO2da4iVRRjHn3G9m2Zp3rIgMTUvmEQi2odEK8sSCzFRKCQRKUsjQiMQipColJSsD2IXSCxKDLHyknczJbHV1GrDgkQyL5s31HTdXx+cQ9uye2bmPfOemXP2/cF+2neey/+8O+9553lmViQjIyMjI6PEAVoBM4AdQLX+2QRMB5qHjq+sAboB39I4W4FuoeMsS4CewOE84ufYDjQLHW9ZAXQHfrEQP8e00DGXDUAX4KCD+ABrQ8ddFgCdgEpH8QFOhI69PiU3JwIdRWSdiAxOMPx8CiEVREl9AEB7EflaRO5KaOKo55AKpmQ+AKCtiKwWkWEFmMmeAUnQL1lfJZjz6zMgdC4lB9ASWONB/KrQuTRE1FMQ0EJEPhORsR7MrfRgo+kAVAArPNz5OYaGzqlk0OJ/7CDuccPvjwAqdF4NEd0UpIV6V0SmWA5ZICJ/Ga5ZpZTCQ3jlDaCAJQ53/tvA7RbXjQydW0kAvOEg/lL9gc0xXHcyqwdYAMx3EP/93NIysMtw7bLQuUUP8KqD+B/VEf9moNZw/cOh84sa4AUH8T+vO50AMw3XnwNah80wYoDZDuKv0i9mdcdvNIxZES67yAGmWUwfOdYCreqN7wRcMYybGC7DiAGmAlctxd/Q0DSibeTjEtAhTIYRAzzhIP4OoF0jdlYbxq4ufnaRA0ywmDZy7NQFmIbsXAdcNIyfWvwMIwYYD1y2FH8vcEMeWxMN42uAm4qbYcQAD+g52YZK4EaDPdMq6cbiZRc5wGiL6SLHT0BXg71WwBmDnZnFyzBigHuA85biVwHdLWyONdipBW4pToYRA4zQb6I2/Ar0sLRrWi3dnX52kQMMtZgmcvwO3Opge7/B3tx0s4scYIhuDbfhCNDL0f4Fg82+6WXnH69lOmCgiGwWkc4Wl/8pIvcqpZy6FYDzItLgy1kgqkXksIjsFJHFSqnfgkQB9AOOWd75x4H+Cf2YpqCQ1OgqnXUByEtNGOgtIhtFJO9XSE21iNynlDqU0N2WhOOKQYWIzBKRNfUXD1MDuFU/SG04DdxdoL++DssZIZnvT+XGxbDdnQJwFiikr7OuX5fCfSiuAINMuSSegoAuIrJeRGy+xVwQkXFKqV1J/dVjtm5Rj5nmIjI5FcuOu1MuAKNSiKENsMBhaTsEB3znnatE7bMM4BIwxnsQ/49nAPAW8APwd8qCuuJ3Rw7QEdhj6fwyMM5rAJEBzDNocMans3bANkvxa4BJ3pxHCPC8hQ57fTlr6yi+bV9nSQLMstTiTV8OF1g6vFrupUB9HIJNN8dl4A4fDgdalhJrgRlesowUx26Oot/9s7w4jBRgip5ebdimNxV6cWyzIfolL84iBXjMYfnju8a6OZI6N1W15nlzFiHAOIdujj16I7nXAE5ZOi8Wp/WS9IK0t50CYxy6OfYBndII4kDKghbCVWAh0CaFvEdZVN9yHNRrY/5x3DgRik0+19+B4Q4NBVW2DQVJgxnk8PQPyRJP+Q7TS+c2HAZ6+vBrCur1lMXzQU3SMmedPO90eOb9AdzmT+X8gbUG1qUsoA8WF5DjYAfxj+oybPEAmgOLIp+O9ifMrb/FZu8cx4B+vnR1bkvRfTzPishwEektInkbaYvMeaWU00sQ0EcX+o1tkSJyUkRGKqX8F1pKAV2Qz4fTiVhAL90cZkM1MCS97EoAYK5BpEoHWy7dHGeywz6uibbbIJTVV1Ggh24ItuEcMCL97CJHt8CY1uEftLDj2lCQnTMh14R7ziDWWdOmbKAz8KOl+P8ADxUvw8gBNhsEW24Yfz3wvaX4l4FHipdd5Og717QePyHP+A4Wz48cNcDjxc0wcoCnDKJdzLOlta0+Pd1W/HS62UoZi1MTv2hkXBu9UmpDbXa4dwMA7S12WT7ZwLiWwJcO4pd1Q0FigEkG8a4AneuNaWFxlEFd8Z8Jl2HkAJ8aBNxQ7/oK4BNL8QHmhMsucvSmbFNx5Ok611cAyx3EfzlshpGjOxLyUZurSOkD/JY6iP9K6PyiB/jAIOJO+U/89xzEXxg6t+jR08kJg5AvavHfcRB/UejcSgLdFmKij2O9elmsRxhHh8VdvQ94zUH8D7N/Y2WJnlZMlSrbGi76IPCK0HmVDLo3xxcrYz66ONY/yUc92VkrIpOVUjWe7DUNgJ893Pnrs1NzE6BbIQvlmzQadtMgximo0Olnp4iMV0pd9BRP00If1poUv7tTmiK66TUJ/nenNEUcjjurS2Uqu1OKQIzPANcTVQ6JyP1KqVMpxZMqMX4ADdZ3G6FKREYrpY6nGE/TAmimD+42UZzdKU0RoCuwJY/424FuoeMsa/SGkOn6HzhU65+tukeoZej4MjIyMjIyCuVfaCjbWEueTvoAAAAASUVORK5CYII=",
+	["simple-icons_discord"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFhElEQVR4nO2cW8hUVRTH/1szLbyQdDW8QaalmSFakPZgUg+WiijR9UFTwjC6PJSB9KgUIabRhZ6ql6I7QZFWmr0YZYmahqWkaeYlFMH8NP310LbGz5lvzt5n78+Zb9YPhmHgrP9aZ61z9uyzL0cyDMMwDMMwDMMwDMMwDMMwOhlgOPA44DJoO699dWrtpgboCcwCVgKn+Jc7M/iZyv98C8wDLkztp2kABgDPAQc4mzUZ/K2p4ucA8CxwRWp/DQswCFgGHK2SkEpuSuhzXB1fbcDrwFWpfBYleVtbC2CYpIWS7pPUo4DJR5JeljRI0mD/PVBSH0n9/KePP/aIpMP+c0TSLkk7Jf3qvx+SNLWAz+OS3pC0xDn3c8lTbgyAi4Al/iprFk4ArwAXn+v8ReN7HfNqtPHNwn5gbo5e2WmyCAODJb0maXIO/XPAWkmzczRLOfrbt0j6uKJ97iockXSHc+6rlKJJCwD0lPSDpBEpdRuIbZJGO+eOpRLslkrIs7ALJ1+Shkl6MqVgsjvA96E3SuqVSrNBaZM0xjm3NYVYyjvgpRZIviT1lLQ8lViSAgBTulCPpwiTU41XJWmCgHWSxqfQaiI2+qboVBmR0ncAMK0Fky9J10m6q6xIqTvAPyGulzSmbCBNyjZJI51zJ2IFyt4B01o4+fLd0vvLCJQtwPyS9l2BJ8qMFUUbAkMk/ZLhYa4ZmeSc+zLGsEzyZlvy/2NBrGHUHQB0k7TDT5IY0klJw5xzO0INY6/gWy35Z9Bd0pwYw9gCFJneazXujjGKbYK2SxoaY1uDPyV9KGmT/z3Kd3H7N4n+acY659Yn1jwTYEjiab/lwFmTN0AfYEUT6FeyOGvyfeD3Jgx4UQF/zzSwfnvyr6QAXkgU7KoiDzB+cv+LBtSvxehkya4RcKpgbw7wObEB9WvxSHRyCwa7L0GQuwN9OmBPA+l3xDshvoO6oUBvSZeE2NTgu5CDnXME2uTW74iJIWNDoc8BqRaxHoywOdBA+h1xacjChNACXB4eT1X6Rtj0ayD9ekwoemBoAXqHx1KVkRE2oxpIP5lWaAEuCI+lKsNDdqoAI/zkR6Po1+OaogeGFuC88Fhq8nSmYztLvyMKFyCIdtt8ynIKmFHA58wG1a/nO/3aWOC2xIG2AXOqddt83/zBkvsKcut3xLgiOQ0aDfWi34TYFGSdpDclbfa/R/mdNKmWu+TWr8ZM59y79Q4KbdP3xsfTITf6Ty5y61ej0O6a0D/hPySVWgnWQhQaMQgqgHPuuN/0ZtQnfQE8WyJsWpEsTZAk/Rhh04pkK0COXlBXpMhe6KgCfB1h04p0L3JQcAGcc3vsj7gQeQrg+SzSrpUolNvYAnwSaddKZL0DVkr6LdK2GpslzfLDBcn24BbkoKSlkh6QtD+h7u8Jtc4G6A+8l2DQqg24vZ3uo8D3CbRrcQL4HLgH6OX9dvNv1CrLSf9ykkK9oBSFmAscShD4p8D4dtoDgNnAWwlWY2wHXgVmAP0qfDhgGrAhwTlsByaF5C/VLskrJa2QND2B3FpJL0p63w99VPq5zE83XitpuJ/7rfwcqnhv0CH/1L5J0hbn3OF2Wn19szM/wQTKSUnLJC1yzh0tqRUPMAXYkuBKAng+c6yrE8W5Crg+Z6xBAD2Ah4HdJU5qH5B65XL7OMcCf5eIcUOOlwsmA+gFLAB2RpxcqZ2HATEujYhtvf8f6bTXvZXC9y4mA28XvOJWd9bJ+SXquwrEdMzH39yvYwCGAouBvTVO9C//cr/OjGl6B4nfCjyWuznsdPxdMcH3l3+qOOG66/kzxfNBRQybfVwTmqaZKQtwA/AUcP458j/QX+kpt10ZhmEYhmEYhmEYhmEYhmEYhmEYhmEYhmG0MP8AvlntAVTiqpEAAAAASUVORK5CYII=",
+	["simple-icons_youtube"] = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFDklEQVR4nO2dS2xVVRSGv//0CpSC8mgKSCKJqAV8MgANMdGBGhVxYJz7mGCMCQydOFCDwYEPTDTqSMcYJxg1xolxBgPUKEJIEyOogOXR2kItrcsB6+LheltauO2+55z1Jc09j31P/qzVvfc9e6+9NgRBEARBEARBEARBEARBEFQBtfqBZjYPuBa4zv8W+WcnMB/oAuZ4mZrfr7PQr+FlunL3Fk1DrwFncufDwKgfnweGcvfOAGPAoJcZBs4C54AB4LTfGwAGJY1coWmaMi0HmFkNuBm4HVgDLAeuB3qAlf45r5UC25AR4DjwO3DCP48BB4EfgMOSxqf6sMs6wMx6gKeBJ4A7K2Dgq2UE+A74FPhI0p+TFZ7QAWY2F3gJ2N7QFARTZxh4E9gh6e9mBZo6wMxWAXu8qQmunu+BLZKONN74nwPM7EbgW2/bg9bxG3CvpF/yFy9xgJktAPZ5Bxu0ngPARknD9QtZQ4GdYfwZZR3wWv7CxRpgZqv9p1St6VeDVjEOrJV0mIYasD2MPyt0AC/UT8SF/355J7EiqbTq8AewUpLVa0BvGH9WWeEjCheboI1p9VSSjeQcsCGtlkqygZwDbk2rpZKsI+eA1Wm1VJLVADKzOT7+3ZFaUcUYBzozYFUYPwkdwA0ZsCy1kgrTkwFLUquYgNOpBcwC3ZlPI7YjD/nwyGBqITNIdwYsTa1iAkYl7fJfC+94p1U22toBAEjql7TNX1y+Sa2nxSzNgO7UKqaCpP2S7gceB/pS62kR3YVxQB1Je4C13j8MpNZzlXRnDYFRhUDSee8fbgE+KHD/sDjzaLVCIumEpOeA24DPU+u5AjozDxksNJIOStoMPAj8lFrPNCiHA+pI+hpYD2wF+lPrmQLlcgD/9Q8f+izf67mg3HakfA6oI+mUpBeBO4DPUuuZgM4MmJtaxUwi6ZCkLcAjwM+p9TQwL6tKKIqkL702bPWw8nagllVpLkDSmPcPa7x/aBqxPIt0NIYmBrNMzd8iK9EM+QqfZ4FX22QYfqzm66NK7wAze9gXS6xNrSXHeNYG7eCMYma9ZrYH+KLNjA8wkvlqwNJhZkvMbKcvnHsstZ4JOFcrmwPM7BrgGWBHAYbay+UAM3sAeLtAkX7lcICZrQHeAB5NrWWanMs8Kq6QmFmPmb0P/FhA41OvAYWLv/F2/nngZU+DUFRO1Qoybn4RM9sCvFWSgOL+wjjAzNa74e9LraWF9GfAydQqJsPMus1sl69fLpPxAU62cw2YY2bbgFc8tU0Zaesm6CtgcWoRM8zJdm6Cym586n3A8dQqKsyJWKKUjnFgfiZpFDiaWk0F+VXSaH1KsizRxkWij9wy1SKF85WFA+QcsC+tlkqyl5wD9qbVUkn2EelqknFpuhpJBuxOrapC7HabR8qyBDRPWSapD3gvqbRq8G7d+DRJW9nlHfK6JNLKz+RpK/3G5ngznhGOApvzxqdJ3lA8s+smT0AdtIb9wKbGrLk0cwAXnHAEuNsnvYealQmmxJDb8J5meaOZYvr6buAp4Engrkhff1nq6es/AT6WNOmE13Q3cOgAbvKs6r25DRyW+fHyCqS6H/YNG47lNnI4BhzyONS+lm7gcCWY2eLcdiULfU63y68tAhb4eVfD1iSduRrW0TAXvHAa7yhjwF+58wHgHz8eyUUD1rc6GfI5kSE/P+uGHvTnDANnJRUuhioIgiAIgiAIgiAIgiAIgqA9+Bf6C0GohHUftQAAAABJRU5ErkJggg==",
 }
-local navButtons = {}
-local function paintNav()
-	for _, nb in ipairs(navButtons) do
-		local active = nb.key == view
-		TweenService:Create(nb.fill, TweenInfo.new(0.2), {BackgroundTransparency = active and 0.1 or 1}):Play()
-		TweenService:Create(nb.bar, TweenInfo.new(0.2), {BackgroundTransparency = active and 0 or 1}):Play()
-		nb.text.TextColor3 = active and WHITE or Color3.fromRGB(175, 165, 210)
-		if nb.img then nb.img.ImageColor3 = active and WHITE or Color3.fromRGB(150, 140, 190) end
-		if nb.glyph then nb.glyph.TextColor3 = active and WHITE or Color3.fromRGB(150, 140, 190) end
-	end
-end
-for i, item in ipairs(NAV) do
-	local row = new("TextButton", {
-		Position = UDim2.new(0, 10, 0, 150 + (i - 1) * 32), Size = UDim2.new(1, -20, 0, 28), BackgroundTransparency = 1,
-		Text = "", AutoButtonColor = false,
-	}, sidebar)
-	corner(row, 9)
-	local fill = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Active = false}, row)
-	corner(fill, 9)
-	gradient(fill, 0)
-	local bar = new("Frame", {Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 0, 0.5, -8), BackgroundColor3 = WHITE, BackgroundTransparency = 1, BorderSizePixel = 0, Active = false}, row)
-	corner(bar, 2)
-	local ref = {key = item.key, fill = fill, bar = bar}
-	if item.icon then
-		ref.img = new("ImageLabel", {
-			Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 12, 0.5, -7), BackgroundTransparency = 1, Image = item.icon.Image,
-			ImageRectOffset = item.icon.Offset, ImageRectSize = Vector2.new(48, 48), ImageColor3 = Color3.fromRGB(150, 140, 190), Active = false,
-		}, row)
-	else
-		ref.glyph = new("TextLabel", {
-			Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 12, 0.5, -7), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
-			Text = item.glyph, TextColor3 = Color3.fromRGB(150, 140, 190), TextSize = 13, Active = false,
-		}, row)
-	end
-	ref.text = label(row, item.name, 11, UDim2.new(0, 34, 0, 0), UDim2.new(1, -40, 1, 0), Color3.fromRGB(175, 165, 210), Enum.Font.GothamMedium)
-	ref.text.Active = false
-	navButtons[i] = ref
-	row.Activated:Connect(function()
-		if item.soon then
-			toast(item.name .. " is coming soon")
-			return
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local B64IDX = {}
+for i = 1, #B64 do B64IDX[string.byte(B64, i)] = i - 1 end
+local function b64decode(str)
+	local out, n, acc, bits = {}, 0, 0, 0
+	for i = 1, #str do
+		local v = B64IDX[string.byte(str, i)]
+		if v then
+			acc = acc * 64 + v
+			bits = bits + 6
+			if bits >= 8 then
+				bits = bits - 8
+				local byte = math.floor(acc / 2 ^ bits)
+				acc = acc - byte * 2 ^ bits
+				n = n + 1
+				out[n] = string.char(byte)
+			end
 		end
-		view = item.key
-		paintNav()
-		renderMain()
+	end
+	return table.concat(out)
+end
+local function loadIcon(img, set, name)
+	local data = ICON_DATA[set .. "_" .. name]
+	if not data then return end
+	task.spawn(function()
+		local path = "AetherisHub/kei_" .. set .. "_" .. name .. ".png"
+		pcall(function() if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end end)
+		pcall(function() if writefile and not (isfile and isfile(path)) then writefile(path, b64decode(data)) end end)
+		local getAsset = getcustomasset or getsynasset
+		local ok, asset = pcall(function() return getAsset(path) end)
+		if ok and asset and img.Parent then
+			img.Image = asset
+			TweenService:Create(img, TweenInfo.new(0.3), {ImageTransparency = 0}):Play()
+		end
 	end)
 end
+local function icon(parent, set, name, size, color)
+	local i = Instance.new("ImageLabel")
+	i.BackgroundTransparency = 1
+	i.Size = UDim2.new(0, size, 0, size)
+	i.ImageTransparency = 1
+	i.ImageColor3 = color or Color3.new(1, 1, 1)
+	i.ScaleType = Enum.ScaleType.Fit
+	i.Parent = parent
+	loadIcon(i, set, name)
+	return i
+end
+local function lucide(parent, name, size, color) return icon(parent, "lucide", name, size, color) end
 
--- user card
-local userCard = new("Frame", {
-	Position = UDim2.new(0, 10, 1, -88), Size = UDim2.new(1, -20, 0, 44), BackgroundColor3 = CARD, BorderSizePixel = 0,
-}, sidebar)
-corner(userCard, 12)
-gradient(stroke(userCard, WHITE, 1.2, 0.35), 30)
-local avatarBox = new("Frame", {Size = UDim2.new(0, 32, 0, 32), Position = UDim2.new(0, 8, 0.5, -16), BackgroundColor3 = CARD2, BorderSizePixel = 0}, userCard)
-corner(avatarBox, 16)
-gradient(stroke(avatarBox, WHITE, 1.6, 0), 45)
-local avatarImg = new("ImageLabel", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, Image = ""}, avatarBox)
-corner(avatarImg, 16)
-local onlineDot = new("Frame", {Size = UDim2.new(0, 8, 0, 8), Position = UDim2.new(1, -8, 1, -8), BackgroundColor3 = GREEN, BorderSizePixel = 0, ZIndex = 3}, avatarBox)
-corner(onlineDot, 4)
-stroke(onlineDot, CARD, 1.5)
-task.spawn(function()
-	local ok, img = pcall(function()
-		return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-	end)
-	if ok and avatarImg.Parent then avatarImg.Image = img end
-end)
-local shownName = (player.DisplayName ~= nil and player.DisplayName ~= "") and player.DisplayName or player.Name
-label(userCard, shownName, 11, UDim2.new(0, 48, 0, 7), UDim2.new(1, -54, 0, 15), WHITE, Enum.Font.GothamBold)
-label(userCard, "@" .. player.Name, 8, UDim2.new(0, 48, 0, 23), UDim2.new(1, -54, 0, 12), GRAY)
+-- ===== estrutura: fundo, wrapper (ajusta à tela), cartão =====
+local W, H = 760, 452
+local dim = frame(gui, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), BG, 1)
+TweenService:Create(dim, TweenInfo.new(0.5), {BackgroundTransparency = 0.35}):Play()
 
-local verPill = new("Frame", {Position = UDim2.new(0, 10, 1, -36), Size = UDim2.new(0, 40, 0, 20), BackgroundColor3 = Color3.fromRGB(32, 20, 70), BorderSizePixel = 0}, sidebar)
-corner(verPill, 10)
-stroke(verPill, PURPLE, 1.2, 0.2)
-label(verPill, CONFIG.VERSION, 9, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Color3.fromRGB(205, 185, 255), Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-label(sidebar, "Made by Noahzin", 8, UDim2.new(0, 58, 1, -36), UDim2.new(1, -66, 0, 20), GRAY, Enum.Font.GothamMedium)
+local fit = Instance.new("Frame")
+fit.AnchorPoint = Vector2.new(0.5, 0.5)
+fit.Position = UDim2.new(0.5, 0, 0.5, 0)
+fit.Size = UDim2.new(0, W, 0, H)
+fit.BackgroundTransparency = 1
+fit.Parent = gui
+local fitScale = Instance.new("UIScale")
+fitScale.Parent = gui:FindFirstChildOfClass("Frame") and fit or fit
+local function refit()
+	local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+	fitScale.Scale = math.clamp(math.min((vp.X - 24) / W, (vp.Y - 24) / H), 0.4, 1.15)
+end
+refit()
+if workspace.CurrentCamera then workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(refit) end
 
------------------------------------------------------------------
--- MAIN AREA: top bar + body
------------------------------------------------------------------
-local main = new("Frame", {Position = UDim2.new(0, MAIN_X, 0, 0), Size = UDim2.new(1, -MAIN_X - 12, 1, 0), BackgroundTransparency = 1}, panel)
+local card = Instance.new("CanvasGroup")
+card.Name = "Card"
+card.AnchorPoint = Vector2.new(0.5, 0)
+card.Position = UDim2.new(0.5, 0, 0, 24)
+card.Size = UDim2.new(1, 0, 1, 0)
+card.BackgroundColor3 = Color3.new(1, 1, 1)
+card.GroupTransparency = 1
+card.BorderSizePixel = 0
+card.Parent = fit
+round(card, 22)
+grad(card, PANEL1, PANEL2, 70)
+local introScale = Instance.new("UIScale")
+introScale.Scale = 0.94
+introScale.Parent = card
 
-local topBar = new("Frame", {Size = UDim2.new(1, 0, 0, 54), BackgroundTransparency = 1, Active = true}, main)
+local border = stroke(card, Color3.new(1, 1, 1), 2, 0)
+local borderGrad = Instance.new("UIGradient")
+borderGrad.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, ACCENT2), ColorSequenceKeypoint.new(0.3, STROKE),
+	ColorSequenceKeypoint.new(0.7, STROKE), ColorSequenceKeypoint.new(1, ACCENT2),
+})
+borderGrad.Parent = border
 
--- search
-local searchWrap = new("Frame", {Position = UDim2.new(0, 0, 0, 14), Size = UDim2.new(1, -118, 0, 30), BackgroundColor3 = Color3.fromRGB(14, 10, 30), BorderSizePixel = 0}, topBar)
-corner(searchWrap, 15)
-local searchStroke = stroke(searchWrap, LINE, 1.2, 0)
-new("ImageLabel", {
-	Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0, 12, 0.5, -7), BackgroundTransparency = 1,
-	Image = "rbxassetid://7734052925", ImageColor3 = Color3.fromRGB(190, 180, 230), ScaleType = Enum.ScaleType.Fit, Active = false,
-}, searchWrap)
-local searchBox = new("TextBox", {
-	Size = UDim2.new(1, -44, 1, 0), Position = UDim2.new(0, 34, 0, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamMedium,
-	PlaceholderText = "Search games...", PlaceholderColor3 = Color3.fromRGB(130, 120, 165), Text = "", TextColor3 = WHITE,
-	TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false,
-}, searchWrap)
-searchBox.Focused:Connect(function() TweenService:Create(searchStroke, TweenInfo.new(0.15), {Color = PURPLE}):Play() end)
-searchBox.FocusLost:Connect(function() TweenService:Create(searchStroke, TweenInfo.new(0.15), {Color = LINE}):Play() end)
+-- luzes de fundo (ficam sempre dentro do painel)
+local function orb(color, size, x, y)
+	local o = frame(card, UDim2.new(x, 0, y, 0), UDim2.new(0, size, 0, size), color, 0.85)
+	o.AnchorPoint = Vector2.new(0.5, 0.5)
+	round(o, size)
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(1, 1)})
+	g.Parent = o
+	return o
+end
+local orb1 = orb(ACCENT, 180, 0.25, 0.35)
+local orb2 = orb(ACCENT2, 200, 0.72, 0.62)
+TweenService:Create(orb1, TweenInfo.new(6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.4, 0, 0.55, 0)}):Play()
+TweenService:Create(orb2, TweenInfo.new(7, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Position = UDim2.new(0.8, 0, 0.7, 0)}):Play()
 
-local function roundIconButton(xOffset, glyph, size)
-	local b = new("TextButton", {
-		Position = UDim2.new(1, xOffset, 0, 14), Size = UDim2.new(0, 30, 0, 30), BackgroundColor3 = Color3.fromRGB(14, 10, 30),
-		BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBold, Text = glyph, TextColor3 = Color3.fromRGB(205, 195, 240),
-		TextSize = size or 14,
-	}, topBar)
-	corner(b, 15)
-	local st = stroke(b, LINE, 1.2, 0)
-	b.MouseEnter:Connect(function() TweenService:Create(st, TweenInfo.new(0.15), {Color = PURPLE}):Play() end)
-	b.MouseLeave:Connect(function() TweenService:Create(st, TweenInfo.new(0.15), {Color = LINE}):Play() end)
+-- ===== barra do topo =====
+local top = frame(card, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 68), nil)
+local logoSmall = Instance.new("ImageLabel")
+logoSmall.BackgroundTransparency = 1
+logoSmall.Position = UDim2.new(0, 22, 0, 13)
+logoSmall.Size = UDim2.new(0, 42, 0, 42)
+logoSmall.Image = "rbxassetid://92797653374824"
+logoSmall.ScaleType = Enum.ScaleType.Fit
+logoSmall.Parent = top
+text(top, "Aetheris", 18, UDim2.new(0, 74, 0, 12), UDim2.new(0, 110, 0, 24), TEXT, Enum.Font.GothamBold)
+text(top, "Hub · v" .. VERSION, 11, UDim2.new(0, 74, 0, 35), UDim2.new(0, 110, 0, 16), MUTED)
+
+-- abas
+local pages, tabs = {}, {}
+local current
+local function selectTab(name)
+	if current == name then return end
+	current = name
+	for n, t in pairs(tabs) do
+		local on = n == name
+		TweenService:Create(t.bg, TweenInfo.new(0.18), {BackgroundTransparency = on and 0 or 0.35}):Play()
+		t.grad.Enabled = on
+		t.bg.BackgroundColor3 = on and Color3.new(1, 1, 1) or Color3.fromRGB(26, 20, 50)
+		t.stroke.Transparency = on and 1 or 0
+	end
+	for n, p in pairs(pages) do
+		if n == name then
+			p.Visible = true
+			p.Position = UDim2.new(0, 28, 0, 0)
+			TweenService:Create(p, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = UDim2.new(0, 0, 0, 0)}):Play()
+		else
+			p.Visible = false
+		end
+	end
+end
+local tabX = 212
+local function tab(name, label, set, iconName, w)
+	local b = Instance.new("TextButton")
+	b.Position = UDim2.new(0, tabX, 0, 15)
+	b.Size = UDim2.new(0, w, 0, 38)
+	b.BackgroundColor3 = Color3.fromRGB(26, 20, 50)
+	b.BackgroundTransparency = 0.35
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.Parent = top
+	round(b, 12)
+	local st = stroke(b, STROKE, 1, 0)
+	local g = grad(b, ACCENT, Color3.fromRGB(104, 60, 235), 20)
+	g.Enabled = false
+	local content = frame(b, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+	local cl = Instance.new("UIListLayout")
+	cl.FillDirection = Enum.FillDirection.Horizontal
+	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cl.VerticalAlignment = Enum.VerticalAlignment.Center
+	cl.Padding = UDim.new(0, 8)
+	cl.Parent = content
+	local ic = icon(content, set, iconName, 18)
+	ic.LayoutOrder = 1
+	local tl = Instance.new("TextLabel")
+	tl.LayoutOrder = 2
+	tl.BackgroundTransparency = 1
+	tl.AutomaticSize = Enum.AutomaticSize.X
+	tl.Size = UDim2.new(0, 0, 1, 0)
+	tl.Font = Enum.Font.GothamBold
+	tl.Text = label
+	tl.TextSize = 12
+	tl.TextColor3 = TEXT
+	tl.Parent = content
+	b.MouseEnter:Connect(function() if current ~= name then TweenService:Create(st, TweenInfo.new(0.12), {Color = ACCENT2}):Play() end end)
+	b.MouseLeave:Connect(function() TweenService:Create(st, TweenInfo.new(0.12), {Color = STROKE}):Play() end)
+	b.MouseButton1Click:Connect(function() selectTab(name) end)
+	tabs[name] = {bg = b, grad = g, stroke = st}
+	tabX = tabX + w + 8
 	return b
 end
-local bellBtn = roundIconButton(-108, "♪", 13) -- replaced below by a drawn bell
-bellBtn.Text = ""
--- drawn bell (so it never depends on a font glyph)
+-- minimizar / fechar
+local function iconButton(name, xOff)
+	local b = Instance.new("TextButton")
+	b.AnchorPoint = Vector2.new(1, 0)
+	b.Position = UDim2.new(1, xOff, 0, 17)
+	b.Size = UDim2.new(0, 34, 0, 34)
+	b.BackgroundColor3 = Color3.fromRGB(26, 20, 50)
+	b.BackgroundTransparency = 0.35
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.Parent = top
+	round(b, 10)
+	local st = stroke(b, STROKE, 1, 0)
+	local ic = lucide(b, name, 16, MUTED)
+	ic.AnchorPoint = Vector2.new(0.5, 0.5)
+	ic.Position = UDim2.new(0.5, 0, 0.5, 0)
+	b.MouseEnter:Connect(function()
+		TweenService:Create(st, TweenInfo.new(0.12), {Color = name == "x" and BAD or ACCENT2}):Play()
+		TweenService:Create(ic, TweenInfo.new(0.12), {ImageColor3 = name == "x" and BAD or TEXT}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(st, TweenInfo.new(0.12), {Color = STROKE}):Play()
+		TweenService:Create(ic, TweenInfo.new(0.12), {ImageColor3 = MUTED}):Play()
+	end)
+	return b
+end
+local closeBtn = iconButton("x", -18)
+
+-- ===== corpo (painel esquerdo + painel direito + barra de status) =====
+local body = frame(card, UDim2.new(0, 0, 0, 68), UDim2.new(1, 0, 1, -68), nil)
+
+-- painel esquerdo: marca
+local left = frame(body, UDim2.new(0, 16, 0, 8), UDim2.new(0, 206, 0, 312), Color3.new(1, 1, 1), 0)
+round(left, 16)
+grad(left, Color3.fromRGB(16, 12, 34), Color3.fromRGB(7, 5, 16), 90)
+stroke(left, STROKE, 1, 0.3)
+local ringWrap = frame(left, UDim2.new(0.5, -75, 0, 34), UDim2.new(0, 150, 0, 150), nil)
+local ring = frame(ringWrap, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+round(ring, 80)
+local ringStroke = stroke(ring, Color3.new(1, 1, 1), 2, 0.1)
+local ringGrad = Instance.new("UIGradient")
+ringGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, ACCENT2), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(40, 24, 90)), ColorSequenceKeypoint.new(1, ACCENT2)})
+ringGrad.Parent = ringStroke
+local bigLogo = Instance.new("ImageLabel")
+bigLogo.AnchorPoint = Vector2.new(0.5, 0.5)
+bigLogo.Position = UDim2.new(0.5, 0, 0.5, 0)
+bigLogo.Size = UDim2.new(0, 96, 0, 96)
+bigLogo.BackgroundTransparency = 1
+bigLogo.Image = "rbxassetid://92797653374824"
+bigLogo.ScaleType = Enum.ScaleType.Fit
+bigLogo.Parent = ringWrap
+TweenService:Create(bigLogo, TweenInfo.new(2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {Size = UDim2.new(0, 104, 0, 104)}):Play()
+local bigName = text(left, "Aetheris", 28, UDim2.new(0, 0, 0, 204), UDim2.new(1, 0, 0, 34), TEXT, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
+grad(bigName, Color3.new(1, 1, 1), Color3.fromRGB(196, 170, 255), 90)
+text(left, "Explore. Customize. Dominate.", 10, UDim2.new(0, 0, 0, 240), UDim2.new(1, 0, 0, 16), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+
+-- painel direito
+local right = frame(body, UDim2.new(0, 232, 0, 8), UDim2.new(1, -248, 0, 312), Color3.new(1, 1, 1), 0)
+right.ClipsDescendants = true
+round(right, 16)
+grad(right, Color3.fromRGB(20, 15, 40), Color3.fromRGB(11, 8, 24), 90)
+stroke(right, STROKE, 1, 0.3)
+
+local function newPage(name)
+	local p = frame(right, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+	p.Visible = false
+	pages[name] = p
+	return p
+end
+local function header(page, set, iconName, titleRich, subtitle, tint)
+	local tile = frame(page, UDim2.new(0, 22, 0, 18), UDim2.new(0, 60, 0, 60), Color3.fromRGB(30, 22, 62), 0)
+	round(tile, 14)
+	stroke(tile, STROKE2, 1, 0.2)
+	local ic = icon(tile, set, iconName, 28, tint or ACCENT2)
+	ic.AnchorPoint = Vector2.new(0.5, 0.5)
+	ic.Position = UDim2.new(0.5, 0, 0.5, 0)
+	local t = text(page, titleRich, 26, UDim2.new(0, 96, 0, 18), UDim2.new(1, -110, 0, 32), TEXT, Enum.Font.GothamBold)
+	t.RichText = true
+	text(page, subtitle, 12, UDim2.new(0, 96, 0, 50), UDim2.new(1, -110, 0, 22), MUTED)
+	return tile
+end
+
+-- botão com ícone + texto (preenchido ou contornado)
+local function mkButton(parent, label, set, iconName, pos, size, filled, tint)
+	local b = Instance.new("TextButton")
+	b.Position = pos
+	b.Size = size
+	b.BackgroundColor3 = filled and Color3.new(1, 1, 1) or Color3.fromRGB(16, 12, 34)
+	b.BackgroundTransparency = 0
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = ""
+	b.ClipsDescendants = true
+	b.Parent = parent
+	round(b, filled and 14 or 10)
+	local bs = stroke(b, tint or ACCENT2, 1.2, filled and 1 or 0.3)
+	local sc = Instance.new("UIScale")
+	sc.Parent = b
+	if filled then grad(b, ACCENT, Color3.fromRGB(112, 66, 240), 0) end
+	local content = frame(b, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), nil)
+	local cl = Instance.new("UIListLayout")
+	cl.FillDirection = Enum.FillDirection.Horizontal
+	cl.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	cl.VerticalAlignment = Enum.VerticalAlignment.Center
+	cl.Padding = UDim.new(0, 8)
+	cl.Parent = content
+	local ic = icon(content, set, iconName, filled and 20 or 14)
+	ic.LayoutOrder = 1
+	local tl = Instance.new("TextLabel")
+	tl.LayoutOrder = 2
+	tl.BackgroundTransparency = 1
+	tl.AutomaticSize = Enum.AutomaticSize.X
+	tl.Size = UDim2.new(0, 0, 1, 0)
+	tl.Font = Enum.Font.GothamBold
+	tl.Text = label
+	tl.TextSize = filled and 15 or 11
+	tl.TextColor3 = TEXT
+	tl.Parent = content
+	if not filled then
+		local ex = lucide(content, "external-link", 13, tint or ACCENT2)
+		ex.LayoutOrder = 3
+	end
+	b.MouseEnter:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.12), {Scale = 1.025}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Transparency = filled and 0.6 or 0}):Play()
+	end)
+	b.MouseLeave:Connect(function()
+		TweenService:Create(sc, TweenInfo.new(0.12), {Scale = 1}):Play()
+		TweenService:Create(bs, TweenInfo.new(0.12), {Transparency = filled and 1 or 0.3}):Play()
+	end)
+	b.MouseButton1Down:Connect(function() TweenService:Create(sc, TweenInfo.new(0.06), {Scale = 0.97}):Play() end)
+	b.MouseButton1Up:Connect(function() TweenService:Create(sc, TweenInfo.new(0.1), {Scale = 1.025}):Play() end)
+	return b, tl
+end
+
+local statusTok = 0
+local status
+local function setStatus(msg, color, autoClear)
+	statusTok += 1
+	local mine = statusTok
+	status.Text = msg
+	status.TextColor3 = color or MUTED
+	if autoClear then
+		task.delay(3, function() if mine == statusTok and status.Parent then status.Text = "" end end)
+	end
+end
+local function copy(url)
+	local ok = false
+	if setclipboard then ok = pcall(setclipboard, url) elseif toclipboard then ok = pcall(toclipboard, url) end
+	return ok
+end
+local function copyLink(url, what)
+	if copy(url) then setStatus("Link do " .. what .. " copiado!", GOOD, true) else setStatus(url, WARN) end
+end
+
+-- ===== página: Get Key =====
+local pKey = newPage("key")
+header(pKey, "lucide", "key-round", 'Get <font color="#a878ff">Key</font>', "Insira sua key abaixo para acessar o hub.")
+
+local box = frame(pKey, UDim2.new(0, 22, 0, 92), UDim2.new(1, -44, 0, 46), Color3.fromRGB(10, 7, 22), 0)
+round(box, 14)
+local boxStroke = stroke(box, STROKE, 1.2, 0)
+local lockIcon = lucide(box, "lock", 18, MUTED)
+lockIcon.AnchorPoint = Vector2.new(0, 0.5)
+lockIcon.Position = UDim2.new(0, 16, 0.5, 0)
+local input = Instance.new("TextBox")
+input.BackgroundTransparency = 1
+input.Position = UDim2.new(0, 48, 0, 0)
+input.Size = UDim2.new(1, -96, 1, 0)
+input.Font = Enum.Font.GothamMedium
+input.PlaceholderText = "Digite sua key aqui..."
+input.PlaceholderColor3 = Color3.fromRGB(110, 100, 150)
+input.Text = ""
+input.TextColor3 = TEXT
+input.TextSize = 14
+input.TextXAlignment = Enum.TextXAlignment.Left
+input.ClearTextOnFocus = false
+input.Parent = box
+-- olho: esconde a key (mostra bolinhas quando o campo não está em foco)
+local hidden = false
+local mask = text(box, "", 14, UDim2.new(0, 48, 0, 0), UDim2.new(1, -96, 1, 0), TEXT, Enum.Font.GothamMedium)
+local function refreshMask()
+	local show = hidden and not input:IsFocused() and #input.Text > 0
+	mask.Text = show and string.rep("•", math.min(#input.Text, 40)) or ""
+	input.TextTransparency = show and 1 or 0
+end
+local eyeBtn = Instance.new("TextButton")
+eyeBtn.AnchorPoint = Vector2.new(1, 0.5)
+eyeBtn.Position = UDim2.new(1, -10, 0.5, 0)
+eyeBtn.Size = UDim2.new(0, 32, 0, 32)
+eyeBtn.BackgroundTransparency = 1
+eyeBtn.Text = ""
+eyeBtn.Parent = box
+local eyeIcon = lucide(eyeBtn, "eye", 18, MUTED)
+local eyeOff = lucide(eyeBtn, "eye-off", 18, MUTED)
+for _, e in ipairs({eyeIcon, eyeOff}) do e.AnchorPoint = Vector2.new(0.5, 0.5) e.Position = UDim2.new(0.5, 0, 0.5, 0) end
+eyeOff.Visible = false
+eyeBtn.MouseButton1Click:Connect(function()
+	hidden = not hidden
+	eyeIcon.Visible = not hidden
+	eyeOff.Visible = hidden
+	refreshMask()
+end)
+input:GetPropertyChangedSignal("Text"):Connect(refreshMask)
+input.Focused:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = ACCENT2}):Play()
+	TweenService:Create(lockIcon, TweenInfo.new(0.15), {ImageColor3 = ACCENT2}):Play()
+	refreshMask()
+end)
+input.FocusLost:Connect(function()
+	TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = STROKE}):Play()
+	TweenService:Create(lockIcon, TweenInfo.new(0.15), {ImageColor3 = MUTED}):Play()
+	refreshMask()
+end)
+
+local verifyBtn, verifyTxt = mkButton(pKey, "Verificar Key", "lucide", "circle-check", UDim2.new(0, 194, 0, 148), UDim2.new(1, -210, 0, 46), true)
+-- brilho que passa sobre o botão
 do
-	local body = new("Frame", {Size = UDim2.new(0, 11, 0, 10), Position = UDim2.new(0.5, -5.5, 0.5, -7), BackgroundColor3 = Color3.fromRGB(205, 195, 240), BorderSizePixel = 0, Active = false}, bellBtn)
-	corner(body, 5)
-	new("Frame", {Size = UDim2.new(0, 15, 0, 2), Position = UDim2.new(0.5, -7.5, 0.5, 3), BackgroundColor3 = Color3.fromRGB(205, 195, 240), BorderSizePixel = 0, Active = false}, bellBtn)
-	local clap = new("Frame", {Size = UDim2.new(0, 4, 0, 3), Position = UDim2.new(0.5, -2, 0.5, 5), BackgroundColor3 = Color3.fromRGB(205, 195, 240), BorderSizePixel = 0, Active = false}, bellBtn)
-	corner(clap, 2)
-end
-local badge = new("Frame", {
-	Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(1, -9, 0, -3), BackgroundColor3 = RED, BorderSizePixel = 0, ZIndex = 5, Visible = false,
-}, bellBtn)
-corner(badge, 7)
-local badgeText = label(badge, "0", 8, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), WHITE, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-badgeText.ZIndex = 6
-
-local gearBtn = roundIconButton(-72, "", 14)
-new("ImageLabel", {
-	Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new(0.5, -7, 0.5, -7), BackgroundTransparency = 1, Image = "rbxassetid://16898613777",
-	ImageRectOffset = Vector2.new(771, 257), ImageRectSize = Vector2.new(48, 48), ImageColor3 = Color3.fromRGB(205, 195, 240), Active = false,
-}, gearBtn)
-
-local closeBtn = new("TextButton", {
-	Position = UDim2.new(1, -30, 0, 17), Size = UDim2.new(0, 24, 0, 24), BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
-	Text = "×", TextColor3 = Color3.fromRGB(210, 200, 240), TextSize = 20, AutoButtonColor = false,
-}, topBar)
-corner(closeBtn, 8)
-closeBtn.MouseEnter:Connect(function() closeBtn.BackgroundTransparency = 0.8; closeBtn.BackgroundColor3 = RED; closeBtn.TextColor3 = WHITE end)
-closeBtn.MouseLeave:Connect(function() closeBtn.BackgroundTransparency = 1; closeBtn.TextColor3 = Color3.fromRGB(210, 200, 240) end)
-
-local body = new("ScrollingFrame", {
-	Position = UDim2.new(0, 0, 0, 54), Size = UDim2.new(1, 0, 1, -54 - 12), BackgroundTransparency = 1, BorderSizePixel = 0,
-	ScrollBarThickness = 2, ScrollBarImageColor3 = Color3.fromRGB(90, 70, 150), CanvasSize = UDim2.new(0, 0, 0, 0),
-	AutomaticCanvasSize = Enum.AutomaticSize.Y,
-}, main)
-new("UIListLayout", {Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder}, body)
-new("UIPadding", {PaddingTop = UDim.new(0, 2), PaddingBottom = UDim.new(0, 4), PaddingRight = UDim.new(0, 4)}, body)
-
------------------------------------------------------------------
--- CLOSE
------------------------------------------------------------------
-local closing = false
-local function closeLoader()
-	if closing then return end
-	closing = true
-	TweenService:Create(panel, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {GroupTransparency = 1}):Play()
-	TweenService:Create(scale, TweenInfo.new(0.28, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = baseScale * 0.92}):Play()
-	task.delay(0.3, function() gui:Destroy() end)
-end
-closeBtn.MouseButton1Click:Connect(closeLoader)
-
------------------------------------------------------------------
--- DATA: universe ids, live stats, hub status
------------------------------------------------------------------
-local function httpGet(url)
-	local req = (syn and syn.request) or request or http_request or (http and http.request)
-	if req then
-		local ok, res = pcall(req, {Url = url, Method = "GET"})
-		if ok and res and res.Body then return res.Body end
-	end
-	local ok, body_ = pcall(function() return game:HttpGet(url) end)
-	if ok then return body_ end
-	return nil
-end
-
-local uidOf = {}   -- real universe id per game
-local statsOf = {} -- {playing, visits, favoritedCount} per game
-local hubState = {} -- "checking" | "online" | "offline"
-for _, g in ipairs(GAMES) do
-	uidOf[g.name] = g.universeId
-	hubState[g.name] = "checking"
-end
-
-local statRefs, statusRefs = {}, {}
-local function fmt(n)
-	n = tonumber(n) or 0
-	if n >= 1e9 then return string.format("%.1fB", n / 1e9) end
-	if n >= 1e6 then return string.format("%.1fM", n / 1e6) end
-	if n >= 1e3 then return string.format("%.1fK", n / 1e3) end
-	return tostring(math.floor(n))
-end
-local function applyStats()
-	for name, refs in pairs(statRefs) do
-		local st = statsOf[name]
-		for _, r in ipairs(refs) do
-			if r.label and r.label.Parent then
-				r.label.Text = st and fmt(st[r.field]) or "--"
-			end
-		end
-	end
-end
-local function applyStatus()
-	local offline = 0
-	for _, g in ipairs(GAMES) do if hubState[g.name] == "offline" then offline = offline + 1 end end
-	badge.Visible = offline > 0
-	badgeText.Text = tostring(offline)
-	for name, refs in pairs(statusRefs) do
-		local state = hubState[name]
-		for _, r in ipairs(refs) do
-			if r.dot.Parent then
-				r.dot.BackgroundColor3 = state == "online" and GREEN or (state == "offline" and RED or GRAY)
-				r.text.Text = state == "online" and "Online" or (state == "offline" and "Offline" or "Checking…")
-				r.text.TextColor3 = state == "online" and GREEN or (state == "offline" and RED or GRAY)
-			end
-		end
-	end
-end
-
-task.spawn(function()
-	-- real universe ids from the place ids (keeps icons + stats right even if an id above is off)
-	local changed = false
-	for _, g in ipairs(GAMES) do
-		local b = httpGet("https://apis.roblox.com/universes/v1/places/" .. tostring(g.homePlaceId) .. "/universe")
-		local ok, data = pcall(function() return HttpService:JSONDecode(b) end)
-		if ok and type(data) == "table" and tonumber(data.universeId) and tonumber(data.universeId) ~= uidOf[g.name] then
-			uidOf[g.name] = tonumber(data.universeId)
-			changed = true
-		end
-	end
-	if changed and gui.Parent then renderMain() end
-	-- live stats every 30s
-	while gui.Parent do
-		local ids = {}
-		for _, g in ipairs(GAMES) do table.insert(ids, tostring(uidOf[g.name])) end
-		local b = httpGet("https://games.roblox.com/v1/games?universeIds=" .. table.concat(ids, ","))
-		local ok, data = pcall(function() return HttpService:JSONDecode(b) end)
-		if ok and type(data) == "table" and type(data.data) == "table" then
-			for _, info in ipairs(data.data) do
-				for _, g in ipairs(GAMES) do
-					if tonumber(info.id) == tonumber(uidOf[g.name]) then
-						statsOf[g.name] = {playing = info.playing, visits = info.visits, favoritedCount = info.favoritedCount}
-					end
-				end
-			end
-			applyStats()
-		end
-		task.wait(30)
-	end
-end)
-for _, g in ipairs(GAMES) do
+	local shine = frame(verifyBtn, UDim2.new(-0.3, 0, 0.5, 0), UDim2.new(0, 34, 2, 0), Color3.new(1, 1, 1), 0.82)
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.Rotation = 20
+	shine.ZIndex = 5
+	local g = Instance.new("UIGradient")
+	g.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})
+	g.Parent = shine
 	task.spawn(function()
-		local b = httpGet(g.url)
-		local isOnline = b ~= nil and #b > 50 and not b:match("^%s*404")
-		hubState[g.name] = isOnline and "online" or "offline"
-		if gui.Parent then applyStatus() end
-	end)
-end
-
-local currentGameName = "an unsupported game"
-task.spawn(function()
-	pcall(function() currentGameName = game:GetService("MarketplaceService"):GetProductInfo(game.PlaceId).Name end)
-	if gui.Parent then renderMain() end
-end)
-
------------------------------------------------------------------
--- TELEPORT (tries several ways, in order)
------------------------------------------------------------------
-local teleportFailedFlag = false
-local teleportStarted = false
-local lastReason = nil
-
-local function pickServer(placeId)
-	local b = httpGet("https://games.roblox.com/v1/games/" .. tostring(placeId) .. "/servers/Public?sortOrder=Asc&limit=100")
-	if not b then return nil end
-	local ok, data = pcall(function() return HttpService:JSONDecode(b) end)
-	if not ok or type(data) ~= "table" or type(data.data) ~= "table" then return nil end
-	local options = {}
-	for _, sv in ipairs(data.data) do
-		if (sv.playing or 0) < (sv.maxPlayers or 0) then table.insert(options, sv.id) end
-	end
-	if #options == 0 then return nil end
-	return options[math.random(1, #options)]
-end
-
-local failedConn = TeleportService.TeleportInitFailed:Connect(function(_, result, message)
-	teleportFailedFlag = true
-	lastReason = tostring(result and result.Name or result)
-	warn("[Aetheris Loader] teleport refused: " .. tostring(result) .. " - " .. tostring(message))
-end)
-local onTeleportConn
-pcall(function()
-	onTeleportConn = player.OnTeleport:Connect(function(state)
-		if state == Enum.TeleportState.Started or state == Enum.TeleportState.WaitingForServer or state == Enum.TeleportState.InProgress then
-			teleportStarted = true
-		elseif state == Enum.TeleportState.Failed then
-			teleportFailedFlag = true
-		end
-	end)
-end)
-
-local REASONS = {
-	Unauthorized = "Game blocks teleports",
-	GameFull = "Server is full",
-	GameNotFound = "Game not found",
-	GameEnded = "Server ended",
-	Flooded = "Too many requests",
-	Failure = "Roblox error",
-	IsTeleporting = "Already teleporting",
-}
-
-local function waitForTeleport(startSeconds, startedSeconds, status)
-	local t, limit = 0, startSeconds
-	while t < limit do
-		if not gui.Parent then return "left" end
-		if teleportFailedFlag then return "failed" end
-		if teleportStarted and limit < startedSeconds then
-			limit = startedSeconds
-			status("Loading game...")
-		end
-		task.wait(0.25)
-		t = t + 0.25
-	end
-	return gui.Parent and "timeout" or "left"
-end
-
-local function goToGame(g, status)
-	local queue = queue_on_teleport or queueonteleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
-	if queue then
-		pcall(queue, 'loadstring(game:HttpGet("' .. g.url .. '"))()')
-	end
-
-	-- 1) normal teleport
-	teleportFailedFlag, teleportStarted, lastReason = false, false, nil
-	status("Teleporting...")
-	local ok, err = pcall(function() TeleportService:Teleport(g.homePlaceId, player) end)
-	if not ok then
-		warn("[Aetheris Loader] Teleport(placeId, player) error: " .. tostring(err))
-		pcall(function() TeleportService:Teleport(g.homePlaceId) end)
-	end
-	local result = waitForTeleport(15, 90, status)
-	if result == "left" then return true end
-	if teleportStarted and result == "timeout" then
-		status("Taking long - try again")
-		return false
-	end
-
-	-- 2) join a specific public server (only if the first one failed / never started)
-	status("Trying another way...")
-	teleportFailedFlag, teleportStarted = false, false
-	local serverId = pickServer(g.homePlaceId)
-	if serverId then
-		local ok2, err2 = pcall(function() TeleportService:TeleportToPlaceInstance(g.homePlaceId, serverId, player) end)
-		if not ok2 then warn("[Aetheris Loader] TeleportToPlaceInstance error: " .. tostring(err2)) end
-		result = waitForTeleport(15, 90, status)
-		if result == "left" then return true end
-	else
-		warn("[Aetheris Loader] could not list servers (no http function?)")
-	end
-
-	-- 3) last resort: copy / open the game link and tell why it failed
-	local webLink = "https://www.roblox.com/games/" .. tostring(g.homePlaceId)
-	local copied = false
-	if setclipboard then copied = pcall(setclipboard, webLink) end
-	pcall(function() GuiService:OpenBrowserWindow("roblox://placeId=" .. tostring(g.homePlaceId)) end)
-	if lastReason then
-		status((REASONS[lastReason] or lastReason) .. (copied and " - link copied" or ""))
-	else
-		status(copied and "Link copied - open it" or "Teleport failed")
-	end
-	return false
-end
-
------------------------------------------------------------------
--- GAME ORDER + SELECTION
------------------------------------------------------------------
-local featuredName = nil
-local function orderedGames()
-	local list = {}
-	for i, g in ipairs(GAMES) do
-		local o = i * 10
-		if saved.favorites[g.name] then o = o - 1000 end
-		if saved.last == g.name then o = o - 500 end
-		table.insert(list, {g = g, o = o})
-	end
-	table.sort(list, function(a, b) return a.o < b.o end)
-	local out = {}
-	for _, e in ipairs(list) do table.insert(out, e.g) end
-	return out
-end
-
-local busyGames = {}
-local heroPlay -- {game = name, label = TextLabel}
-local function startGame(g)
-	if busyGames[g.name] then return end
-	busyGames[g.name] = true
-	saved.last = g.name
-	persist()
-	local function status(text)
-		toast(text, true)
-		if heroPlay and heroPlay.game == g.name and heroPlay.label.Parent then heroPlay.label.Text = text end
-	end
-	task.spawn(function()
-		local ok = goToGame(g, status)
-		if not ok then
-			task.delay(3, function()
-				busyGames[g.name] = false
-				if heroPlay and heroPlay.game == g.name and heroPlay.label.Parent then heroPlay.label.Text = "Play" end
-				toast("Ready")
-			end)
+		while shine.Parent do
+			shine.Position = UDim2.new(-0.1, 0, 0.5, 0)
+			TweenService:Create(shine, TweenInfo.new(1, Enum.EasingStyle.Quad), {Position = UDim2.new(1.1, 0, 0.5, 0)}):Play()
+			task.wait(3.4)
 		end
 	end)
 end
 
------------------------------------------------------------------
--- BUILDERS
------------------------------------------------------------------
-local function playPillText() return "▶  Play" end
+status = text(pKey, "", 11, UDim2.new(0, 22, 0, 198), UDim2.new(1, -44, 0, 14), MUTED, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
 
-local function buildHero(g, order)
-	local uid = uidOf[g.name]
-	local hero = new("Frame", {LayoutOrder = order, Size = UDim2.new(1, 0, 0, 132), BackgroundColor3 = CARD, BorderSizePixel = 0, ClipsDescendants = true}, body)
-	corner(hero, 14)
-	gradient(stroke(hero, WHITE, 1.6, 0.05), 30)
-
-	-- art (game icon), fading into the card
-	new("ImageLabel", {
-		Size = UDim2.new(0, 160, 1, 0), BackgroundColor3 = CARD2, ScaleType = Enum.ScaleType.Crop, Image = iconFor(uid), BorderSizePixel = 0,
-	}, hero)
-	local fade = new("Frame", {Position = UDim2.new(0, 70, 0, 0), Size = UDim2.new(0, 92, 1, 0), BackgroundColor3 = CARD, BorderSizePixel = 0}, hero)
-	new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0)})}, fade)
-	local side = new("Frame", {Position = UDim2.new(0, 160, 0, 0), Size = UDim2.new(1, -160, 1, 0), BackgroundColor3 = WHITE, BackgroundTransparency = 0.93, BorderSizePixel = 0}, hero)
-	gradient(side, 0, PURPLE, BLUE)
-
-	-- name + LAST PLAYED tag
-	local nameRow = new("Frame", {Position = UDim2.new(0, 172, 0, 12), Size = UDim2.new(1, -220, 0, 24), BackgroundTransparency = 1}, hero)
-	new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, nameRow)
-	new("TextLabel", {
-		LayoutOrder = 1, Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1,
-		Font = Enum.Font.GothamBold, Text = g.name, TextColor3 = WHITE, TextSize = 20,
-	}, nameRow)
-	if saved.last == g.name then
-		local tag = new("Frame", {LayoutOrder = 2, Size = UDim2.new(0, 0, 0, 16), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = Color3.fromRGB(34, 20, 74), BorderSizePixel = 0}, nameRow)
-		corner(tag, 8)
-		stroke(tag, PURPLE, 1.2, 0.1)
-		new("UIPadding", {PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8)}, tag)
-		new("TextLabel", {
-			Size = UDim2.new(0, 0, 1, 0), AutomaticSize = Enum.AutomaticSize.X, BackgroundTransparency = 1, Font = Enum.Font.GothamBold,
-			Text = "Last Played", TextColor3 = Color3.fromRGB(205, 185, 255), TextSize = 9,
-		}, tag)
-	end
-	label(hero, g.subtitle, 11, UDim2.new(0, 172, 0, 40), UDim2.new(1, -220, 0, 14), Color3.fromRGB(190, 180, 225))
-
-	-- stats: playing | favorites | hub status
-	local stats = new("Frame", {Position = UDim2.new(0, 172, 0, 62), Size = UDim2.new(1, -184, 0, 26), BackgroundTransparency = 1}, hero)
-	new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder}, stats)
-	statRefs[g.name] = statRefs[g.name] or {}
-	local function statBlock(order, glyph, glyphColor, field, caption)
-		local blockF = new("Frame", {LayoutOrder = order, Size = UDim2.new(0, 84, 1, 0), BackgroundTransparency = 1}, stats)
-		label(blockF, glyph, 12, UDim2.new(0, 0, 0, 3), UDim2.new(0, 14, 0, 18), glyphColor, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-		local value = label(blockF, "--", 12, UDim2.new(0, 18, 0, 0), UDim2.new(1, -18, 0, 14), WHITE, Enum.Font.GothamBold)
-		label(blockF, caption, 8, UDim2.new(0, 18, 0, 14), UDim2.new(1, -18, 0, 11), GRAY)
-		table.insert(statRefs[g.name], {label = value, field = field})
-	end
-	statBlock(1, "▶", PURPLE, "playing", "Playing")
-	statBlock(2, "★", YELLOW, "favoritedCount", "Favorites")
-	local statusBlock = new("Frame", {LayoutOrder = 3, Size = UDim2.new(0, 70, 1, 0), BackgroundTransparency = 1}, stats)
-	local sdot = new("Frame", {Size = UDim2.new(0, 7, 0, 7), Position = UDim2.new(0, 0, 0, 5), BackgroundColor3 = GRAY, BorderSizePixel = 0}, statusBlock)
-	corner(sdot, 4)
-	local stext = label(statusBlock, "Checking…", 11, UDim2.new(0, 13, 0, 0), UDim2.new(1, -13, 0, 14), GRAY, Enum.Font.GothamBold)
-	label(statusBlock, "Hub", 8, UDim2.new(0, 13, 0, 14), UDim2.new(1, -13, 0, 11), GRAY)
-	statusRefs[g.name] = statusRefs[g.name] or {}
-	table.insert(statusRefs[g.name], {dot = sdot, text = stext})
-
-	-- favorite star
-	local starBtn = new("TextButton", {
-		Size = UDim2.new(0, 24, 0, 24), Position = UDim2.new(1, -34, 0, 8), BackgroundTransparency = 1, AutoButtonColor = false,
-		Font = Enum.Font.GothamBold, Text = "★", TextSize = 18, TextColor3 = saved.favorites[g.name] and YELLOW or Color3.fromRGB(140, 130, 180),
-	}, hero)
-	starBtn.MouseEnter:Connect(function()
-		starBtn.TextColor3 = YELLOW
-		TweenService:Create(starBtn, TweenInfo.new(0.15, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextSize = 22}):Play()
-	end)
-	starBtn.MouseLeave:Connect(function()
-		starBtn.TextColor3 = saved.favorites[g.name] and YELLOW or Color3.fromRGB(140, 130, 180)
-		TweenService:Create(starBtn, TweenInfo.new(0.15), {TextSize = 18}):Play()
-	end)
-	starBtn.Activated:Connect(function()
-		saved.favorites[g.name] = (not saved.favorites[g.name]) or nil
-		persist()
-		toast(saved.favorites[g.name] and (g.name .. " added to favorites") or (g.name .. " removed from favorites"))
-		renderMain()
-	end)
-
-	-- Play button (gradient on its own layer so it doesn't tint the text)
-	local play = new("Frame", {Position = UDim2.new(0, 172, 0, 96), Size = UDim2.new(1, -172 - 70, 0, 28), BackgroundTransparency = 1, ClipsDescendants = true}, hero)
-	corner(play, 14)
-	local fill = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = WHITE, BorderSizePixel = 0}, play)
-	gradient(fill, 0, Color3.fromRGB(110, 60, 255), Color3.fromRGB(150, 80, 255))
-	local sheen = new("Frame", {Size = UDim2.new(0, 30, 1.6, 0), Position = UDim2.new(-0.3, 0, -0.3, 0), Rotation = 18, BackgroundColor3 = WHITE, BackgroundTransparency = 0.8, BorderSizePixel = 0, ZIndex = 3, Active = false}, play)
-	new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0), NumberSequenceKeypoint.new(1, 1)})}, sheen)
-	task.spawn(function()
-		while sheen.Parent do
-			sheen.Position = UDim2.new(-0.3, 0, -0.3, 0)
-			TweenService:Create(sheen, TweenInfo.new(1.0, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut), {Position = UDim2.new(1.2, 0, -0.3, 0)}):Play()
-			task.wait(4.5)
-		end
-	end)
-	local playScale = new("UIScale", {}, play)
-	local playLabel = label(play, busyGames[g.name] and "Loading..." or "Play", 13, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), WHITE, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-	playLabel.ZIndex = 4
-	local hit = new("TextButton", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 5, AutoButtonColor = false}, play)
-	hit.MouseEnter:Connect(function() TweenService:Create(playScale, TweenInfo.new(0.2, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1.03}):Play() end)
-	hit.MouseLeave:Connect(function() TweenService:Create(playScale, TweenInfo.new(0.15), {Scale = 1}):Play() end)
-	hit.Activated:Connect(function() startGame(g) end)
-	heroPlay = {game = g.name, label = playLabel}
-
-	-- Link button (copies the game link, so you can always join by hand)
-	local linkBtn = new("TextButton", {
-		Position = UDim2.new(1, -12 - 50, 0, 96), Size = UDim2.new(0, 50, 0, 28), BackgroundColor3 = Color3.fromRGB(26, 19, 54), BorderSizePixel = 0,
-		AutoButtonColor = false, Font = Enum.Font.GothamBold, Text = "Link", TextColor3 = Color3.fromRGB(205, 195, 240), TextSize = 10,
-	}, hero)
-	corner(linkBtn, 14)
-	local linkStroke = stroke(linkBtn, LINE, 1.2)
-	linkBtn.MouseEnter:Connect(function() TweenService:Create(linkStroke, TweenInfo.new(0.15), {Color = PURPLE}):Play() end)
-	linkBtn.MouseLeave:Connect(function() TweenService:Create(linkStroke, TweenInfo.new(0.15), {Color = LINE}):Play() end)
-	linkBtn.Activated:Connect(function()
-		local ok = setclipboard and pcall(setclipboard, "https://www.roblox.com/games/" .. tostring(g.homePlaceId))
-		toast(ok and "Game link copied" or "Your executor has no clipboard")
-	end)
+-- três cartões: Discord, YouTube, Suporte
+local function infoCard(i, set, iconName, title, desc, btnText, tint, onClick)
+	local w = (1 / 3)
+	local c = frame(pKey, UDim2.new(w * (i - 1), i == 1 and 16 or 5, 0, 216), UDim2.new(w, i == 2 and -10 or -21 + (i == 3 and 6 or 0), 0, 88), Color3.fromRGB(18, 13, 38), 0)
+	round(c, 12)
+	stroke(c, STROKE, 1, 0.3)
+	local ic = icon(c, set, iconName, 20, tint)
+	ic.Position = UDim2.new(0, 12, 0, 9)
+	text(c, title, 13, UDim2.new(0, 38, 0, 8), UDim2.new(1, -44, 0, 22), TEXT, Enum.Font.GothamBold)
+	local d = text(c, desc, 9, UDim2.new(0, 12, 0, 32), UDim2.new(1, -20, 0, 24), MUTED, Enum.Font.GothamMedium)
+	d.TextWrapped = true
+	d.TextYAlignment = Enum.TextYAlignment.Top
+	local b = mkButton(c, btnText, "lucide", "external-link", UDim2.new(0, 10, 1, -30), UDim2.new(1, -20, 0, 24), false, tint)
+	b.MouseButton1Click:Connect(onClick)
+	return c
 end
+infoCard(1, "simple-icons", "discord", "Discord", "Entre no nosso servidor para pegar sua key!", "Acessar", DISCORD, function() copyLink(DISCORD_URL, "Discord") end)
+infoCard(2, "simple-icons", "youtube", "YouTube", "Confira nossos vídeos e fique por dentro!", "Acessar", YOUTUBE, function() copyLink(YOUTUBE_URL, "YouTube") end)
+infoCard(3, "lucide", "star", "Suporte", "Precisa de ajuda? Entre em contato!", "Abrir Discord", ACCENT2, function() copyLink(DISCORD_URL, "Discord") end)
 
-local function buildBanner(order)
-	local banner = new("Frame", {LayoutOrder = order, Size = UDim2.new(1, 0, 0, 58), BackgroundColor3 = Color3.fromRGB(34, 8, 22), BorderSizePixel = 0, ClipsDescendants = true}, body)
-	corner(banner, 14)
-	local bs = stroke(banner, RED, 1.5, 0.05)
-	new("UIGradient", {Color = ColorSequence.new(RED, Color3.fromRGB(255, 60, 140)), Rotation = 20}, bs)
-	local tint = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = RED, BackgroundTransparency = 0.9, BorderSizePixel = 0, Active = false}, banner)
-	new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.6), NumberSequenceKeypoint.new(1, 1)})}, tint)
-
-	-- warning sign
-	local sign = new("Frame", {Size = UDim2.new(0, 32, 0, 32), Position = UDim2.new(0, 14, 0.5, -16), BackgroundTransparency = 1}, banner)
-	corner(sign, 16)
-	stroke(sign, RED, 2.2, 0)
-	label(sign, "!", 18, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), RED, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-
-	label(banner, "Unsupported game", 14, UDim2.new(0, 58, 0, 9), UDim2.new(1, -140, 0, 18), Color3.fromRGB(255, 90, 105), Enum.Font.GothamBold)
-	new("TextLabel", {
-		BackgroundTransparency = 1, Position = UDim2.new(0, 58, 0, 28), Size = UDim2.new(1, -150, 0, 26), Font = Enum.Font.GothamMedium,
-		Text = "You're in " .. currentGameName .. ". The hub can't run here, so pick one of our games below!",
-		TextColor3 = Color3.fromRGB(235, 220, 235), TextSize = 9, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-	}, banner)
-
-	-- crossed-out square on the right
-	local sq = new("Frame", {Size = UDim2.new(0, 28, 0, 28), Position = UDim2.new(1, -52, 0.5, -14), BackgroundTransparency = 1, Rotation = 12}, banner)
-	corner(sq, 6)
-	stroke(sq, Color3.fromRGB(235, 220, 235), 2.2, 0.2)
-	local slash = new("Frame", {Size = UDim2.new(0, 44, 0, 3), Position = UDim2.new(1, -62, 0.5, -1.5), BackgroundColor3 = RED, BorderSizePixel = 0, Rotation = -40}, banner)
-	corner(slash, 2)
-end
-
-local function sectionHeader(order, titleText, actionText, actionView)
-	local row = new("Frame", {LayoutOrder = order, Size = UDim2.new(1, 0, 0, 24), BackgroundTransparency = 1}, body)
-	label(row, "★", 14, UDim2.new(0, 2, 0, 3), UDim2.new(0, 16, 0, 18), PURPLE, Enum.Font.GothamBold, Enum.TextXAlignment.Center)
-	label(row, titleText, 13, UDim2.new(0, 24, 0, 2), UDim2.new(1, -140, 0, 20), WHITE, Enum.Font.GothamBold)
-	if actionText then
-		local b = new("TextButton", {
-			Position = UDim2.new(1, -84, 0, 1), Size = UDim2.new(0, 84, 0, 22), BackgroundColor3 = Color3.fromRGB(20, 14, 42), BorderSizePixel = 0,
-			AutoButtonColor = false, Font = Enum.Font.GothamMedium, Text = actionText .. "  ›", TextColor3 = Color3.fromRGB(200, 190, 235), TextSize = 9,
-		}, row)
-		corner(b, 11)
-		local st = stroke(b, LINE, 1.2)
-		b.MouseEnter:Connect(function() TweenService:Create(st, TweenInfo.new(0.15), {Color = PURPLE}):Play() end)
-		b.MouseLeave:Connect(function() TweenService:Create(st, TweenInfo.new(0.15), {Color = LINE}):Play() end)
-		b.Activated:Connect(function()
-			view = actionView
-			paintNav()
-			renderMain()
-		end)
-	end
-end
-
-local function buildSmallCard(parent, g, order, width)
-	local uid = uidOf[g.name]
-	local card = new("Frame", {LayoutOrder = order, Size = width, BackgroundColor3 = CARD, BorderSizePixel = 0, ClipsDescendants = true}, parent)
-	corner(card, 12)
-	local cs = stroke(card, WHITE, 1.3, 0.35)
-	gradient(cs, 40)
-	local art = new("ImageLabel", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, ScaleType = Enum.ScaleType.Crop, Image = iconFor(uid), ImageTransparency = 0.35}, card)
-	local dark = new("Frame", {Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = Color3.fromRGB(10, 7, 22), BorderSizePixel = 0}, card)
-	new("UIGradient", {Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(1, 0.05)}), Rotation = 90}, dark)
-	local open = new("TextButton", {Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", ZIndex = 4, AutoButtonColor = false}, card)
-
-	label(card, g.name, 11, UDim2.new(0, 10, 1, -40), UDim2.new(1, -20, 0, 14), WHITE, Enum.Font.GothamBold).ZIndex = 5
-	local dot = new("Frame", {Size = UDim2.new(0, 6, 0, 6), Position = UDim2.new(0, 10, 1, -20), BackgroundColor3 = GREEN, BorderSizePixel = 0, ZIndex = 5}, card)
-	corner(dot, 3)
-	statRefs[g.name] = statRefs[g.name] or {}
-	local playing = label(card, "--", 10, UDim2.new(0, 22, 1, -26), UDim2.new(1, -60, 0, 14), Color3.fromRGB(235, 225, 255), Enum.Font.GothamMedium)
-	playing.ZIndex = 5
-	table.insert(statRefs[g.name], {label = playing, field = "playing"})
-
-	local go = new("TextButton", {
-		Size = UDim2.new(0, 22, 0, 22), Position = UDim2.new(1, -30, 1, -30), BackgroundColor3 = Color3.fromRGB(32, 20, 70), BorderSizePixel = 0,
-		AutoButtonColor = false, Font = Enum.Font.GothamBold, Text = "›", TextColor3 = WHITE, TextSize = 16, ZIndex = 6,
-	}, card)
-	corner(go, 11)
-	stroke(go, PURPLE, 1.2, 0.1)
-	go.MouseEnter:Connect(function() go.BackgroundColor3 = PURPLE end)
-	go.MouseLeave:Connect(function() go.BackgroundColor3 = Color3.fromRGB(32, 20, 70) end)
-	go.Activated:Connect(function() startGame(g) end)
-	open.Activated:Connect(function()
-		featuredName = g.name
-		view = "home"
-		paintNav()
-		renderMain()
-	end)
-	card.MouseEnter:Connect(function() TweenService:Create(cs, TweenInfo.new(0.2), {Transparency = 0}):Play() end)
-	card.MouseLeave:Connect(function() TweenService:Create(cs, TweenInfo.new(0.2), {Transparency = 0.35}):Play() end)
-end
-
-local function buildGhostCard(parent, order, width)
-	local card = new("Frame", {LayoutOrder = order, Size = width, BackgroundColor3 = Color3.fromRGB(14, 10, 30), BackgroundTransparency = 0.3, BorderSizePixel = 0}, parent)
-	corner(card, 12)
-	stroke(card, LINE, 1.2, 0.4)
-	label(card, "More soon", 10, UDim2.new(0, 0, 0.5, -8), UDim2.new(1, 0, 0, 16), Color3.fromRGB(120, 110, 160), Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
-end
-
------------------------------------------------------------------
--- RENDER
------------------------------------------------------------------
-function renderMain()
-	if not gui.Parent then return end
-	for _, c in ipairs(body:GetChildren()) do
-		if c:IsA("GuiObject") then c:Destroy() end
-	end
-	statRefs, statusRefs = {}, {}
-	heroPlay = nil
-
-	local query = string.lower(searchBox.Text or "")
-	local list = orderedGames()
-	local function matches(g) return query == "" or string.find(string.lower(g.name), query, 1, true) ~= nil end
-
-	if view == "home" then
-		local featured
-		for _, g in ipairs(list) do if g.name == featuredName then featured = g end end
-		featured = featured or list[1]
-		featuredName = featured.name
-		buildHero(featured, 1)
-		buildBanner(2)
-		sectionHeader(3, "Other Games", "View all", "games")
-		local row = new("Frame", {LayoutOrder = 4, Size = UDim2.new(1, 0, 0, 86), BackgroundTransparency = 1}, body)
-		new("UIListLayout", {FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, row)
-		local slots, n = 4, 0
-		for _, g in ipairs(list) do
-			if g.name ~= featured.name and matches(g) and n < slots then
-				n = n + 1
-				buildSmallCard(row, g, n, UDim2.new(0.25, -6, 1, 0))
-			end
-		end
-		while n < slots do
-			n = n + 1
-			buildGhostCard(row, n, UDim2.new(0.25, -6, 1, 0))
-		end
-	else
-		local title = view == "favorites" and "Favorites" or "All Games"
-		sectionHeader(1, title, nil, nil)
-		local grid = new("Frame", {LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1}, body)
-		new("UIGridLayout", {CellSize = UDim2.new(0.25, -6, 0, 86), CellPadding = UDim2.new(0, 8, 0, 8), SortOrder = Enum.SortOrder.LayoutOrder}, grid)
-		local count = 0
-		for _, g in ipairs(list) do
-			if matches(g) and (view ~= "favorites" or saved.favorites[g.name]) then
-				count = count + 1
-				buildSmallCard(grid, g, count, UDim2.new(0, 0, 0, 0))
-			end
-		end
-		if count == 0 then
-			label(body, view == "favorites" and "No favorites yet. Tap the ★ on a game to add it." or "No games found.", 10,
-				UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 20), GRAY).LayoutOrder = 3
-		end
-	end
-	applyStats()
-	applyStatus()
-end
-
-searchBox:GetPropertyChangedSignal("Text"):Connect(function()
-	if view == "favorites" or view == "games" then
-		renderMain()
-	elseif searchBox.Text ~= "" then
-		view = "games"
-		paintNav()
-		renderMain()
-	end
-end)
-
--- bell / settings
-bellBtn.Activated:Connect(function()
-	local offline = {}
-	for _, g in ipairs(GAMES) do if hubState[g.name] == "offline" then table.insert(offline, g.name) end end
-	if #offline > 0 then
-		toast("Hub offline: " .. table.concat(offline, ", "))
-	else
-		toast("No new notifications")
-	end
-end)
-gearBtn.Activated:Connect(function() toast("Settings are coming soon") end)
-
-paintNav()
-renderMain()
-
------------------------------------------------------------------
--- DRAG (sidebar or top bar) + ANIMATIONS
------------------------------------------------------------------
+-- botão "Get Key" copia o link da key (a aba Get Key é a principal; o ícone de chave do cabeçalho também)
+local getBtn = mkButton(pKey, "Get Key", "lucide", "key-round", UDim2.new(0, 16, 0, 148), UDim2.new(0, 170, 0, 46), true)
 do
-	local dragging, dragStart, startPos
-	local function begin(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging, dragStart, startPos = true, input.Position, panel.Position
-		end
-	end
-	sidebar.InputBegan:Connect(begin)
-	topBar.InputBegan:Connect(begin)
-	UserInputService.InputChanged:Connect(function(input)
-		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			local d = input.Position - dragStart
-			local s = scale.Scale
-			panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X / s, startPos.Y.Scale, startPos.Y.Offset + d.Y / s)
-		end
-	end)
-	UserInputService.InputEnded:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = false
-		end
-	end)
+	local g = getBtn:FindFirstChildOfClass("UIGradient")
+	if g then g:Destroy() end
+	getBtn.BackgroundColor3 = Color3.fromRGB(34, 25, 70)
+	stroke(getBtn, ACCENT2, 1.4, 0)
 end
-
-local spin
-local fpsFrames, fpsElapsed, lastFps, clock = 0, 0, 0, 0
-spin = RunService.RenderStepped:Connect(function(dt)
-	if not panel.Parent then
-		spin:Disconnect()
+getBtn.MouseButton1Click:Connect(function()
+	local okUrl, url = pcall(function() return PUSL.getKeyUrl() end)
+	if not okUrl or type(url) ~= "string" then
+		setStatus("Não consegui gerar o link da key.", BAD, true)
 		return
 	end
-	clock = clock + dt
-	borderGrad.Rotation = (borderGrad.Rotation + dt * 40) % 360
-	logoRingGrad.Rotation = (logoRingGrad.Rotation + dt * 280) % 360
-	logoGlow.BackgroundTransparency = 0.86 + math.sin(clock * 2) * 0.06
-	for _, pt in ipairs(particles) do
-		pt.y = pt.y - pt.speed * dt
-		if pt.y < -6 then
-			pt.y = PANEL_H + 6
-			pt.x = math.random() * PANEL_W
+	if copy(url) then setStatus("Link da key copiado! Cole no navegador.", GOOD, true) else setStatus(url, WARN) end
+end)
+
+-- ===== barra de status =====
+local bar = frame(body, UDim2.new(0, 16, 1, -62), UDim2.new(0, 520, 0, 42), Color3.fromRGB(14, 10, 30), 0)
+bar.Position = UDim2.new(0, 16, 0, 332)
+round(bar, 21)
+stroke(bar, STROKE, 1, 0.3)
+local function barItem(x, w, set, iconName, label, color)
+	local f = frame(bar, UDim2.new(0, x, 0, 0), UDim2.new(0, w, 1, 0), nil)
+	local ic
+	if set then
+		ic = icon(f, set, iconName, 16, color)
+		ic.Position = UDim2.new(0, 0, 0.5, -8)
+	end
+	local t = text(f, label, 12, UDim2.new(0, set and 24 or 20, 0, 0), UDim2.new(1, -24, 1, 0), color or TEXT, Enum.Font.GothamMedium)
+	return f, t
+end
+do
+	local dotF = frame(bar, UDim2.new(0, 18, 0.5, -6), UDim2.new(0, 12, 0, 12), GOOD, 0)
+	round(dotF, 6)
+	TweenService:Create(dotF, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.55}):Play()
+	text(bar, "Servidor Online", 12, UDim2.new(0, 38, 0, 0), UDim2.new(0, 110, 1, 0), GOOD, Enum.Font.GothamMedium)
+	frame(bar, UDim2.new(0, 160, 0.5, -10), UDim2.new(0, 1, 0, 20), STROKE, 0.2)
+	barItem(176, 130, "lucide", "zap", "Versão: " .. VERSION, ACCENT2)
+	frame(bar, UDim2.new(0, 312, 0.5, -10), UDim2.new(0, 1, 0, 20), STROKE, 0.2)
+	barItem(328, 180, "lucide", "user", "Jogador: " .. (player.DisplayName or player.Name), ACCENT2)
+end
+do
+	local f = frame(body, UDim2.new(0, 560, 0, 332), UDim2.new(1, -576, 0, 42), nil)
+	local ic = lucide(f, "crown", 18, ACCENT2)
+	ic.AnchorPoint = Vector2.new(1, 0.5)
+	ic.Position = UDim2.new(1, -118, 0.5, 0)
+	text(f, "Aetheris Hub", 12, UDim2.new(1, -112, 0, 0), UDim2.new(0, 112, 1, 0), TEXT, Enum.Font.GothamMedium)
+end
+
+-- ===== entrada animada, borda girando, minimizar, arrastar =====
+selectTab("key")
+task.defer(function()
+	local ti = TweenInfo.new(0.6, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+	TweenService:Create(card, ti, {GroupTransparency = 0, Position = UDim2.new(0.5, 0, 0, 0)}):Play()
+	TweenService:Create(introScale, ti, {Scale = 1}):Play()
+end)
+local spin = RunService.Heartbeat:Connect(function(dt)
+	borderGrad.Rotation = (borderGrad.Rotation + dt * 55) % 360
+	ringGrad.Rotation = (ringGrad.Rotation + dt * 120) % 360
+end)
+gui.Destroying:Connect(function() spin:Disconnect() end)
+
+do
+	local dragging, startMouse, startPos
+	top.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			dragging, startMouse, startPos = true, i.Position, fit.Position
+			i.Changed:Connect(function() if i.UserInputState == Enum.UserInputState.End then dragging = false end end)
 		end
-		pt.frame.Position = UDim2.new(0, pt.x + math.sin(clock * 0.8 + pt.phase) * pt.drift, 0, pt.y)
-	end
-	fpsFrames = fpsFrames + 1
-	fpsElapsed = fpsElapsed + dt
-	if fpsElapsed >= 1 then
-		lastFps = math.floor(fpsFrames / fpsElapsed + 0.5)
-		fpsFrames, fpsElapsed = 0, 0
-	end
-end)
-
--- FPS / ping under the tagline
-task.spawn(function()
-	while gui.Parent do
-		local ping
-		pcall(function() ping = game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() end)
-		perfLabel.Text = "FPS " .. lastFps .. (ping and ("  ·  " .. math.floor(ping + 0.5) .. " ms") or "")
-		task.wait(1)
-	end
-end)
-
-TweenService:Create(panel, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {GroupTransparency = 0}):Play()
-TweenService:Create(scale, TweenInfo.new(0.5, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = baseScale}):Play()
-
-local cam = workspace.CurrentCamera
-if cam then
-	cam:GetPropertyChangedSignal("ViewportSize"):Connect(function()
-		if closing or not panel.Parent then return end
-		baseScale = fitScale()
-		scale.Scale = baseScale
+	end)
+	UserInputService.InputChanged:Connect(function(i)
+		if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = i.Position - startMouse
+			fit.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+		end
 	end)
 end
-gui.Destroying:Connect(function()
-	failedConn:Disconnect()
-	if onTeleportConn then onTeleportConn:Disconnect() end
+
+local function close()
+	local ti = TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.In)
+	TweenService:Create(introScale, ti, {Scale = 0.94}):Play()
+	TweenService:Create(card, ti, {GroupTransparency = 1}):Play()
+	TweenService:Create(dim, ti, {BackgroundTransparency = 1}):Play()
+	task.delay(0.32, function() gui:Destroy() end)
+end
+
+-- ===== validação =====
+local busy, finished, authed, lastResult = false, false, false, nil
+local function validate(key)
+	if busy or finished then return end
+	key = tostring(key or ""):gsub("%s+", "")
+	if #key < 6 then
+		setStatus("Digite uma key válida.", WARN, true)
+		return
+	end
+	busy = true
+	verifyTxt.Text = "Verificando..."
+	setStatus("Verificando key...", MUTED)
+	local ok, result = pcall(function() return PUSL.validate(key) end)
+	busy = false
+	verifyTxt.Text = "Verificar Key"
+	if ok and type(result) == "table" and result.success then
+		finished = true
+		authed, lastResult = true, result
+		pcall(function() if writefile then writefile(KEY_FILE, key) end end)
+		setStatus(result.isPremium and "Key válida  •  Premium" or "Key válida!", GOOD)
+		TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = GOOD}):Play()
+		task.delay(0.9, close)
+	else
+		setStatus("Key inválida ou expirada.", BAD, true)
+		TweenService:Create(boxStroke, TweenInfo.new(0.15), {Color = BAD}):Play()
+		task.delay(1.2, function() if boxStroke.Parent then TweenService:Create(boxStroke, TweenInfo.new(0.2), {Color = STROKE}):Play() end end)
+	end
+end
+verifyBtn.MouseButton1Click:Connect(function() validate(input.Text) end)
+input.FocusLost:Connect(function(enter) if enter then validate(input.Text) end end)
+closeBtn.MouseButton1Click:Connect(function()
+	finished = true
+	close()
 end)
+
+-- o script só continua depois da validação: fechou sem key válida = para aqui
+repeat task.wait(0.1) until not gui.Parent
+if not authed then return end
+onAuthenticated(lastResult)
+end
