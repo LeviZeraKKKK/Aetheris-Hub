@@ -1552,7 +1552,7 @@ do
 		{"Comprar isca agora", "Buy bait now"},
 		{"Comprando isca…", "Buying bait…"},
 		{"Ajustar Aim Assist do jogo (armas)", "Adjust game Aim Assist (guns)"},
-		{"Ir até o NPC se o servidor recusar", "Go to the NPC if the server refuses"},
+		{"Voar até o NPC, comprar e voltar", "Fly to the NPC, buy and come back"},
 		{"Isca", "Bait"},
 		{"Conta", "Account"},
 		{"Sessão", "Session"},
@@ -5793,7 +5793,7 @@ function showMainPanel()
 			btn.Name = isUp and "HiddenTabsUp" or "HiddenTabsDown"
 			btn.AnchorPoint = Vector2.new(0.5, isUp and 0 or 1)
 			btn.Position = UDim2.new(0.5, 0, isUp and 0 or 1, isUp and 4 or -4)
-			btn.Size = UDim2.fromOffset(20, 20)
+			btn.Size = UDim2.fromOffset(40, 20)
 			btn.BackgroundColor3 = Color3.fromRGB(14, 18, 30)
 			btn.BackgroundTransparency = 0.05
 			btn.BorderSizePixel = 0
@@ -5823,7 +5823,7 @@ function showMainPanel()
 			local arrow = Instance.new("TextLabel")
 			arrow.Name = "Arrow"
 			arrow.AnchorPoint = Vector2.new(0.5, 0.5)
-			arrow.Position = UDim2.new(0.5, 0, 0.5, 0)
+			arrow.Position = UDim2.new(0, 13, 0.5, 0)
 			arrow.Size = UDim2.fromOffset(14, 14)
 			arrow.BackgroundTransparency = 1
 			arrow.Font = Enum.Font.GothamBold
@@ -5836,7 +5836,7 @@ function showMainPanel()
 			local img = Instance.new("ImageLabel")
 			img.Name = "ArrowIcon"
 			img.AnchorPoint = Vector2.new(0.5, 0.5)
-			img.Position = UDim2.new(0.5, 0, 0.5, 0)
+			img.Position = UDim2.new(0, 13, 0.5, 0)
 			img.Size = UDim2.fromOffset(12, 12)
 			img.BackgroundTransparency = 1
 			img.ImageColor3 = currentThemeColor
@@ -5856,25 +5856,19 @@ function showMainPanel()
 				if img.Parent then img.ImageColor3 = color end
 				if bs.Parent then bs.Color = color end
 			end)
-			-- numeração no canto do círculo
+			-- número de abas escondidas, dentro do botão, ao lado da seta
 			local count = Instance.new("TextLabel")
 			count.Name = "Count"
 			count.AnchorPoint = Vector2.new(0.5, 0.5)
-			count.Position = UDim2.new(1, -1, isUp and 0 or 1, isUp and 3 or -3)
-			count.Size = UDim2.fromOffset(10, 10)
-			count.BackgroundColor3 = currentThemeColor
-			count.BorderSizePixel = 0
+			count.Position = UDim2.new(1, -13, 0.5, 0)
+			count.Size = UDim2.fromOffset(16, 16)
+			count.BackgroundTransparency = 1
 			count.Font = Enum.Font.GothamBold
 			count.Text = "0"
-			count.TextSize = 6
-			count.TextColor3 = Color3.new(1, 1, 1)
+			count.TextSize = 11
+			count.TextColor3 = Color3.fromRGB(235, 238, 250)
 			count.ZIndex = 34
-			count.Visible = false
 			count.Parent = btn
-			local cr = Instance.new("UICorner")
-			cr.CornerRadius = UDim.new(1, 0)
-			cr.Parent = count
-			table.insert(themeSliders, count)
 			table.insert(themeSections, bs)
 			btn.MouseEnter:Connect(function()
 				TweenService:Create(btn, TweenInfo.new(0.12), {BackgroundTransparency = 0}):Play()
@@ -7103,8 +7097,8 @@ function showMainPanel()
 		corner.CornerRadius = UDim.new(0, 7)
 		corner.Parent = toggleFrame
 		local rowStroke = Instance.new("UIStroke")
-		rowStroke.Color = defaultState and currentThemeColor or Color3.fromRGB(52, 56, 80)
-		rowStroke.Transparency = defaultState and 0.55 or 0.5
+		rowStroke.Color = Color3.fromRGB(52, 56, 80)
+		rowStroke.Transparency = 0.5
 		rowStroke.Thickness = 1
 		rowStroke.Parent = toggleFrame
 
@@ -7171,8 +7165,7 @@ function showMainPanel()
 			TweenService:Create(circle, TweenInfo.new(0.18), {Position = targetPos}):Play()
 			TweenService:Create(toggleBtn, TweenInfo.new(0.18), {BackgroundColor3 = targetColor}):Play()
 			TweenService:Create(ledIndicator, TweenInfo.new(0.18), {BackgroundColor3 = targetLedColor}):Play()
-			TweenService:Create(rowStroke, TweenInfo.new(0.2), {Color = toggleStateRef.isToggled and currentThemeColor or Color3.fromRGB(52, 56, 80), Transparency = toggleStateRef.isToggled and 0.55 or 0.5}):Play()
-			squashTok = squashTok + 1
+						squashTok = squashTok + 1
 			local myTok = squashTok
 			TweenService:Create(circle, TweenInfo.new(0.08), {Size = UDim2.new(0, 16, 0, 12)}):Play()
 			task.delay(0.08, function()
@@ -7193,6 +7186,41 @@ function showMainPanel()
 		AetherisToggleSet[parent][name] = setToggleState
 		AetherisToggleByName = AetherisToggleByName or {}
 		AetherisToggleByName[name] = setToggleState
+		AetherisToggleGet = AetherisToggleGet or {}
+		AetherisToggleGet[name] = function() return toggleStateRef.isToggled end
+	end
+
+	-- Linhas que só aparecem quando uma função é ligada: entram com um pequeno "pop" e ganham um traço de destaque na esquerda
+	AetherisRevealRow = function(x, v)
+		if not x then return end
+		local was = x.Visible
+		x.Visible = v
+		if not v or was then return end
+		pcall(function()
+			local sc = x:FindFirstChild("AetherisReveal")
+			if not sc then
+				sc = Instance.new("UIScale")
+				sc.Name = "AetherisReveal"
+				sc.Parent = x
+			end
+			sc.Scale = 0.92
+			TweenService:Create(sc, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+			if x:IsA("GuiObject") and x.BackgroundTransparency < 0.95 and not x:FindFirstChild("AetherisRevealBar") then
+				local bar = Instance.new("Frame")
+				bar.Name = "AetherisRevealBar"
+				bar.AnchorPoint = Vector2.new(0, 0.5)
+				bar.Position = UDim2.new(0, 0, 0.5, 0)
+				bar.Size = UDim2.new(0, 3, 0.55, 0)
+				bar.BackgroundColor3 = currentThemeColor
+				bar.BorderSizePixel = 0
+				bar.ZIndex = x.ZIndex + 1
+				bar.Parent = x
+				local bc = Instance.new("UICorner")
+				bc.CornerRadius = UDim.new(1, 0)
+				bc.Parent = bar
+				table.insert(themeSliders, bar)
+			end
+		end)
 	end
 
 	-- decimals/suffix são opcionais: sem eles o slider continua inteiro, como sempre foi.
@@ -7206,37 +7234,61 @@ function showMainPanel()
 		end
 
 		local sliderFrame = Instance.new("Frame")
-		sliderFrame.Size = UDim2.new(1, 0, 0, 32)
+		sliderFrame.Name = "SliderRow"
+		sliderFrame.Size = UDim2.new(1, 0, 0, 38)
 		sliderFrame.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-		sliderFrame.BackgroundTransparency = 0.3
+		sliderFrame.BackgroundTransparency = 0.25
+		sliderFrame.BorderSizePixel = 0
 		sliderFrame.Parent = parent
 
 		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 5)
+		corner.CornerRadius = UDim.new(0, 7)
 		corner.Parent = sliderFrame
+		local rowStroke = Instance.new("UIStroke")
+		rowStroke.Color = Color3.fromRGB(52, 56, 80)
+		rowStroke.Thickness = 1
+		rowStroke.Transparency = 0.5
+		rowStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rowStroke.Parent = sliderFrame
 
+		-- nome à esquerda, valor numa etiqueta à direita
 		local label = Instance.new("TextLabel")
-		label.Size = UDim2.new(1, -16, 0, 14)
-		label.Position = UDim2.new(0, 8, 0, 2)
+		label.Name = "SliderName"
+		label.Size = UDim2.new(1, -78, 0, 16)
+		label.Position = UDim2.new(0, 10, 0, 4)
 		label.BackgroundTransparency = 1
 		label.Font = currentGlobalFont
-		label.Text = name .. ": " .. formatSliderValue(default)
+		label.Text = name
 		label.TextColor3 = currentTextColor
 		label.TextSize = 10
-		label.TextScaled = true
-		label.TextWrapped = false
-		local sliderFit = Instance.new("UITextSizeConstraint")
-		sliderFit.MaxTextSize = 10
-		sliderFit.MinTextSize = 7
-		sliderFit.Parent = label
+		label.TextTruncate = Enum.TextTruncate.AtEnd
 		label.TextXAlignment = Enum.TextXAlignment.Left
 		label.Parent = sliderFrame
 		table.insert(allTextLabels, label)
 
+		local chip = Instance.new("TextLabel")
+		chip.Name = "SliderValue"
+		chip.AnchorPoint = Vector2.new(1, 0)
+		chip.Position = UDim2.new(1, -8, 0, 4)
+		chip.Size = UDim2.new(0, 56, 0, 16)
+		chip.BackgroundColor3 = Color3.fromRGB(30, 33, 50)
+		chip.BackgroundTransparency = 0.1
+		chip.BorderSizePixel = 0
+		chip.Font = Enum.Font.GothamBold
+		chip.Text = formatSliderValue(default)
+		chip.TextSize = 10
+		chip.TextColor3 = currentThemeColor
+		chip.Parent = sliderFrame
+		local chipCorner = Instance.new("UICorner")
+		chipCorner.CornerRadius = UDim.new(0, 6)
+		chipCorner.Parent = chip
+		table.insert(themeTexts, chip)
+
 		local bar = Instance.new("Frame")
-		bar.Size = UDim2.new(1, -16, 0, 4)
-		bar.Position = UDim2.new(0, 8, 0, 21)
-		bar.BackgroundColor3 = Color3.fromRGB(50, 50, 70)
+		bar.Name = "SliderTrack"
+		bar.Size = UDim2.new(1, -20, 0, 6)
+		bar.Position = UDim2.new(0, 10, 0, 25)
+		bar.BackgroundColor3 = Color3.fromRGB(34, 37, 56)
 		bar.BorderSizePixel = 0
 		bar.Parent = sliderFrame
 
@@ -7258,7 +7310,7 @@ function showMainPanel()
 		local knob = Instance.new("Frame")
 		knob.Name = "SliderKnob"
 		knob.AnchorPoint = Vector2.new(0.5, 0.5)
-		knob.Size = UDim2.new(0, 10, 0, 10)
+		knob.Size = UDim2.new(0, 12, 0, 12)
 		knob.Position = UDim2.new((default - min) / (max - min), 0, 0.5, 0)
 		knob.BackgroundColor3 = Color3.new(1, 1, 1)
 		knob.BorderSizePixel = 0
@@ -7269,29 +7321,24 @@ function showMainPanel()
 		kCorner.Parent = knob
 		local kStroke = Instance.new("UIStroke")
 		kStroke.Color = currentThemeColor
-		kStroke.Thickness = 1.5
+		kStroke.Thickness = 2
 		kStroke.Parent = knob
 		table.insert(themeSections, kStroke)
-		local bubble = Instance.new("TextLabel")
-		bubble.Name = "SliderBubble"
-		bubble.AnchorPoint = Vector2.new(0.5, 1)
-		bubble.Size = UDim2.new(0, 40, 0, 14)
-		bubble.Position = UDim2.new(0.5, 0, 0, -6)
-		bubble.BackgroundColor3 = Color3.fromRGB(12, 14, 22)
-		bubble.BackgroundTransparency = 1
-		bubble.TextTransparency = 1
-		bubble.Font = Enum.Font.GothamBold
-		bubble.TextSize = 9
-		bubble.TextColor3 = Color3.new(1, 1, 1)
-		bubble.Text = ""
-		bubble.ZIndex = 6
-		bubble.Parent = knob
-		local bbCorner = Instance.new("UICorner")
-		bbCorner.CornerRadius = UDim.new(0, 5)
-		bbCorner.Parent = bubble
+
+		-- área de toque maior que a barra (facilita no celular); tocar na barra já move o valor
+		local hit = Instance.new("TextButton")
+		hit.Name = "SliderHit"
+		hit.Size = UDim2.new(1, -8, 0, 24)
+		hit.Position = UDim2.new(0, 4, 0, 15)
+		hit.BackgroundTransparency = 1
+		hit.Text = ""
+		hit.AutoButtonColor = false
+		hit.ZIndex = 7
+		hit.Parent = sliderFrame
+
 		local function showBubble(on)
-			TweenService:Create(knob, TweenInfo.new(0.12), {Size = on and UDim2.new(0, 14, 0, 14) or UDim2.new(0, 10, 0, 10)}):Play()
-			TweenService:Create(bubble, TweenInfo.new(0.12), {BackgroundTransparency = on and 0.05 or 1, TextTransparency = on and 0 or 1}):Play()
+			TweenService:Create(knob, TweenInfo.new(0.12), {Size = on and UDim2.new(0, 16, 0, 16) or UDim2.new(0, 12, 0, 12)}):Play()
+			TweenService:Create(kStroke, TweenInfo.new(0.12), {Thickness = on and 3 or 2}):Play()
 		end
 		local draggingSlider = false
 		local currentValue = default
@@ -7306,12 +7353,27 @@ function showMainPanel()
 			currentValue = value
 			fill.Size = UDim2.new((value - min) / (max - min), 0, 1, 0)
 			knob.Position = UDim2.new((value - min) / (max - min), 0, 0.5, 0)
-			bubble.Text = formatSliderValue(value)
-			label.Text = name .. ": " .. formatSliderValue(value)
+			chip.Text = formatSliderValue(value)
 			callback(value)
 		end
-		bar.InputBegan:Connect(function(input)
-			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then draggingSlider = true showBubble(true) end
+		local function setFromX(x)
+			local pos = math.clamp((x - bar.AbsolutePosition.X) / math.max(bar.AbsoluteSize.X, 1), 0, 1)
+			local rawValue = min + (max - min) * pos
+			local val
+			if decimals and decimals > 0 then
+				local factor = 10 ^ decimals
+				val = math.floor(rawValue * factor + 0.5) / factor
+			else
+				val = math.floor(rawValue)
+			end
+			setSliderValue(val)
+		end
+		hit.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				draggingSlider = true
+				showBubble(true)
+				setFromX(input.Position.X)
+			end
 		end)
 		UserInputService.InputEnded:Connect(function(input)
 			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -7321,16 +7383,7 @@ function showMainPanel()
 		end)
 		UserInputService.InputChanged:Connect(function(input)
 			if draggingSlider and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-				local pos = math.clamp((input.Position.X - bar.AbsolutePosition.X) / bar.AbsoluteSize.X, 0, 1)
-				local rawValue = min + (max - min) * pos
-				local val
-				if decimals and decimals > 0 then
-					local factor = 10 ^ decimals
-					val = math.floor(rawValue * factor + 0.5) / factor
-				else
-					val = math.floor(rawValue)
-				end
-				setSliderValue(val)
+				setFromX(input.Position.X)
 			end
 		end)
 		registerConfigBinding(parent, name, function() return currentValue end, setSliderValue)
@@ -13645,7 +13698,7 @@ function showMainPanel()
 					end
 					return rows
 				end
-				local function setVis(rows, v) for _, x in ipairs(rows) do x.Visible = v end end
+				local function setVis(rows, v) for _, x in ipairs(rows) do AetherisRevealRow(x, v) end end
 				local function weaponDD(onPick)
 					return AetherisDropdown(sec, {
 						prefix = "Arma: ",
@@ -17181,7 +17234,7 @@ table.insert(o, {label = lab, value = b[1]})
 					return rows
 				end
 				local function setVis(rows, v)
-					for _, x in ipairs(rows) do x.Visible = v end
+					for _, x in ipairs(rows) do AetherisRevealRow(x, v) end
 				end
 
 				header("— Mobs —")
@@ -17477,7 +17530,7 @@ table.insert(o, {label = lab, value = b[1]})
 				addToggle(sec, "Auto Cake Prince", function(state)
 					if state and AetherisSeaBlocked("Auto Cake Prince") then return end
 					CK.on = state
-					if ckRows then for _, x in ipairs(ckRows) do x.Visible = state end end
+					if ckRows then for _, x in ipairs(ckRows) do AetherisRevealRow(x, state) end end
 					CK.token = CK.token + 1
 					local my = CK.token
 					CK.spawned, CK.told = false, false
@@ -17856,7 +17909,7 @@ table.insert(o, {label = lab, value = b[1]})
 				addToggle(sec, "Auto Rip Indra", function(state)
 					if state and AetherisSeaBlocked("Auto Rip Indra") then return end
 					RI.on = state
-					if riRows then for _, x in ipairs(riRows) do x.Visible = state end end
+					if riRows then for _, x in ipairs(riRows) do AetherisRevealRow(x, state) end end
 					RI.token = RI.token + 1
 					local my = RI.token
 					if not state then stopBoss() helpersOff() RI.mode = nil RI.told = {} AetherisHud.clear("Rip Indra") return end
@@ -21021,6 +21074,7 @@ table.insert(o, {label = lab, value = b[1]})
 		Delay = 5.0,
 		Spinning = false,
 		LastResult = nil,
+		GoToNpc = true,
 	}
 	local gachaRemoteFunction = nil
 	local rollStatusLabel = nil
@@ -21053,6 +21107,58 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 		gachaRemoteFunction = remoteOrError
 		return true
+	end
+
+	-- Funções que mexem no personagem: são desligadas durante a viagem ao NPC e religadas na volta
+	local FRUIT_MOVERS = {"Auto Farm Level", "Auto Kill Boss", "Auto Elite", "Auto Collect Chest", "Farm por Material", "Auto Mastery",
+		"Auto Cake Prince", "Auto Rip Indra", "Sniper de Frutas", "Procurar: Ilha Mirage", "Procurar: Ilha Kitsune",
+		"Procurar: Ilha Pré-histórica", "Procurar: Fruta no mapa", "Auto Hop (trocar até achar)"}
+	-- Se alguma destas estiver ligada, a viagem é adiada (sair do barco ou da raid estragaria o que está em andamento)
+	local FRUIT_NO_TRIP = {"Raid Automática", "Auto Marítimo", "Auto Sea Beast"}
+	local function toggleIsOn(name)
+		local get = AetherisToggleGet and AetherisToggleGet[name]
+		return get ~= nil and get() == true
+	end
+	local function pauseMovers()
+		local list = {}
+		for _, name in ipairs(FRUIT_MOVERS) do
+			local set = AetherisToggleByName and AetherisToggleByName[name]
+			if set and toggleIsOn(name) then
+				list[#list + 1] = name
+				pcall(set, false)
+			end
+		end
+		return list
+	end
+	local function resumeMovers(list)
+		for _, name in ipairs(list) do
+			local set = AetherisToggleByName and AetherisToggleByName[name]
+			if set then pcall(set, true) end
+		end
+	end
+	-- Voa em 3 trechos: sobe, atravessa na altura de cruzeiro e desce até o destino
+	local function fruitFly(hrp, hum, goal, speed)
+		speed = speed or 260
+		local function leg(wp)
+			local started = os.clock()
+			local limit = (hrp.Position - wp).Magnitude / speed + 6
+			while hrp.Parent and hum.Health > 0 do
+				local pos = hrp.Position
+				local delta = wp - pos
+				local dist = delta.Magnitude
+				if dist < 2 then return true end
+				if os.clock() - started > limit then return false end
+				local dt = RunService.Heartbeat:Wait()
+				local step = math.min(speed * dt, dist)
+				local rot = hrp.CFrame - hrp.CFrame.Position
+				hrp.CFrame = CFrame.new(pos + delta.Unit * step) * rot
+				hrp.AssemblyLinearVelocity = Vector3.zero
+			end
+			return false
+		end
+		local cruise = math.max(hrp.Position.Y, goal.Y) + 80
+		local p = hrp.Position
+		return leg(Vector3.new(p.X, cruise, p.Z)) and leg(Vector3.new(goal.X, cruise, goal.Z)) and leg(goal)
 	end
 
 	local function performFruitRoll()
@@ -21107,51 +21213,149 @@ table.insert(o, {label = lab, value = b[1]})
 					if nn and nn:IsA("Model") then npcModel = nn end
 				end
 				warn("[Aetheris Gacha] NPC usado no Check: " .. tostring(npcName))
-				local okCheck, chk = pcall(function()
-					return gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName})
-				end)
-				warn("[Aetheris Gacha] Check -> " .. tostring(okCheck) .. " " .. dump(chk, 2))
+				-- posição do NPC (guarda a última conhecida para quando ele estiver fora do alcance do jogo)
+				local npcPos
+				if npcModel then
+					local r = npcModel:FindFirstChild("HumanoidRootPart") or npcModel.PrimaryPart
+					npcPos = r and r.Position or npcModel:GetPivot().Position
+					fruitRollState.npcPos = npcPos
+					if npcName then fruitRollState.npcName = npcName end
+				else
+					npcPos = fruitRollState.npcPos
+					npcName = npcName or fruitRollState.npcName
+				end
+
+				-- 1) dinheiro suficiente?
+				local blocked
+				local cost, curr
+				if okCfg and type(cfg) == "table" then
+					cost = tonumber(cfg.ROLL_COST)
+					for k, v in pairs(cfg) do
+						local lk = tostring(k):lower()
+						if not cost and type(v) == "number" and lk:find("cost", 1, true) then cost = v end
+						if type(v) == "string" and lk:find("currenc", 1, true) then
+							curr = v:lower():find("frag", 1, true) and "Fragments" or "Beli"
+						end
+					end
+				end
+				if cost and cost > 0 then
+					local function have(n)
+						local d = player:FindFirstChild("Data")
+						local v = d and d:FindFirstChild(n)
+						return v and tonumber(v.Value) or 0
+					end
+					local enough
+					if curr then enough = have(curr) >= cost else enough = have("Beli") >= cost or have("Fragments") >= cost end
+					if not enough then
+						blocked = ("Dinheiro insuficiente (custa %.0f, você tem %.0f %s)"):format(cost, have(curr or "Beli"), curr or "Beli")
+					end
+				end
+
 				local function buy()
 					return pcall(function()
 						return gachaRemoteFunction:InvokeServer({Context = "Purchase", BoxName = fruitRollBoxName})
 					end)
 				end
-				local invoked, response, errorInfo = buy()
-				warn("[Aetheris Gacha] Purchase -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
-				-- se o servidor recusar e o usuário permitiu, vai até o NPC, compra e volta
-				if invoked and not response and fruitRollState.GoToNpc and npcModel then
-					local hrp = character and character:FindFirstChild("HumanoidRootPart")
-					local npcRoot = npcModel:FindFirstChild("HumanoidRootPart") or npcModel.PrimaryPart
-					local npcPos = npcRoot and npcRoot.Position or npcModel:GetPivot().Position
-					if hrp then
-						local back = hrp.CFrame
-						-- chega bem perto (o servidor só aceita colado no NPC): tenta 3 studs, depois 1.5 e por fim 0.5
-						for _, dist in ipairs({3, 1.5, 0.5}) do
-							local dir = back.Position - npcPos
-							dir = Vector3.new(dir.X, 0, dir.Z)
-							dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, 1)
-							local target = npcPos + dir * dist
-							pcall(function() character:PivotTo(CFrame.lookAt(Vector3.new(target.X, npcPos.Y, target.Z), Vector3.new(npcPos.X, npcPos.Y, npcPos.Z))) end)
-							task.wait(0.5)
-							pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
-							invoked, response, errorInfo = buy()
-							warn("[Aetheris Gacha] Purchase (a " .. tostring(dist) .. " studs do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
-							if invoked and response then break end
+				local invoked, response, errorInfo = true, false, nil
+				local hrp = character:FindFirstChild("HumanoidRootPart")
+				if not blocked then
+					local farAway = fruitRollState.GoToNpc and npcPos and hrp and (hrp.Position - npcPos).Magnitude > 12
+					-- perto o bastante (ou viagem desligada): tenta comprar aqui mesmo
+					if not farAway then
+						local okCheck, chk = pcall(function()
+							return gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName})
+						end)
+						warn("[Aetheris Gacha] Check -> " .. tostring(okCheck) .. " " .. dump(chk, 2))
+						invoked, response, errorInfo = buy()
+						warn("[Aetheris Gacha] Purchase -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+					end
+
+					-- 2) recusou / está longe: pausa o que estiver fazendo, voa até o NPC, compra e volta
+					if invoked and not response and fruitRollState.GoToNpc and npcPos and hrp then
+						local postponed
+						if humanoid.SeatPart then
+							postponed = "Sentado (barco/assento): roleta adiada"
+						else
+							for _, name in ipairs(FRUIT_NO_TRIP) do
+								if toggleIsOn(name) then postponed = name .. " ligado: roleta adiada" break end
+							end
 						end
-						task.wait(0.3)
-						pcall(function() character:PivotTo(back) end)
+						if postponed then
+							blocked = postponed
+						else
+							local paused = pauseMovers()
+							local back = hrp.CFrame
+							local float = Instance.new("BodyVelocity")
+							float.Name = "AetherisFruitFloat"
+							float.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+							float.Velocity = Vector3.zero
+							float.Parent = hrp
+							local saved = {}
+							for _, p in ipairs(character:GetDescendants()) do
+								if p:IsA("BasePart") then saved[p] = p.CanCollide end
+							end
+							local noclip = RunService.Stepped:Connect(function()
+								for p in pairs(saved) do if p.Parent then p.CanCollide = false end end
+							end)
+							local okTrip, errTrip = pcall(function()
+								task.wait(0.4)
+								setFruitRollStatus("Status: voando até o NPC do gacha...", Color3.fromRGB(230, 190, 100))
+								local dir = back.Position - npcPos
+								dir = Vector3.new(dir.X, 0, dir.Z)
+								dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, 1)
+								if (hrp.Position - npcPos).Magnitude > 6 then
+									fruitFly(hrp, humanoid, Vector3.new(npcPos.X + dir.X * 3, npcPos.Y, npcPos.Z + dir.Z * 3))
+								end
+								task.wait(1.2) -- dá tempo do mapa carregar ao redor do NPC
+								local m = npcName and (workspace:FindFirstChild("NPCs") and workspace.NPCs:FindFirstChild(npcName, true) or workspace:FindFirstChild(npcName, true))
+								if m and m:IsA("Model") then
+									local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+									npcPos = r and r.Position or m:GetPivot().Position
+									fruitRollState.npcPos = npcPos
+								end
+								for _, d in ipairs({3, 1.5, 0.5}) do
+									if not hrp.Parent or humanoid.Health <= 0 then break end
+									local target = npcPos + dir * d
+									pcall(function() character:PivotTo(CFrame.lookAt(Vector3.new(target.X, npcPos.Y, target.Z), Vector3.new(npcPos.X, npcPos.Y, npcPos.Z))) end)
+									task.wait(0.5)
+									pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
+									invoked, response, errorInfo = buy()
+									warn("[Aetheris Gacha] Purchase (a " .. tostring(d) .. " studs do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
+									if invoked and response then break end
+								end
+								task.wait(0.3)
+								if hrp.Parent and humanoid.Health > 0 then
+									setFruitRollStatus("Status: voltando...", Color3.fromRGB(230, 190, 100))
+									fruitFly(hrp, humanoid, back.Position)
+									pcall(function() character:PivotTo(back) end)
+								end
+							end)
+							noclip:Disconnect()
+							for p, c in pairs(saved) do if p.Parent then p.CanCollide = c end end
+							pcall(function() float:Destroy() end)
+							task.wait(0.2)
+							resumeMovers(paused)
+							if not okTrip then
+								warn("[Aetheris Gacha] erro na viagem: " .. tostring(errTrip))
+								blocked = "Erro na viagem ao NPC: " .. tostring(errTrip)
+							end
+						end
 					end
 				end
-				if not invoked then
-					resultMessage = tostring(response)
-				elseif response then
-					resultMessage = "Roletagem concluída"
-					succeeded = true
+				if blocked then
+					resultMessage = blocked
 				else
-					local message = (type(errorInfo) == "table" and errorInfo.ErrorMessage)
-						or (type(response) == "table" and response.ErrorMessage)
-						or errorInfo or "Compra recusada"
-					resultMessage = tostring(message)
+					if not invoked then
+						resultMessage = tostring(response)
+					elseif response then
+						resultMessage = "Roletagem concluída"
+						succeeded = true
+					else
+						local message = (type(errorInfo) == "table" and errorInfo.ErrorMessage)
+							or (type(response) == "table" and response.ErrorMessage)
+							or errorInfo or "Compra recusada"
+						resultMessage = tostring(message)
+					end
 				end
 			end
 		end
@@ -21182,99 +21386,12 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 	end
 
-	addToggle(secFrutaAction, "Ir até o NPC se o servidor recusar", function(state) fruitRollState.GoToNpc = state end, false)
+	addToggle(secFrutaAction, "Voar até o NPC, comprar e voltar", function(state) fruitRollState.GoToNpc = state end, true, "Ir até o NPC se o servidor recusar")
 	addToggle(secFrutaAction, "Auto Roletar Frutas", function(state)
 		setAutoFruitRoll(state)
 	end, false)
 
-	local rollOnceButton = Instance.new("TextButton")
-	AetherisBtnStyle(rollOnceButton)
-	rollOnceButton.Name = "RollFruitOnceButton"
-	rollOnceButton.Size = UDim2.new(1, 0, 0, 28)
-	rollOnceButton.BackgroundColor3 = Color3.fromRGB(46, 46, 60)
-	rollOnceButton.BackgroundTransparency = 0.12
-	rollOnceButton.BorderSizePixel = 0
-	rollOnceButton.AutoButtonColor = true
-	rollOnceButton.Font = currentGlobalFont
-	rollOnceButton.Text = "Roletar fruta"
-	rollOnceButton.TextColor3 = currentTextColor
-	rollOnceButton.TextSize = 11
-	rollOnceButton.TextXAlignment = Enum.TextXAlignment.Left
-	rollOnceButton.TextTruncate = Enum.TextTruncate.AtEnd
-	rollOnceButton.Parent = secFrutaAction
-	table.insert(allTextLabels, rollOnceButton)
-	local rollOncePadding = Instance.new("UIPadding")
-	rollOncePadding.PaddingLeft = UDim.new(0, 10)
-	rollOncePadding.PaddingRight = UDim.new(0, 25)
-	rollOncePadding.Parent = rollOnceButton
-	local rollOnceCorner = Instance.new("UICorner")
-	rollOnceCorner.CornerRadius = UDim.new(0, 5)
-	rollOnceCorner.Parent = rollOnceButton
-	local rollOnceStroke = Instance.new("UIStroke")
-	rollOnceStroke.Color = currentThemeColor
-	rollOnceStroke.Transparency = 0.76
-	rollOnceStroke.Thickness = 1
-	rollOnceStroke.Parent = rollOnceButton
-	table.insert(themeSections, rollOnceStroke)
-	local rollOnceArrow = Instance.new("TextLabel")
-	rollOnceArrow.Name = "RollFruitArrow"
-	rollOnceArrow.Size = UDim2.new(0, 14, 0, 18)
-	rollOnceArrow.Position = UDim2.new(1, -19, 0.5, -9)
-	rollOnceArrow.BackgroundTransparency = 1
-	rollOnceArrow.Font = Enum.Font.GothamMedium
-	rollOnceArrow.Text = "›"
-	rollOnceArrow.TextColor3 = currentThemeColor
-	rollOnceArrow.TextSize = 15
-	rollOnceArrow.TextXAlignment = Enum.TextXAlignment.Center
-	rollOnceArrow.TextYAlignment = Enum.TextYAlignment.Center
-	rollOnceArrow.ZIndex = rollOnceButton.ZIndex + 1
-	rollOnceArrow.Parent = rollOnceButton
-	table.insert(themeTexts, rollOnceArrow)
-
-	rollStatusLabel = Instance.new("TextLabel")
-	rollStatusLabel.Name = "FruitRollStatus"
-	rollStatusLabel.Size = UDim2.new(1, 0, 0, 34)
-	rollStatusLabel.BackgroundColor3 = Color3.fromRGB(19, 20, 30)
-	rollStatusLabel.BackgroundTransparency = 0.48
-	rollStatusLabel.BorderSizePixel = 0
-	rollStatusLabel.Font = currentGlobalFont
-	rollStatusLabel.Text = "Status: aguardando roletagem"
-	rollStatusLabel.TextColor3 = Color3.fromRGB(180, 180, 195)
-	rollStatusLabel.TextSize = 9
-	rollStatusLabel.TextWrapped = true
-	rollStatusLabel.TextXAlignment = Enum.TextXAlignment.Left
-	rollStatusLabel.TextYAlignment = Enum.TextYAlignment.Center
-	rollStatusLabel.Parent = secFrutaAction
-	local rollStatusPadding = Instance.new("UIPadding")
-	rollStatusPadding.PaddingLeft = UDim.new(0, 8)
-	rollStatusPadding.PaddingRight = UDim.new(0, 8)
-	rollStatusPadding.Parent = rollStatusLabel
-	local rollStatusCorner = Instance.new("UICorner")
-	rollStatusCorner.CornerRadius = UDim.new(0, 5)
-	rollStatusCorner.Parent = rollStatusLabel
-	local rollStatusStroke = Instance.new("UIStroke")
-	rollStatusStroke.Color = currentThemeColor
-	rollStatusStroke.Transparency = 0.72
-	rollStatusStroke.Thickness = 1
-	rollStatusStroke.Parent = rollStatusLabel
-	table.insert(themeSections, rollStatusStroke)
 	if AetherisBuildFruitAuto then pcall(AetherisBuildFruitAuto, secFrutaAction) end
-
-	local rollOnceBusy = false
-	rollOnceButton.MouseButton1Click:Connect(function()
-		if rollOnceBusy or fruitRollState.Spinning then return end
-		rollOnceBusy = true
-		rollOnceButton.Text = "Roletando..."
-		task.spawn(function()
-			local succeeded, resultMessage = performFruitRoll()
-			if rollOnceButton.Parent then
-				rollOnceButton.Text = succeeded and "Concluído" or "Falhou"
-			end
-			task.wait(1.5)
-			if rollOnceButton.Parent then rollOnceButton.Text = "Roletar fruta" end
-			rollOnceBusy = false
-		end)
-	end)
 
 	addToggle(secFrutaEsp, "Ativar Fruit ESP", function(state)
 		fruitEspMasterEnabled = state
