@@ -14335,9 +14335,27 @@ function showMainPanel()
 						end
 						return out
 					end
+					-- Sistema novo de barcos (simulação com previsão no cliente): o jogo diz qual barco você está dirigindo
+					local function newDriving()
+						local ok, d = pcall(function()
+							local ctl = RS:FindFirstChild("Controllers")
+							local bc = ctl and ctl:FindFirstChild("BoatController")
+							local drv = bc and bc:FindFirstChild("Driving")
+							if not drv then return nil end
+							if not M.drvMod then M.drvMod = require(drv) end
+							return M.drvMod.get and M.drvMod.get() or nil
+						end)
+						if ok and type(d) == "table" then return d end
+						return nil
+					end
 					local function ownBoat()
 						local boats = workspace:FindFirstChild("Boats")
 						if not boats then return nil end
+						local nd = newDriving()
+						if nd and typeof(nd.model) == "Instance" and nd.model.Parent and nd.model ~= M.ignoreBoat then
+							M.boat = nd.model
+							return nd.model
+						end
 						if M.boat and M.boat.Parent == boats and M.boat ~= M.ignoreBoat then return M.boat end
 						for _, b in ipairs(boats:GetChildren()) do
 							local o = b:FindFirstChild("Owner")
@@ -14940,7 +14958,7 @@ end
 							if on then
 								if not ac then error("sem controle ativo") end
 								if M.joyPatched ~= ac then
-									ac.GetMoveVector = function() return Vector3.new(0, 0, -1) end
+									ac.GetMoveVector = function() return M.joyVec or Vector3.new(0, 0, -1) end
 									M.joyPatched = ac
 								end
 							elseif M.joyPatched then
@@ -14964,6 +14982,43 @@ end
 						local hull = boat and boat.Parent and hullOf(boat)
 						if not hull then return end
 						local seat = seatOf(boat)
+						-- Sistema novo: o barco é simulado pelo jogo (e confirmado pelo servidor), então mexer no casco não funciona.
+						-- Dirige pelo "joystick": frente + giro para o rumo desejado (o mesmo controle que o jogo lê para o barco).
+						if newDriving() then
+							if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) M.brakeBV = nil end
+							if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
+							local function boostInput(on)
+								pcall(function()
+									if not M.inMod then M.inMod = require(RS.Controllers.BoatController.Input) end
+									M.inMod.setBoostPressed(on)
+								end)
+							end
+							if d then
+								local lk = hull.CFrame.LookVector
+								local fl = Vector3.new(lk.X, 0, lk.Z)
+								local want = Vector3.new(d.X, 0, d.Z)
+								if fl.Magnitude > 0.05 and want.Magnitude > 0.05 then
+									fl, want = fl.Unit, want.Unit
+									local cross, dot = fl:Cross(want).Y, fl:Dot(want)
+									local steer
+									if dot < 0 then steer = cross >= 0 and -1 or 1 else steer = math.clamp(-cross * 3, -1, 1) end
+									M.joyVec = Vector3.new(steer, 0, -1)
+									joyForce(true)
+									boostInput(true)
+									M.newSysOn = true
+									if tick() - (M.newSysLog or 0) > 5 then
+										M.newSysLog = tick()
+										print("[Aetheris Marítimo] sistema novo de barco: dirigindo pelo joystick (giro " .. string.format("%.2f", steer) .. ")")
+									end
+								end
+							elseif M.newSysOn then
+								M.newSysOn = false
+								M.joyVec = nil
+								joyForce(false)
+								boostInput(false)
+							end
+							return
+						end
 						if d then
 							if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) M.brakeBV = nil end
 							-- velocidade do Marítimo passa da padrão do barco: o "Modificar Barco" usa exatamente a velocidade pedida (aceleração alta)
