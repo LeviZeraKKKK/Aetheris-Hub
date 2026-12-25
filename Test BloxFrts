@@ -9459,275 +9459,85 @@ function showMainPanel()
 	end
 	-----------------------------------------------------------------
 	-- BARCO: aceleração acumulada (lógica do Boat Mods v10 como função do hub)
-	-- Global AetherisBoat: setEnabled / isEnabled / setMaxSpeed / setAccel / setHeight / getStatus
+	-- Global AetherisBoat: setEnabled / isEnabled / getStatus
 	-- (o botão de fechar do painel já chama AetherisBoat.setEnabled(false))
 	-----------------------------------------------------------------
 	do
-		local Workspace = game:GetService("Workspace")
 		local RS = game:GetService("ReplicatedStorage")
-		local UIS = UserInputService
 		local LP = player
-
 		local enabled = false
-		local ACCEL_PER_FRAME = 20
-		local MAX_SPEED = 260
-		local heightOffset = 0
-
-		local currentBoat, hull, seat, speedBV, hullBP = nil, nil, nil, nil, nil
-		local origHeightY, baseYCaptured = nil, false
-		local sampleYSum, sampleYCount, sampleYStart = 0, 0, 0
-		local mySpeed, accelerating, lastAccelSource = 0, false, "-"
-		local hookedMovement, originalUpdate = nil, nil
 		local renderName = "AetherisBoat_Override"
-		local heartbeatConn = nil
+		local pmod, joyAc
+		local newBoost = false
 
-		-- ===== HELPERS =====
-		local function getPlayerBoat()
-			local char = LP.Character
-			if not char then return nil end
-			local hum = char:FindFirstChildOfClass("Humanoid")
-			if not hum then return nil end
-			local s = hum.SeatPart
-			if not s or not s:IsA("VehicleSeat") then return nil end
-			local boats = Workspace:FindFirstChild("Boats")
-			if not boats then return nil end
-			for _, b in ipairs(boats:GetChildren()) do
-				if b:IsA("Model") and s:IsDescendantOf(b) then
-					return b
+		-- A simulação do barco é decidida pelo servidor: o cliente só manda acelerar / virar / boost.
+		-- O que dá para fazer: acelerador sempre para a frente (mantendo o seu giro) e boost (se o barco tiver propulsor).
+		local function newDriving()
+			local ok, d = pcall(function()
+				return require(RS:WaitForChild("Controllers", 1):WaitForChild("BoatController", 1):WaitForChild("Driving", 1)).get()
+			end)
+			return ok and d or nil
+		end
+		local function newBoatInput()
+			local ok, m = pcall(function() return require(RS.Controllers.BoatController.Input) end)
+			return ok and m or nil
+		end
+		local function newPatch(on)
+			pcall(function()
+				if not pmod then pmod = require(LP:WaitForChild("PlayerScripts"):WaitForChild("PlayerModule", 2)) end
+				local ac = pmod:GetControls().activeController
+				if joyAc and joyAc ~= ac then
+					pcall(function() joyAc.GetMoveVector = nil end)
+					joyAc = nil
 				end
-			end
-			return nil
-		end
-
-		local function getHull(boat)
-			if boat.PrimaryPart then return boat.PrimaryPart end
-			local best, bestVol = nil, 0
-			for _, p in ipairs(boat:GetDescendants()) do
-				if p:IsA("BasePart") and not p:IsA("VehicleSeat") then
-					local vol = p.Size.X * p.Size.Y * p.Size.Z
-					if vol > bestVol then bestVol = vol; best = p end
-				end
-			end
-			return best
-		end
-
-		local function getMovement()
-			local global = RS:FindFirstChild("Global")
-			if not global then return nil end
-			local ok, Global = pcall(require, global)
-			if not ok or not Global then return nil end
-			if type(Global.getLocalShipFromPlayer) ~= "function" then return nil end
-			local ok2, shipData = pcall(Global.getLocalShipFromPlayer, LP)
-			if not ok2 or not shipData then return nil end
-			return shipData.Movement
-		end
-
-		local forceAccel = false
-		local function isAccelerating()
-			if forceAccel then return true, "forçado" end
-			if UIS:IsKeyDown(Enum.KeyCode.W) then return true, "W" end
-			if UIS:IsKeyDown(Enum.KeyCode.Up) then return true, "Up" end
-			if seat then
-				local ok, tf = pcall(function() return seat.ThrottleFloat end)
-				if ok and tf and tf > 0.1 then return true, "ThrottleFloat" end
-				local ok2, t = pcall(function() return seat.Throttle end)
-				if ok2 and t and t > 0 then return true, "Throttle" end
-			end
-			local mv = getMovement()
-			if mv then
-				local ok, th = pcall(function() return mv.Throttle end)
-				if ok and th and th > 0.1 then return true, "mvThrottle" end
-			end
-			return false, "-"
-		end
-
-		local function applySpeed()
-			if not hull or not hull.Parent then return end
-			local look = hull.CFrame.LookVector
-			local dir = Vector3.new(look.X, 0, look.Z)
-			if dir.Magnitude < 0.1 then return end
-			dir = dir.Unit
-
-			local curVel = hull.AssemblyLinearVelocity
-			hull.AssemblyLinearVelocity = Vector3.new(dir.X * mySpeed, curVel.Y, dir.Z * mySpeed)
-
-			if speedBV and speedBV.Parent then
-				speedBV.Velocity = dir * mySpeed
-			end
-
-			local mv = getMovement()
-			if mv then
-				pcall(function()
-					if typeof(mv.Velocity) == "Instance" then
-						mv.Velocity.Value = mySpeed
-					else
-						mv.Velocity = mySpeed
+				if on and ac then
+					if joyAc ~= ac then
+						if rawget(ac, "GetMoveVector") ~= nil then return end -- outro módulo (Marítimo) já controla o joystick
+						local classFn = ac.GetMoveVector
+						ac.GetMoveVector = function(self, ...)
+							local v = classFn(self, ...)
+							if v.Z > 0.1 then return v end -- dando ré: respeita
+							return Vector3.new(v.X, 0, -1)
+						end
+						joyAc = ac
 					end
-				end)
-			end
-		end
-
-		-- ===== HOOK no Movement.update =====
-		local function installHook()
-			local mv = getMovement()
-			if not mv then return false end
-			if hookedMovement == mv then return true end
-			if hookedMovement and originalUpdate then
-				pcall(function() hookedMovement.update = originalUpdate end)
-			end
-			if type(mv.update) ~= "function" then return false end
-
-			originalUpdate = mv.update
-			hookedMovement = mv
-
-			mv.update = function(self, dt)
-				local okOrig, errOrig = pcall(originalUpdate, self, dt)
-				if not okOrig then warn("[AetherisBoat] original update error:", errOrig) end
-
-				if enabled and accelerating and hull and hull.Parent then
-					if mySpeed > 0 then
-						applySpeed()
-					end
+				elseif joyAc then
+					pcall(function() joyAc.GetMoveVector = nil end)
+					joyAc = nil
 				end
-			end
-			return true
+			end)
 		end
-
-		local function removeHook()
-			if hookedMovement and originalUpdate then
-				pcall(function() hookedMovement.update = originalUpdate end)
-				hookedMovement = nil
-				originalUpdate = nil
-			end
+		local function newBoostSet(on)
+			if newBoost == on then return end
+			newBoost = on
+			local m = newBoatInput()
+			if m and m.setBoostPressed then pcall(m.setBoostPressed, on) end
 		end
-
-		-- ===== ATTACH / CLEAR =====
-		local function clearMods()
-			if speedBV then speedBV:Destroy(); speedBV = nil end
-			if hullBP then hullBP:Destroy(); hullBP = nil end
-			currentBoat, hull, seat = nil, nil, nil
-			origHeightY = nil
-			baseYCaptured = false
-			sampleYSum, sampleYCount = 0, 0
-			mySpeed = 0
-			accelerating = false
+		local function newRelease()
+			newPatch(false)
+			newBoostSet(false)
 		end
-
-		local function attachMods(boat)
-			hull = getHull(boat)
-			seat = boat:FindFirstChildWhichIsA("VehicleSeat")
-			if not hull then return false end
-
-			if speedBV then speedBV:Destroy() end
-			speedBV = Instance.new("BodyVelocity")
-			speedBV.Name = "BoatModSpeed"
-			speedBV.MaxForce = Vector3.new(1e10, 0, 1e10)
-			speedBV.P = 1e6
-			speedBV.Velocity = Vector3.zero
-			speedBV.Parent = hull
-
-			if hullBP then hullBP:Destroy() end
-			hullBP = Instance.new("BodyPosition")
-			hullBP.Name = "BoatModHeight"
-			hullBP.MaxForce = Vector3.new(0, 1e9, 0)
-			hullBP.P = 1e6
-			hullBP.D = 1e5
-			hullBP.Position = hull.Position
-			hullBP.Parent = hull
-
-			baseYCaptured = false
-			sampleYSum, sampleYCount = 0, 0
-			sampleYStart = tick()
-			mySpeed = 0
-			accelerating = false
-
-			currentBoat = boat
-			installHook()
-			return true
-		end
-
-		-- ===== LOOPS =====
 		local function renderLoop()
 			if not enabled then return end
-			if not currentBoat then return end
-			if not hull or not hull.Parent then return end
-
-			accelerating, lastAccelSource = isAccelerating()
-
-			if accelerating then
-				mySpeed = math.min(mySpeed + ACCEL_PER_FRAME, MAX_SPEED)
-				applySpeed()
-			else
-				mySpeed = math.max(mySpeed - 40, 0)
-				if mySpeed > 0 then
-					applySpeed()
-				end
+			if newDriving() then
+				newPatch(true)
+				newBoostSet(true)
+			elseif joyAc or newBoost then
+				newRelease()
 			end
 		end
-
-		local function heartbeatLoop()
-			if not enabled then return end
-
-			local boat = getPlayerBoat()
-			if not boat then
-				if currentBoat then clearMods() end
-				return
-			end
-
-			if boat ~= currentBoat then
-				clearMods()
-				attachMods(boat)
-				return
-			end
-
-			if not hull or not hull.Parent then
-				clearMods()
-				return
-			end
-
-			if not baseYCaptured then
-				sampleYSum = sampleYSum + hull.Position.Y
-				sampleYCount = sampleYCount + 1
-				if tick() - sampleYStart > 1 then
-					origHeightY = sampleYSum / math.max(sampleYCount, 1)
-					baseYCaptured = true
-				end
-			end
-
-			if baseYCaptured and heightOffset ~= 0 then
-				local targetY = origHeightY + heightOffset
-				local cf = hull.CFrame
-				local newY = cf.Position.Y + (targetY - cf.Position.Y) * 0.5
-				hull.CFrame = CFrame.new(Vector3.new(cf.Position.X, newY, cf.Position.Z)) * (cf - cf.Position)
-				if hullBP and hullBP.Parent then
-					hullBP.Position = Vector3.new(hull.Position.X, targetY, hull.Position.Z)
-				end
-			elseif hullBP and heightOffset == 0 and baseYCaptured then
-				hullBP.Position = Vector3.new(hull.Position.X, origHeightY, hull.Position.Z)
-			end
-		end
-
 		local function startLoop()
-			if heartbeatConn then return end
 			pcall(function() RunService:UnbindFromRenderStep(renderName) end)
-			RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 10, function(dt)
-				local ok, err = pcall(renderLoop, dt)
+			RunService:BindToRenderStep(renderName, Enum.RenderPriority.Camera.Value + 10, function()
+				local ok, err = pcall(renderLoop)
 				if not ok then warn("[AetherisBoat render]", err) end
 			end)
-			heartbeatConn = RunService.Heartbeat:Connect(function()
-				local ok, err = pcall(heartbeatLoop)
-				if not ok then warn("[AetherisBoat heartbeat]", err) end
-			end)
 		end
-
 		local function stopLoop()
 			pcall(function() RunService:UnbindFromRenderStep(renderName) end)
-			if heartbeatConn then heartbeatConn:Disconnect(); heartbeatConn = nil end
-			removeHook()
-			clearMods()
+			newRelease()
 		end
 
-		-- ===== API PÚBLICA =====
 		AetherisBoat = {
 			setEnabled = function(state)
 				state = state == true
@@ -9736,22 +9546,8 @@ function showMainPanel()
 				if enabled then startLoop() else stopLoop() end
 			end,
 			isEnabled = function() return enabled end,
-			setMaxSpeed = function(v) MAX_SPEED = math.max(tonumber(v) or MAX_SPEED, 1) end,
-			setAccel = function(v) ACCEL_PER_FRAME = math.max(tonumber(v) or ACCEL_PER_FRAME, 1) end,
-				setForceAccel = function(v) forceAccel = v == true end,
-			setHeight = function(v) heightOffset = tonumber(v) or 0 end,
 			getStatus = function()
-				local boat = getPlayerBoat()
-				return {
-					enabled = enabled,
-					boatName = boat and boat.Name or nil,
-					attached = currentBoat ~= nil and hull ~= nil,
-					speed = mySpeed,
-					maxSpeed = MAX_SPEED,
-					accelerating = accelerating,
-					source = lastAccelSource,
-					height = heightOffset,
-				}
+				return {enabled = enabled, newSystem = enabled and newDriving() ~= nil}
 			end,
 		}
 		screenGui.Destroying:Connect(function() AetherisBoat.setEnabled(false) end)
@@ -9762,9 +9558,6 @@ function showMainPanel()
 		local secBoat = createSection(pages["Misc"], "Modificar Barco", {Image = "rbxassetid://75826463279777", Offset = Vector2.new(0, 0), RectSize = Vector2.new(0, 0)})
 
 		addToggle(secBoat, "Acelerar Barco", function(state) AetherisBoat.setEnabled(state) end, false)
-		addSlider(secBoat, "Velocidade máx", 100, 300, 260, function(v) AetherisBoat.setMaxSpeed(v) end, 0, " studs/s")
-		addSlider(secBoat, "Aceleração (por frame)", 5, 100, 20, function(v) AetherisBoat.setAccel(v) end, 0, "")
-		addSlider(secBoat, "Altura sobre a água", 0, 150, 0, function(v) AetherisBoat.setHeight(v) end, 0, " studs")
 
 		-- status do barco: uma linha minúscula
 		local infoLabel = Instance.new("TextLabel")
@@ -9790,9 +9583,9 @@ function showMainPanel()
 				if not st.enabled then
 					infoLabel.Text = "💤 Desligado"
 					infoLabel.TextColor3 = Color3.fromRGB(150, 150, 180)
-				elseif st.boatName and st.attached then
-					infoLabel.Text = string.format("🚤 %s · ⚡ %.0f / %.0f · Alt %+d", st.boatName, st.speed, st.maxSpeed, st.height)
-					infoLabel.TextColor3 = st.accelerating and Color3.fromRGB(100, 255, 150) or Color3.fromRGB(200, 200, 200)
+				elseif st.newSystem then
+					infoLabel.Text = "🚤 Sistema novo: acelerador fixo + boost (máx. definido pelo servidor)"
+					infoLabel.TextColor3 = Color3.fromRGB(100, 255, 150)
 				else
 					infoLabel.Text = "🚤 Entre em um barco"
 					infoLabel.TextColor3 = Color3.fromRGB(255, 200, 100)
@@ -14987,16 +14780,6 @@ end
 							AetherisNotify(any and "Barcos do vendedor lidos: veja o dropdown." or "Não achei barcos na tela do vendedor (veja o F9).", Color3.fromRGB(150, 220, 255), 4)
 						end
 					end
-					-- movimento do barco a cada frame (como o Modificar Barco): velocidade horizontal + Throttle + Movement.Velocity do jogo
-					local function shipMovement()
-						local mv
-						pcall(function()
-							local G = require(RS:FindFirstChild("Global"))
-							local ship = G.getLocalShipFromPlayer and G.getLocalShipFromPlayer(player)
-							mv = ship and ship.Movement
-						end)
-						return mv
-					end
 					-- "joystick pra frente" sem teclado virtual: o jogo lê o movimento do PlayerModule (ControlModule) e dele sai o ThrottleFloat do assento.
 					-- Troca o GetMoveVector do controle ativo (teclado/joystick) por "frente" enquanto o Marítimo navega, e devolve o original ao parar.
 					local function joyForce(on)
@@ -15028,7 +14811,7 @@ end
 							pcall(function() game:GetService("VirtualInputManager"):SendKeyEvent(false, Enum.KeyCode.W, false, game) end)
 						end
 					end
-					-- a velocidade e a altura vêm do "Modificar Barco" (AetherisBoat): aqui só gira o casco e segura o Throttle
+					-- sistema novo: dirige pelo joystick (frente + giro) e liga o boost
 					local function applyDrive()
 						local d = M.driveDir
 						local boat = M.boat
@@ -15072,98 +14855,9 @@ end
 							end
 							return
 						end
-						if d then
-							if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) M.brakeBV = nil end
-							-- velocidade do Marítimo passa da padrão do barco: o "Modificar Barco" usa exatamente a velocidade pedida (aceleração alta)
-							if AetherisBoat and M.driveSpeed and (M.lastMax ~= M.driveSpeed or not M.accelSet) then
-								M.lastMax, M.accelSet = M.driveSpeed, true
-								pcall(AetherisBoat.setMaxSpeed, M.driveSpeed)
-								pcall(AetherisBoat.setAccel, 80)
-								pcall(AetherisBoat.setEnabled, true)
-							end
-							-- diagnóstico do "Modificar Barco" no HUD (se não passar da velocidade padrão, este texto diz o motivo)
-							if tick() - (M.modDiagT or 0) > 0.5 then
-								M.modDiagT = tick()
-								pcall(function()
-									local st = AetherisBoat.getStatus()
-									if not st.enabled then AetherisBoat.setEnabled(true) end
-									AetherisHud.set("Barco (mod)", (st.attached and "anexado" or "NÃO anexado") .. " · vel " .. math.floor(st.speed or 0) .. "/" .. math.floor(st.maxSpeed or 0) .. " · acel " .. tostring(st.accelerating) .. " (" .. tostring(st.source) .. ")")
-								end)
-							end
-							-- sem sinais para o JOGO (com joystick/acelerador o jogo segura a velocidade padrão); só liga a aceleração DENTRO do "Modificar Barco",
-							-- que é o mesmo estado de "soltou o joystick": o mod anda sozinho na velocidade escolhida
-							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, true) end
-							local pos = hull.Position
-							pcall(function() hull.CFrame = hull.CFrame:Lerp(CFrame.lookAt(pos, pos + d), 0.12) end)
-							-- motor próprio: empurra o casco na velocidade do slider (passa do limite do jogo), junto com o "Modificar Barco"
-							pcall(function()
-								local spd = M.driveSpeed or M.speed or 120
-								local lk = hull.CFrame.LookVector
-								local fl = Vector3.new(lk.X, 0, lk.Z)
-								if fl.Magnitude < 0.05 then return end
-								local vel = fl.Unit * spd
-								if not M.driveBV or M.driveBV.Parent ~= hull then
-									if M.driveBV then pcall(function() M.driveBV:Destroy() end) end
-									local bv = Instance.new("BodyVelocity")
-									bv.Name = "AetherisMarDrive"
-									bv.MaxForce = Vector3.new(1e10, 0, 1e10)
-									bv.P = 1e6
-									bv.Parent = hull
-									M.driveBV = bv
-								end
-								M.driveBV.Velocity = vel
-								local mb = hull:FindFirstChild("BoatModSpeed")
-								if mb then mb.Velocity = vel end
-								local cv = hull.AssemblyLinearVelocity
-								hull.AssemblyLinearVelocity = Vector3.new(vel.X, cv.Y, vel.Z)
-								local mv = M.mvCache
-								if not mv or tick() - (M.mvAt or 0) > 1 then
-									M.mvAt = tick()
-									M.mvCache = shipMovement()
-									mv = M.mvCache
-								end
-								if mv then
-									if typeof(mv.Velocity) == "Instance" then mv.Velocity.Value = spd else mv.Velocity = spd end
-								end
-							end)
-						else
-							if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
-							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
-							M.kicked = false
-							joyForce(false)
-							M.releaseW()
-							-- parado: zera o acelerador toda hora (assento + Movement do jogo), senão o "Modificar Barco" continua acelerando
-							if seat then pcall(function() seat.Throttle = 0 seat.ThrottleFloat = 0 end) end
-							if tick() - (M.mvAt or 0) > 1 then
-								M.mvAt = tick()
-								M.mvCache = shipMovement()
-							end
-							if M.mvCache then
-								pcall(function()
-									M.mvCache.Throttle = 0
-									if typeof(M.mvCache.Velocity) == "Instance" then M.mvCache.Velocity.Value = 0 else M.mvCache.Velocity = 0 end
-								end)
-							end
-							-- freio forte: BodyVelocity parada no casco segura o barco, mesmo que o jogo ou o "Modificar Barco" tentem andar
-							if not M.brakeBV or M.brakeBV.Parent ~= hull then
-								if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) end
-								local bb = Instance.new("BodyVelocity")
-								bb.Name = "AetherisMarBrake"
-								bb.MaxForce = Vector3.new(1e10, 0, 1e10)
-								bb.P = 1e6
-								bb.Velocity = Vector3.zero
-								bb.Parent = hull
-								M.brakeBV = bb
-							end
-							if M.driveWas or M.braking then
-								M.braking = true
-								pcall(function()
-									local v = hull.AssemblyLinearVelocity
-									hull.AssemblyLinearVelocity = Vector3.new(v.X * 0.85, v.Y, v.Z * 0.85)
-								end)
-								if hull.AssemblyLinearVelocity.Magnitude < 3 then M.braking = false end
-							end
-						end
+						-- ainda não está dirigindo um barco: nada a fazer (limpa restos de versões antigas)
+						if M.brakeBV then pcall(function() M.brakeBV:Destroy() end) M.brakeBV = nil end
+						if M.driveBV then pcall(function() M.driveBV:Destroy() end) M.driveBV = nil end
 						M.driveWas = d ~= nil
 					end
 					local function stopBoat()
@@ -15223,10 +14917,6 @@ end
 						local hull = hullOf(boat)
 						if not hull then return end
 						M.driveDir, M.driveSpeed = dir, speed
-						if M.modPaused then
-							M.modPaused = false
-							if AetherisBoat then pcall(AetherisBoat.setEnabled, true) end
-						end
 					end
 					-- distância livre à frente: só conta o mapa/terreno (ignora barcos, jogadores e monstros)
 					local function rayDist(boat, dir, maxd)
@@ -15496,22 +15186,10 @@ end
 							setTargets(false)
 							M.driveDir = nil
 							pcall(applyDrive)
-							if AetherisBoat and AetherisBoat.setForceAccel then pcall(AetherisBoat.setForceAccel, false) end
 							if M.joyForce then pcall(M.joyForce, false) end
 							if M.releaseW then pcall(M.releaseW) end
-							if AetherisBoat and M.prev then
-								pcall(function()
-									AetherisBoat.setHeight(M.prev.height or 0)
-									AetherisBoat.setMaxSpeed(M.prev.maxSpeed or 260)
-									AetherisBoat.setAccel(20)
-									M.accelSet, M.lastMax = false, nil
-									AetherisBoat.setEnabled(M.prev.enabled)
-								end)
-								M.prev = nil
-							end
 							dropBV()
 							AetherisHud.clear("Marítimo")
-							pcall(function() AetherisHud.clear("Barco (mod)") end)
 							return
 						end
 						M.heading, M.fightingType, M.fightSince = nil, nil, nil
@@ -15519,15 +15197,6 @@ end
 						M.contChecked = false
 						M.base, M.turnUntil, M.stuckPos, M.stuckT, M.wasSailing = nil, nil, nil, nil, false
 						MP.trail, MP.lastPos = {}, nil
-						if AetherisBoat then
-							pcall(function()
-								local st = AetherisBoat.getStatus()
-								M.prev = {enabled = st.enabled, height = st.height, maxSpeed = st.maxSpeed}
-								AetherisBoat.setMaxSpeed(M.speed)
-								AetherisBoat.setHeight(M.height)
-								AetherisBoat.setEnabled(true)
-							end)
-						end
 						status("iniciando")
 						task.spawn(function()
 							local fleeUntil = 0
@@ -15659,10 +15328,6 @@ end
 													if reached then
 														status("nível " .. lvTxt .. ": esperando monstros")
 														stopBoat()
-														if AetherisBoat and not M.modPaused then
-															M.modPaused = true
-															pcall(AetherisBoat.setEnabled, false)
-														end
 														pcall(function() hull.AssemblyLinearVelocity = Vector3.new(0, hull.AssemblyLinearVelocity.Y, 0) end)
 													else
 														status("navegando: " .. lvTxt .. " → " .. (goal == 99 and "∞" or goal) .. " · " .. math.floor(M.dist or 0) .. " studs")
@@ -15699,10 +15364,6 @@ end
 															M.turnUntil = tick() + 3
 														end
 														M.wasSailing = true
-														if M.modPaused then
-															M.modPaused = false
-															pcall(AetherisBoat.setEnabled, true)
-														end
 														sail(boat, M.heading, M.speed)
 													end
 												end
@@ -16157,14 +15818,7 @@ table.insert(o, {label = lab, value = b[1]})
 						end)
 						addSlider(sec, "Marítimo: altura sobre o monstro", 15, 300, 45, function(v) M.fh = v end, 0, " studs")
 						addSlider(sec, "Marítimo: altura (Sea Beast / Terrorshark)", 15, 300, 100, function(v) M.fhBig = v end, 0, " studs")
-						addSlider(sec, "Marítimo: velocidade do barco", 40, 300, 120, function(v)
-							M.speed = v
-							if M.on and AetherisBoat then pcall(AetherisBoat.setMaxSpeed, v) end
-						end, 0)
-						addSlider(sec, "Marítimo: altura do barco sobre a água", 0, 150, 0, function(v)
-							M.height = v
-							if M.on and AetherisBoat then pcall(AetherisBoat.setHeight, v) end
-						end, 0, " studs")
+						M.speed = M.speed or 120 -- referência interna; a velocidade real é a do servidor
 						local function mkBtn(text, fn)
 							local rb = Instance.new("TextButton")
 							pcall(AetherisBtnStyle, rb)
@@ -21193,14 +20847,41 @@ table.insert(o, {label = lab, value = b[1]})
 						end
 					end
 					local wanted = tostring(fruitRollBoxName):lower():gsub("gacha", "")
+					local patterns = {"gacha", "ziole"}
+					if wanted ~= "" then patterns[#patterns + 1] = wanted:sub(1, 5) end
+					local skip = {workspace:FindFirstChild("Characters"), workspace:FindFirstChild("Enemies"), workspace:FindFirstChild("_WorldOrigin")}
+					local function skipped(o)
+						for _, f in ipairs(skip) do if f and o:IsDescendantOf(f) then return true end end
+						return false
+					end
+					local function hasPart(m) return m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true) end
 					local best
+					-- 1) por nome do modelo
 					for _, root in ipairs({workspace:FindFirstChild("NPCs"), workspace}) do
 						if root then
 							for _, o in ipairs(root:GetDescendants()) do
-								if o:IsA("Model") and wanted ~= "" and o.Name:lower():find(wanted:sub(1, 5), 1, true) then best = o break end
+								if o:IsA("Model") and not skipped(o) and hasPart(o) then
+									local ln = o.Name:lower()
+									for _, p in ipairs(patterns) do
+										if ln:find(p, 1, true) then best = o break end
+									end
+								end
+								if best then break end
 							end
 						end
 						if best then break end
+					end
+					-- 2) por texto do ProximityPrompt (ex.: "Gacha", "Roll", "Spin")
+					if not best then
+						for _, o in ipairs(workspace:GetDescendants()) do
+							if o:IsA("ProximityPrompt") and not skipped(o) then
+								local t = (o.ObjectText .. " " .. o.ActionText):lower()
+								if t:find("gacha", 1, true) or t:find("roll", 1, true) or t:find("spin", 1, true) then
+									local m = o:FindFirstAncestorOfClass("Model")
+									if m and hasPart(m) then best = m break end
+								end
+							end
+						end
 					end
 					return best and best.Name or nil, best
 				end
@@ -21213,6 +20894,17 @@ table.insert(o, {label = lab, value = b[1]})
 					if nn and nn:IsA("Model") then npcModel = nn end
 				end
 				warn("[Aetheris Gacha] NPC usado no Check: " .. tostring(npcName))
+				if not npcModel and not fruitRollState.npcPos then
+					local names = {}
+					local folder = workspace:FindFirstChild("NPCs")
+					if folder then
+						for _, o in ipairs(folder:GetChildren()) do
+							names[#names + 1] = o.Name
+							if #names >= 80 then break end
+						end
+					end
+					warn("[Aetheris Gacha] NPC do gacha NÃO encontrado. Modelos em workspace.NPCs: " .. (#names > 0 and table.concat(names, ", ") or "(pasta vazia ou inexistente)"))
+				end
 				-- posição do NPC (guarda a última conhecida para quando ele estiver fora do alcance do jogo)
 				local npcPos
 				if npcModel then
@@ -21251,6 +20943,12 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 
+				-- o diálogo do jogo avisa o servidor que você falou com o NPC (Remotes.OnTalkToNPC) antes de qualquer compra
+				local function talkNpc()
+					if npcModel and npcModel.Parent then
+						pcall(function() ReplicatedStorage.Remotes.OnTalkToNPC:FireServer(npcModel) end)
+					end
+				end
 				local function buy()
 					return pcall(function()
 						return gachaRemoteFunction:InvokeServer({Context = "Purchase", BoxName = fruitRollBoxName})
@@ -21262,6 +20960,7 @@ table.insert(o, {label = lab, value = b[1]})
 					local farAway = fruitRollState.GoToNpc and npcPos and hrp and (hrp.Position - npcPos).Magnitude > 12
 					-- perto o bastante (ou viagem desligada): tenta comprar aqui mesmo
 					if not farAway then
+						talkNpc()
 						local okCheck, chk = pcall(function()
 							return gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName})
 						end)
@@ -21312,12 +21011,14 @@ table.insert(o, {label = lab, value = b[1]})
 									local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
 									npcPos = r and r.Position or m:GetPivot().Position
 									fruitRollState.npcPos = npcPos
+									npcModel = m
 								end
 								for _, d in ipairs({3, 1.5, 0.5}) do
 									if not hrp.Parent or humanoid.Health <= 0 then break end
 									local target = npcPos + dir * d
 									pcall(function() character:PivotTo(CFrame.lookAt(Vector3.new(target.X, npcPos.Y, target.Z), Vector3.new(npcPos.X, npcPos.Y, npcPos.Z))) end)
 									task.wait(0.5)
+									talkNpc()
 									pcall(function() gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName}) end)
 									invoked, response, errorInfo = buy()
 									warn("[Aetheris Gacha] Purchase (a " .. tostring(d) .. " studs do NPC) -> " .. tostring(invoked) .. " " .. dump(response, 2) .. " " .. dump(errorInfo, 2))
@@ -21342,6 +21043,9 @@ table.insert(o, {label = lab, value = b[1]})
 						end
 					end
 				end
+				if not blocked and fruitRollState.GoToNpc and not npcPos and not (invoked and response) then
+					blocked = "NPC do gacha não encontrado (veja o F9: [Aetheris Gacha])"
+				end
 				if blocked then
 					resultMessage = blocked
 				else
@@ -21365,6 +21069,14 @@ table.insert(o, {label = lab, value = b[1]})
 		local statusPrefix = succeeded and "Sucesso: " or "Falha: "
 		local statusColor = succeeded and Color3.fromRGB(105, 220, 145) or Color3.fromRGB(255, 125, 125)
 		setFruitRollStatus(statusPrefix .. tostring(resultMessage), statusColor)
+		if not succeeded and AetherisNotify then
+			fruitRollState.lastNotify = fruitRollState.lastNotify or {}
+			local key = tostring(resultMessage)
+			if os.clock() - (fruitRollState.lastNotify[key] or -999) > 30 then
+				fruitRollState.lastNotify[key] = os.clock()
+				pcall(AetherisNotify, "Roletar fruta: " .. key, Color3.fromRGB(255, 125, 125), 4)
+			end
+		end
 		return succeeded, resultMessage
 	end
 
@@ -21386,7 +21098,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 	end
 
-	addToggle(secFrutaAction, "Voar até o NPC, comprar e voltar", function(state) fruitRollState.GoToNpc = state end, true, "Ir até o NPC se o servidor recusar")
+	addToggle(secFrutaAction, "Voar até o NPC, comprar e voltar", function(state) fruitRollState.GoToNpc = state end, true)
 	addToggle(secFrutaAction, "Auto Roletar Frutas", function(state)
 		setAutoFruitRoll(state)
 	end, false)
