@@ -1552,6 +1552,7 @@ do
 		{"Comprar isca agora", "Buy bait now"},
 		{"Comprando isca…", "Buying bait…"},
 		{"Ajustar Aim Assist do jogo (armas)", "Adjust game Aim Assist (guns)"},
+		{"Raio do mouse do jogo (hook)", "Game mouse ray (hook)"},
 		{"Voar até o NPC, comprar e voltar", "Fly to the NPC, buy and come back"},
 		{"Isca", "Bait"},
 		{"Conta", "Account"},
@@ -19242,7 +19243,7 @@ table.insert(o, {label = lab, value = b[1]})
 					friends = true, allies = true,
 					target = nil, tpart = nil, pos = nil, sx = 0, sy = 0, name = "", dist = 0,
 					hooked = false, conn = nil, last = 0,
-					method = "GameRay", lead = false, leadTime = 0.15, cursorSaved = nil,
+					method = "Camera", lead = false, leadTime = 0.15, cursorSaved = nil,
 					skillsOnly = true, windowUntil = 0, exemptUntil = 0, touch = false, inputConn = nil, inputEnd = nil,
 				}
 				-- A mira só vale logo depois de uma skill/ataque (Z X C V F, clique ou toque); movimento como Soru/Dash/TP
@@ -19513,6 +19514,8 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 
+				-- só os métodos "Mouse do jogo", "Mouse + Aim Assist" e "Raio" precisam de hook; Aim Assist, AAIM, Câmera e Cursor não instalam nada
+				S.needsHook = function(m) return m == "GameRay" or m == "AssistMouse" or m == "Default" or m == "Full" end
 				local lastStatus = 0
 				addToggle(sec, "Silent Aim Universal", function(state)
 					AetherisSilentOn = state
@@ -19528,7 +19531,7 @@ table.insert(o, {label = lab, value = b[1]})
 						st.TextColor3 = Color3.fromRGB(150, 150, 180)
 						return
 					end
-					if not installHooks() and S.method ~= "Assist" and S.method ~= "AAIM" then
+					if S.needsHook(S.method) and not installHooks() then
 						S.on = false
 						st.Text = "❌ Executor sem hookmetamethod"
 						st.TextColor3 = Color3.fromRGB(255, 120, 120)
@@ -19582,6 +19585,16 @@ table.insert(o, {label = lab, value = b[1]})
 						end
 					end)
 				end, false)
+				simpleDD(sec, "Método: ", {{"Camera", "Girar câmera"}, {"Cursor", "Cursor real"}, {"Assist", "Aim Assist do jogo (sem hook)"}, {"AAIM", "AAIM do jogo (só players)"}, {"AssistMouse", "Mouse do jogo + Aim Assist (recomendado)"}, {"GameRay", "Raio do mouse do jogo (hook)"}}, "Camera", 3,
+					function(v)
+						S.method = v
+						S.assistAt = 0
+						if S.on and S.needsHook(v) and not S.hooked then
+							if not installHooks() then
+								note("Seu executor não suporta hookmetamethod", Color3.fromRGB(255, 120, 120))
+							end
+						end
+					end, "Silent: método", function() return S.method end)
 				simpleDD(sec, "Alvos: ", {{"Both", "Players e NPCs"}, {"Players", "Só players"}, {"NPC", "Só NPCs"}}, "Both", 3,
 					function(v) S.targets = v end, "Silent: alvos", function() return S.targets end)
 				simpleDD(sec, "Prioridade: ", {{"Mouse", "Mais perto da mira"}, {"Near", "Mais perto de mim"}, {"Health", "Menor vida"}}, "Mouse", 3,
