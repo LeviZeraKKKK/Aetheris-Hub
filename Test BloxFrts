@@ -20794,6 +20794,8 @@ table.insert(o, {label = lab, value = b[1]})
 		LastResult = nil,
 		GoToNpc = true,
 	}
+	-- Última posição conhecida do NPC (só na memória, durante a sessão)
+	local function saveNpcPos(v) fruitRollState.npcPos = v end
 	local gachaRemoteFunction = nil
 	local rollStatusLabel = nil
 	local function setFruitRollStatus(message, color)
@@ -20879,6 +20881,106 @@ table.insert(o, {label = lab, value = b[1]})
 		return leg(Vector3.new(p.X, cruise, p.Z)) and leg(Vector3.new(goal.X, cruise, goal.Z)) and leg(goal)
 	end
 
+	-- Procura a posição do NPC nos dados do próprio jogo (ele só aparece no mapa quando você está perto).
+	local function discoverNpcPos(pats)
+		-- a) NPCManager do jogo: guarda todos os NPCs, inclusive os escondidos pela distância (CullingDistance 500)
+		do
+			local okM, mgr = pcall(function() return require(ReplicatedStorage.NPCManager) end)
+			if okM and type(mgr) == "table" and mgr.getNPCsByName then
+				local names = {"Blox Fruit Gacha"}
+				local okL, list = pcall(function() return require(ReplicatedStorage.NPCManager.NPCList).List end)
+				if okL and type(list) == "table" then
+					for n in pairs(list) do
+						local ln = tostring(n):lower()
+						if n ~= "Blox Fruit Gacha" and ln:find("gacha", 1, true)
+							and not (ln:find("party", 1, true) or ln:find("halloween", 1, true) or ln:find("valentine", 1, true)) then
+							names[#names + 1] = n
+						end
+					end
+				end
+				for _, n in ipairs(names) do
+					local okN, objs = pcall(mgr.getNPCsByName, n)
+					if okN and type(objs) == "table" then
+						for _, o in pairs(objs) do
+							local okG, model = pcall(function() return o:getModel() end)
+							if okG and model then
+								local okP, cf = pcall(function() return model:GetPivot() end)
+								if okP then return cf.Position, "NPCManager (" .. n .. ")", n, model end
+							end
+						end
+					end
+				end
+			end
+		end
+		local function match(str)
+			str = tostring(str):lower()
+			for _, p in ipairs(pats) do if str:find(p, 1, true) then return true end end
+			return false
+		end
+		local function posOf(v)
+			if typeof(v) == "Vector3" then return v end
+			if typeof(v) == "CFrame" then return v.Position end
+		end
+		-- a) valores, atributos e modelos guardados no ReplicatedStorage
+		for _, o in ipairs(ReplicatedStorage:GetDescendants()) do
+			if match(o.Name) then
+				if o:IsA("Vector3Value") then return o.Value, "ReplicatedStorage." .. o:GetFullName() end
+				if o:IsA("CFrameValue") then return o.Value.Position, "ReplicatedStorage." .. o:GetFullName() end
+				for _, v in pairs(o:GetAttributes()) do
+					local q = posOf(v)
+					if q then return q, "atributo de " .. o:GetFullName() end
+				end
+				if o:IsA("BasePart") or o:IsA("Model") then
+					local okP, pv = pcall(function() return o:GetPivot().Position end)
+					if okP and pv.Magnitude > 50 then return pv, o:GetFullName() end
+				end
+			end
+		end
+		-- b) módulos de dados do jogo (npc, gacha, location, marker...)
+		local visited, count = {}, 0
+		local function walk(t, depth, hint)
+			if visited[t] or depth < 0 or count > 8000 then return nil end
+			visited[t] = true
+			count += 1
+			local related = hint
+			if not related then
+				for k, v in pairs(t) do
+					if (type(k) == "string" and match(k)) or (type(v) == "string" and match(v)) then related = true break end
+				end
+			end
+			if related then
+				for _, v in pairs(t) do
+					local q = posOf(v)
+					if q then return q end
+				end
+			end
+			for k, v in pairs(t) do
+				if type(v) == "table" then
+					local r = walk(v, depth - 1, type(k) == "string" and match(k))
+					if r then return r end
+				end
+			end
+			return nil
+		end
+		local modPats = {"npc", "gacha", "ziole", "location", "marker", "waypoint"}
+		for _, m in ipairs(ReplicatedStorage:GetDescendants()) do
+			if m:IsA("ModuleScript") then
+				local ln = m.Name:lower()
+				for _, mp in ipairs(modPats) do
+					if ln:find(mp, 1, true) then
+						local okR, res = pcall(require, m)
+						if okR and type(res) == "table" then
+							local r = walk(res, 6, false)
+							if r then return r, "módulo " .. m:GetFullName() end
+						end
+						break
+					end
+				end
+			end
+		end
+		return nil
+	end
+
 	local function performFruitRoll()
 		if fruitRollState.Spinning then return false, "Uma roletagem já está em andamento" end
 		fruitRollState.Spinning = true
@@ -20910,6 +21012,9 @@ table.insert(o, {label = lab, value = b[1]})
 							if type(v) == "string" and tostring(k):lower():find("npc", 1, true) then return v end
 						end
 					end
+					local npcsFolder = workspace:FindFirstChild("NPCs")
+					local exact = npcsFolder and npcsFolder:FindFirstChild("Blox Fruit Gacha")
+					if exact and exact:IsA("Model") then return exact.Name, exact end
 					local wanted = tostring(fruitRollBoxName):lower():gsub("gacha", "")
 					local patterns = {"gacha", "ziole"}
 					if wanted ~= "" then patterns[#patterns + 1] = wanted:sub(1, 5) end
@@ -20974,11 +21079,45 @@ table.insert(o, {label = lab, value = b[1]})
 				if npcModel then
 					local r = npcModel:FindFirstChild("HumanoidRootPart") or npcModel.PrimaryPart
 					npcPos = r and r.Position or npcModel:GetPivot().Position
-					fruitRollState.npcPos = npcPos
+					saveNpcPos(npcPos)
 					if npcName then fruitRollState.npcName = npcName end
 				else
 					npcPos = fruitRollState.npcPos
 					npcName = npcName or fruitRollState.npcName
+				end
+
+				if not npcPos and okCfg and type(cfg) == "table" then
+					local function findPos(t, depth)
+						for k, v in pairs(t) do
+							local lk = tostring(k):lower()
+							if lk:find("npc", 1, true) or lk:find("pos", 1, true) or lk:find("loc", 1, true) or lk:find("cf", 1, true) then
+								if typeof(v) == "Vector3" then return v end
+								if typeof(v) == "CFrame" then return v.Position end
+							end
+							if type(v) == "table" and depth > 0 then
+								local r = findPos(v, depth - 1)
+								if r then return r end
+							end
+						end
+					end
+					npcPos = findPos(cfg, 3)
+					if npcPos then saveNpcPos(npcPos) end
+				end
+
+				if not npcPos then
+					local okD, dpos, dsrc, dname, dmodel = pcall(discoverNpcPos, {"gacha", "ziole"})
+					if okD and dpos then
+						npcPos = dpos
+						saveNpcPos(dpos)
+						if dname then
+							npcName = dname
+							fruitRollState.npcName = dname
+							if typeof(dmodel) == "Instance" then npcModel = dmodel end
+						end
+						warn("[Aetheris Gacha] posição do NPC achada em: " .. tostring(dsrc) .. " -> " .. tostring(dpos))
+					else
+						warn("[Aetheris Gacha] não achei a posição do NPC nos dados do jogo" .. (okD and "" or (": " .. tostring(dpos))))
+					end
 				end
 
 				-- 1) dinheiro suficiente?
@@ -21067,14 +21206,28 @@ table.insert(o, {label = lab, value = b[1]})
 								dir = Vector3.new(dir.X, 0, dir.Z)
 								dir = dir.Magnitude > 0.1 and dir.Unit or Vector3.new(0, 0, 1)
 								if (hrp.Position - npcPos).Magnitude > 6 then
-									fruitFly(hrp, humanoid, Vector3.new(npcPos.X + dir.X * 3, npcPos.Y, npcPos.Z + dir.Z * 3))
+									local flew = fruitFly(hrp, humanoid, Vector3.new(npcPos.X + dir.X * 3, npcPos.Y, npcPos.Z + dir.Z * 3))
+									if not flew or (hrp.Position - npcPos).Magnitude > 15 then
+										warn("[Aetheris Gacha] o voo não chegou no NPC (parou a " .. math.floor((hrp.Position - npcPos).Magnitude) .. " studs); teleportando direto")
+										pcall(function() character:PivotTo(CFrame.new(npcPos.X + dir.X * 3, npcPos.Y + 3, npcPos.Z + dir.Z * 3)) end)
+									end
 								end
-								task.wait(1.2) -- dá tempo do mapa carregar ao redor do NPC
+								-- o NPC só existe no mapa quando você está perto: espera ele carregar (até 4s)
+								local tWait = os.clock()
+								repeat
+									task.wait(0.5)
+									if not (npcModel and npcModel.Parent) then
+										local nm, mod = findNpc(nil)
+										if mod then npcName, npcModel = nm, mod end
+									end
+								until (npcModel and npcModel.Parent) or os.clock() - tWait > 4
+								warn("[Aetheris Gacha] chegou; NPC carregado: " .. tostring(npcModel and npcModel.Name))
+								task.wait(0.6)
 								local m = npcName and (workspace:FindFirstChild("NPCs") and workspace.NPCs:FindFirstChild(npcName, true) or workspace:FindFirstChild(npcName, true))
 								if m and m:IsA("Model") then
 									local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
 									npcPos = r and r.Position or m:GetPivot().Position
-									fruitRollState.npcPos = npcPos
+									saveNpcPos(npcPos)
 									npcModel = m
 								end
 								for _, d in ipairs({3, 1.5, 0.5}) do
@@ -21108,7 +21261,7 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 				if not blocked and fruitRollState.GoToNpc and not npcPos and not (invoked and response) then
-					blocked = "NPC do gacha não encontrado (veja o F9: [Aetheris Gacha])"
+					blocked = "Não achei a posição do NPC do gacha (veja o F9: [Aetheris Gacha])"
 				end
 				if blocked then
 					resultMessage = blocked
