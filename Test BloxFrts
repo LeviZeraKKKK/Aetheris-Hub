@@ -8195,6 +8195,18 @@ function showMainPanel()
 	do
 		local S = {enabled = false, loaded = false, bound = false, selecting = false, lastUse = 0, signal = nil}
 
+		-- HUD novo: o botão é uma tabela com setSelected(); o antigo era uma Instance.
+		local function setSel(button, v)
+			if not button then return end
+			pcall(function()
+				if type(button) == "table" and button.setSelected then
+					button.setSelected(v)
+				else
+					button:SetAttribute("Selected", v)
+				end
+			end)
+		end
+
 		local function handleAction(actionName, inputState, input)
 			local RS = ReplicatedStorage
 			local char = player.Character
@@ -8225,7 +8237,10 @@ function showMainPanel()
 			if not fired then return end
 			if not char:HasTag("Soru") then return end
 
-			local button = S.mobile:GetContextButton(actionName)
+			local button = nil
+			pcall(function()
+				if S.mobile.IsInitialized ~= false then button = S.mobile:GetContextButton(actionName) end
+			end)
 			local isMouse = input.UserInputType == Enum.UserInputType.MouseButton1
 
 			if isTouch or isMouse then
@@ -8233,10 +8248,10 @@ function showMainPanel()
 					task.wait()
 					S.selecting = false
 					Global.mobileSoru = false
-					if button then button:SetAttribute("Selected", false) end
+					setSel(button, false)
 					return
 				end
-				if button then button:SetAttribute("Selected", true) end
+				setSel(button, true)
 				S.selecting = true
 				Global.mobileSoru = true
 
@@ -8262,13 +8277,13 @@ function showMainPanel()
 				end
 
 				if S.selecting == false then
-					if button then button:SetAttribute("Selected", false) end
+					setSel(button, false)
 					return
 				end
 			end
 
 			S.selecting = false
-			if button then button:SetAttribute("Selected", false) end
+			setSel(button, false)
 			Global.mobileSoru = false
 
 			char = player.Character
@@ -8294,6 +8309,24 @@ function showMainPanel()
 				if char:FindFirstChild("DisableMovement") then return end
 			end
 			if char.Energy.Value < 10 then return end
+			if S.lightStep and S.attrCounter then
+				local okL, locked = pcall(function()
+					return S.lightStep.isActive(player) and S.attrCounter.active(char, "CastLock")
+				end)
+				if okL and locked then return end
+			end
+
+			if S.cave then
+				local party = player:GetAttribute(S.cave.PARTY)
+				if typeof(party) == "string" and not root:GetAttribute("PortaledToAnotherDimension") then
+					local cf0 = root.CFrame
+					local stop0 = (cf0 - cf0.p + target) + Vector3.new(0, root.Size.Y * 1.5, 0)
+					local ce = workspace:FindFirstChild("Map") and workspace.Map:FindFirstChild("CaveExploration")
+					local zone = ce and ce:FindFirstChild(party)
+					local okW, crosses = pcall(S.cave.crossesWall, zone, cf0.Position, stop0.Position)
+					if not zone or (okW and crosses) then return end
+				end
+			end
 
 			if not S.enabled and now - S.lastUse < cooldown then
 				local charges = humanoid:GetAttribute("SoruCharges")
@@ -8323,6 +8356,11 @@ function showMainPanel()
 				inRoom = true
 			end
 			if data:FindFirstChild("DevilFruit") and data.DevilFruit.Value == "Gravity-Gravity" then gravity = true end
+			local lightOn = false
+			if S.lightStep and not yeti and not inRoom then
+				local okL, act = pcall(S.lightStep.isActive, player)
+				lightOn = okL and act == true
+			end
 
 			if yeti and not player:GetAttribute("RedYeti") then
 				effect.new("Yeti.Transformed.FlashStep"):play({Stage = 1, Origin = root.Position, Root = root, StartCFrame = startCF, ID = seed})
@@ -8333,6 +8371,8 @@ function showMainPanel()
 				effect.new("ControlRework.Dodge"):play({Stage = 3, Root = root, Character = char, Humanoid = humanoid, EndCF = endCF, RaycastResult = rayResult})
 			elseif gravity then
 				effect.new("Gravity.Teleport"):play({Stage = 1, Origin = root.Position, Root = root, StartCFrame = startCF})
+			elseif lightOn then
+				pcall(S.lightStep.cast, char, startCF, endCF, seed)
 			elseif draco then
 				effect.new("DracoRace.Step"):play({ID = 1, CFrame = startCF, Character = char, player = player})
 			elseif not humanLevel and S.soruEffect then
@@ -8341,7 +8381,7 @@ function showMainPanel()
 
 			if seatUtil.isSeated(char) then return end
 			S.lastUse = now
-			root.CFrame = endCF
+			if not lightOn then root.CFrame = endCF end
 
 			if not S.enabled then
 				task.delay(1, function()
@@ -8350,7 +8390,7 @@ function showMainPanel()
 				end)
 			end
 
-			if not inRoom then
+			if not inRoom and not lightOn then
 				local speed = math.clamp((root.Velocity * Vector3.new(1, 0, 1)).Magnitude / 16, 1.1, 3.3)
 				if yeti and not player:GetAttribute("RedYeti") then
 					effect.new("Yeti.Transformed.FlashStep"):play({Stage = 2, Origin = root.Position, Root = root, EndCFrame = endCF})
@@ -8375,13 +8415,20 @@ function showMainPanel()
 
 		local function bindSoru()
 			local CAS = game:GetService("ContextActionService")
+			if S.mobile.BindContextButton then
+				local t0 = os.clock()
+				while not S.mobile.IsInitialized and os.clock() - t0 < 10 do task.wait(0.1) end
+			end
 			pcall(function() S.mobile:UnbindContextButton("BoundActionSoru") end)
 			pcall(function() CAS:UnbindAction("BoundActionSoru") end)
 			local okBtn, btn = pcall(function()
+				if S.mobile.BindContextButton then
+					return S.mobile:BindContextButton("BoundActionSoru", handleAction, Enum.KeyCode.R, Enum.KeyCode.ButtonR3)
+				end
 				return S.mobile:CreateContextButton("BoundActionSoru", handleAction, Enum.KeyCode.R, Enum.KeyCode.ButtonR3)
 			end)
 			if okBtn and btn then
-				btn:SetAttribute("NonToolButton", true)
+				if typeof(btn) == "Instance" then btn:SetAttribute("NonToolButton", true) end
 			else
 				CAS:BindAction("BoundActionSoru", handleAction, false, Enum.KeyCode.R, Enum.KeyCode.ButtonR3)
 			end
@@ -8411,7 +8458,11 @@ function showMainPanel()
 					local RS = ReplicatedStorage
 					S.effect = require(RS:WaitForChild("Effect", 5))
 					S.util = require(RS:WaitForChild("Util", 5))
-					S.mobile = require(RS.Controllers.UI.MobileUIController)
+					local ui = RS.Controllers.UI
+					S.mobile = require(ui:FindFirstChild("HUD") or ui.MobileUIController)
+					pcall(function() S.lightStep = require(RS.MovesetUtil.LightStep) end)
+					pcall(function() S.attrCounter = require(RS.Util.AttributeCounter) end)
+					pcall(function() S.cave = require(RS.Modules.CaveDungeon) end)
 					local shared = RS.EffectContainer:FindFirstChild("Shared")
 					S.soruEffect = (shared and shared:FindFirstChild("Soru")) and S.effect.new("Shared.Soru") or nil
 				end)
