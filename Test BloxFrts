@@ -7607,7 +7607,7 @@ function showMainPanel()
 			glow.BackgroundColor3 = currentThemeColor
 			glow.Parent = banner
 			local gg = Instance.new("UIGradient")
-			gg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.45, 0.92), NumberSequenceKeypoint.new(1, 1)})
+			gg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.45, 0.97), NumberSequenceKeypoint.new(1, 1)})
 			gg.Parent = glow
 			-- borda na cor do tema que vai sumindo para a direita
 			local bst = stroke(banner, currentThemeColor, 1)
@@ -7663,13 +7663,10 @@ function showMainPanel()
 			ar.AspectRatio = 1
 			ar.DominantAxis = Enum.DominantAxis.Height
 			ar.Parent = avatar
-			local ag = Instance.new("UIGradient")
-			ag.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.75), NumberSequenceKeypoint.new(0.6, 0.1), NumberSequenceKeypoint.new(1, 0)})
-			ag.Parent = avatar
 			banner:SetAttribute("AvatarReady", false)
 			avatar:GetPropertyChangedSignal("Image"):Connect(function()
 				if avatar.Image ~= "" then
-					TweenService:Create(avatar, TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageTransparency = 0, Position = UDim2.new(1, 8, 1.04, 0)}):Play()
+					TweenService:Create(avatar, TweenInfo.new(0.7, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {ImageTransparency = 0, Position = UDim2.new(1, -6, 1.02, 0)}):Play()
 				end
 			end)
 		end
@@ -7678,7 +7675,7 @@ function showMainPanel()
 			-- thumbnail do boneco
 			task.spawn(function()
 				local ok, image = pcall(function()
-					return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size150x150)
+					return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size420x420)
 				end)
 				local av = banner and banner:FindFirstChild("PlayerAvatar")
 				if ok and av then av.Image = image end
@@ -7694,15 +7691,14 @@ function showMainPanel()
 			halo.AnchorPoint = Vector2.new(0, 0.5)
 			halo.Position = UDim2.new(0, -4, 0.5, 0)
 			halo.Size = UDim2.new(0, 46, 0, 46)
-			halo.BackgroundColor3 = currentThemeColor
-			halo.BackgroundTransparency = 0.82
+			halo.BackgroundColor3 = Color3.fromRGB(8, 11, 20)
+			halo.BackgroundTransparency = 0
 			halo.BorderSizePixel = 0
 			halo.Parent = stack
 			round(halo, 23)
 			local hst = stroke(halo, currentThemeColor, 1)
-			hst.Transparency = 0.55
+			hst.Transparency = 0.6
 			themed(function(c)
-				halo.BackgroundColor3 = c
 				hst.Color = c
 			end)
 			local logo = Instance.new("ImageLabel")
@@ -13139,6 +13135,18 @@ function showMainPanel()
 					end
 					table.sort(result, function(a, b) return a.name < b.name end)
 				end
+				-- lembra dos spawns já vistos: com o streaming o spawn some da lista perto/longe dele, e isso fazia o boss
+				-- escolher outro destino (e voltar depois) em vez de parar em cima do boss
+				Q.spawnMemory = Q.spawnMemory or {}
+				local present = {}
+				for _, e in ipairs(result) do
+					present[e.name] = true
+					Q.spawnMemory[e.name] = e.pos
+				end
+				for name, pos in pairs(Q.spawnMemory) do
+					if not present[name] then table.insert(result, {name = name, pos = pos}) end
+				end
+				table.sort(result, function(a, b) return a.name < b.name end)
 				Q.spawnCache, Q.spawnCacheAt = result, now
 				return result
 			end
@@ -13294,6 +13302,16 @@ function showMainPanel()
 					return nil, nil
 				end
 				local now = tick()
+				-- já escolheu um boss: segue nele até matar/pular (não troca de destino no meio do caminho)
+				if Q.committed then
+					for _, e in ipairs(Q.scanSpawns()) do
+						if e.name == Q.committed and (Q.skip[e.name] or 0) <= now then
+							Q.allSkipped = false
+							return e.name, e.pos
+						end
+					end
+					Q.committed = nil
+				end
 				local best, bestPos, bestD, bestP
 				local function search(useSkip)
 					for _, e in ipairs(Q.scanSpawns()) do
@@ -13311,6 +13329,8 @@ function showMainPanel()
 					return nil, nil
 				end
 				Q.allSkipped = false
+				Q.committed = best
+				warn(("[Aetheris Boss] destino: %s (força %s)"):format(tostring(best), tostring(bestP)))
 				return best, bestPos
 			end
 
@@ -13609,7 +13629,7 @@ function showMainPanel()
 				Q.lastBoss = nil
 				Q.lastBossSeenAt = 0
 				Q.arrivedAt = nil
-				table.clear(Q.skip); Q.engagedSpawn = nil; Q.allSkipped = false
+				table.clear(Q.skip); Q.engagedSpawn = nil; Q.allSkipped = false; Q.committed = nil
 				Q.enableNoclip()
 				task.spawn(function()
 					while Q.enabled and Q.token == token and screenGui.Parent do
