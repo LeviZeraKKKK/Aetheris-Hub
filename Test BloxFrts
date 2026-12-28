@@ -4557,7 +4557,7 @@ function showMainPanel()
 	local tabs = {
 		{Name = "Info", Display = "Home", Image = "rbxassetid://7733960981", Offset = Vector2.new(0, 0), RectSize = Vector2.new(0, 0)},
 		{Name = "Player", Image = "rbxassetid://16898613044", Offset = Vector2.new(0, 869)},
-		{Name = "Auto", Display = "Automático", En = "Auto", Image = "rbxassetid://16898613869", Offset = Vector2.new(918, 906)},
+		{Name = "Auto", Display = "Automatically", En = "Automatically", Image = "rbxassetid://16898612819", Offset = Vector2.new(869, 98)},
 		{Name = "Combate", En = "Combat", Image = "rbxassetid://16898613777", Offset = Vector2.new(967, 759)},
 		{Name = "Farming", Image = "rbxassetid://16898613777", Offset = Vector2.new(918, 306)},
 		{Name = "Fruta", En = "Fruit", Image = "rbxassetid://16898612629", Offset = Vector2.new(563, 869)},
@@ -16597,7 +16597,7 @@ table.insert(o, {label = lab, value = b[1]})
 				E.mode = mode
 				E.token = E.token + 1
 				local my = E.token
-				E.raceState, E.raceAt, E.raceTries, E.raceActAt, E.raceTouched = nil, 0, 0, 0, {}
+				E.raceState, E.raceAt, E.raceTries, E.raceActAt, E.raceTouched, E.flowersOwned = nil, 0, 0, 0, {}, {}
 				E.wasRaid = false
 				E.raidPhase = "button"
 				E.raidEndAt = nil
@@ -17082,6 +17082,39 @@ table.insert(o, {label = lab, value = b[1]})
 			-- ===== Auto Race V2 (quest do Alquimista, Sea 2) =====
 			-- Estado vem do servidor: CommF_("Alchemist","1") -> -2 já feito | -1 falta dinheiro | 0 não começou | 1 juntando flores
 			-- | 2 flores prontas (pagar) | 5 não pode. "2" aceita a quest e "3" paga os $500.000.
+			-- flores que você já tem (Backpack/Character e inventário): essas são ignoradas
+			local function flowerIndex(name)
+				local n = tostring(name or ""):lower()
+				if not (n:find("flower", 1, true) or n:find("flor", 1, true)) then return nil end
+				if n:find("1", 1, true) or n:find("blue", 1, true) or n:find("azul", 1, true) then return 1 end
+				if n:find("2", 1, true) or n:find("red", 1, true) or n:find("vermelh", 1, true) then return 2 end
+				if n:find("3", 1, true) or n:find("yellow", 1, true) or n:find("amarel", 1, true) then return 3 end
+				return nil
+			end
+			local function scanFlowers(withInventory)
+				local own = E.flowersOwned or {}
+				for _, holder in ipairs({player.Character, player:FindFirstChild("Backpack")}) do
+					if holder then
+						for _, it in ipairs(holder:GetChildren()) do
+							local i = flowerIndex(it.Name)
+							if i then own[i] = true end
+						end
+					end
+				end
+				if withInventory and E.comm then
+					local ok, inv = pcall(function() return E.comm:InvokeServer("getInventory") end)
+					if ok and type(inv) == "table" then
+						for _, it in pairs(inv) do
+							if type(it) == "table" then
+								local i = flowerIndex(it.Name)
+								if i and (tonumber(it.Count or it.count or 1) or 1) > 0 then own[i] = true end
+							end
+						end
+					end
+				end
+				E.flowersOwned = own
+				return own
+			end
 			local function alchemistNpc()
 				local model
 				pcall(function()
@@ -17124,7 +17157,12 @@ table.insert(o, {label = lab, value = b[1]})
 					E.raceAt = tick()
 					local ok, v = pcall(function() return E.comm:InvokeServer("Alchemist", "1") end)
 					if ok then E.raceState = v end
+					scanFlowers(true)
+				else
+					scanFlowers(false)
 				end
+				local own = E.flowersOwned or {}
+				local allOwned = own[1] and own[2] and own[3]
 				local st = E.raceState
 				if st == nil then say.race("⏳ Consultando o Alquimista...", Color3.fromRGB(190, 190, 230)) return end
 				if st == -2 then
@@ -17147,7 +17185,7 @@ table.insert(o, {label = lab, value = b[1]})
 					finish("race")
 					return
 				end
-				if st == 0 or st == 2 then
+				if st == 0 or st == 2 or (st == 1 and allOwned) then
 					local pos, model = alchemistNpc()
 					if not pos then
 						say.race("❓ Não achei o Alquimista no mapa", Color3.fromRGB(255, 160, 120))
@@ -17171,10 +17209,10 @@ table.insert(o, {label = lab, value = b[1]})
 						return
 					end
 					pcall(function() ReplicatedStorage.Remotes.OnTalkToNPC:FireServer(model) end)
-					local arg = st == 0 and "2" or "3"
+					local arg = st == 0 and "2" or (st == 2 and "3" or "1")
 					local ok, res = pcall(function() return E.comm:InvokeServer("Alchemist", arg) end)
 					warn("[Aetheris Race V2] Alchemist " .. arg .. " -> " .. tostring(ok) .. " " .. tostring(res))
-					say.race((st == 0 and "📜 Quest aceita: " or "💰 Pagando: ") .. tostring(res), Color3.fromRGB(190, 230, 255))
+					say.race((st == 0 and "📜 Quest aceita: " or (st == 2 and "💰 Pagando: " or "🌸 3 flores na mão, mostrando ao Alquimista: ")) .. tostring(res), Color3.fromRGB(190, 230, 255))
 					E.raceAt = 0
 					return
 				end
@@ -17183,8 +17221,8 @@ table.insert(o, {label = lab, value = b[1]})
 					equip()
 					buso()
 					-- flores soltas no mapa (Flower1 azul só aparece de noite; Flower2 vermelha)
-					for _, nm in ipairs({"Flower1", "Flower2"}) do
-						local f = workspace:FindFirstChild(nm)
+					for fi, nm in ipairs({"Flower1", "Flower2"}) do
+						local f = (not own[fi]) and workspace:FindFirstChild(nm) or nil
 						if f and tick() - ((E.raceTouched or {})[nm] or 0) > 45 then
 							local part = f:IsA("BasePart") and f or (f:IsA("Model") and (f.PrimaryPart or f:FindFirstChildWhichIsA("BasePart", true))) or f:FindFirstChildWhichIsA("BasePart", true)
 							if part then
@@ -17210,11 +17248,16 @@ table.insert(o, {label = lab, value = b[1]})
 							end
 						end
 					end
-					-- flor amarela: cai dos Swan Pirates
+					-- flor amarela: cai dos Swan Pirates (só se você ainda não tem)
+					if own[3] then
+						say.race("🌸 Flores: " .. (own[1] and "1✔ " or "1✘ ") .. (own[2] and "2✔ " or "2✘ ") .. "3✔ — esperando a Flower" .. (own[1] and "2" or "1") .. " aparecer", Color3.fromRGB(255, 170, 220))
+						stopFly()
+						return
+					end
 					local t = nearestEnemy({"Swan Pirate"}, hrp)
 					if t then
 						noclipOn()
-						say.race("⚔️ Swan Pirates (flor amarela)", Color3.fromRGB(150, 220, 255))
+						say.race("⚔️ Swan Pirates (flor amarela) · tem: " .. (own[1] and "1 " or "") .. (own[2] and "2 " or ""), Color3.fromRGB(150, 220, 255))
 						flyTo(hrp, t.part.Position + Vector3.new(0, cfg().height, 0))
 						hit(80)
 						return
@@ -17353,7 +17396,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 			-- ----- Auto Race V2 -----
 			do
-				local sec = createSection(page, "Auto Race V2", sectionIcons.FarmAutomation)
+				local sec = createSection(pages["Auto"] or page, "Auto Race V2", sectionIcons.FarmAutomation)
 				bindStatus("race", tiny(sec, "💤 Desligado"))
 				addToggle(sec, "Auto Race V2", function(state)
 					if state then start("race") else stopMode("race") end
