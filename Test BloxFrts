@@ -13024,6 +13024,29 @@ function showMainPanel()
 				Q.fly(hrp, Vector3.zero)
 			end
 
+			-- O jogo empurra o personagem a cada golpe (PushForce/dash do M1 via BodyVelocity). Isso é o que fazia o
+			-- voo ir de um lado pro outro: aqui removemos qualquer empurrão que não seja o nosso.
+			local PUSH_CLASSES = {BodyVelocity = true, BodyPosition = true, BodyForce = true, BodyThrust = true, BodyGyro = false, LinearVelocity = true, VectorForce = true, AlignPosition = true}
+			local function killPush(inst)
+				if PUSH_CLASSES[inst.ClassName] and inst.Name ~= "AetherisBossFly" then
+					pcall(function() inst:Destroy() end)
+				end
+			end
+			function Q.guardPush(char)
+				if Q.pushChar == char then return end
+				if Q.pushConn then Q.pushConn:Disconnect(); Q.pushConn = nil end
+				Q.pushChar = char
+				if not char then return end
+				for _, d in ipairs(char:GetDescendants()) do killPush(d) end
+				Q.pushConn = char.DescendantAdded:Connect(function(d)
+					if Q.enabled then killPush(d) end
+				end)
+			end
+			function Q.unguardPush()
+				if Q.pushConn then Q.pushConn:Disconnect(); Q.pushConn = nil end
+				Q.pushChar = nil
+			end
+
 			local function flyTo(hrp, target)
 				if not Q.enabled then return end
 				local offset = target - hrp.Position
@@ -13428,6 +13451,7 @@ function showMainPanel()
 				local char = player.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
 				if not hrp then return end
+				Q.guardPush(char)
 
 				local targetValid = false
 				local ct = Q.currentTarget
@@ -13599,7 +13623,17 @@ function showMainPanel()
 					return
 				end
 
-				flyTo(hrp, aimPos + Vector3.new(0, Q.height, 0))
+				local goal = aimPos + Vector3.new(0, Q.height, 0)
+				-- voo normal, igual ao Auto Farm Level: velocidade proporcional à distância, parado quando está em cima
+				local offset = goal - hrp.Position
+				if offset.Magnitude > 2 then
+					Q.fly(hrp, offset.Unit * math.min(Q.flySpeed, offset.Magnitude * 5))
+				else
+					Q.fly(hrp, Vector3.zero)
+				end
+				if boss.hum and boss.hum.Parent and boss.hum.Health > 0 then
+					pcall(function() boss.hum:MoveTo(hrp.Position) end)
+				end
 				Q.aoeHit()
 
 				local hpText
@@ -13652,6 +13686,7 @@ function showMainPanel()
 				Q.enabled = false
 				Q.token = Q.token + 1
 				Q.stopFly()
+				Q.unguardPush()
 				Q.disableNoclip()
 				Q.bossBusy = false; AetherisBossBusy = false
 				Q.currentTarget = nil
@@ -16306,6 +16341,7 @@ table.insert(o, {label = lab, value = b[1]})
 					raid = {weapon = "Melee", height = 12, speed = 270},
 					travel = {weapon = "Melee", height = 25, speed = 270},
 					mastery = {weapon = "Melee", height = 12, speed = 270},
+					race = {weapon = "Melee", height = 12, speed = 270},
 				},
 				masteryGoal = 0, masterySilent = true, masteryRange = 800,
 				masteryNoBoss = true,
@@ -16561,6 +16597,7 @@ table.insert(o, {label = lab, value = b[1]})
 				E.mode = mode
 				E.token = E.token + 1
 				local my = E.token
+				E.raceState, E.raceAt, E.raceTries, E.raceActAt, E.raceTouched = nil, 0, 0, 0, {}
 				E.wasRaid = false
 				E.raidPhase = "button"
 				E.raidEndAt = nil
@@ -17042,6 +17079,161 @@ table.insert(o, {label = lab, value = b[1]})
 				end
 			end
 
+			-- ===== Auto Race V2 (quest do Alquimista, Sea 2) =====
+			-- Estado vem do servidor: CommF_("Alchemist","1") -> -2 já feito | -1 falta dinheiro | 0 não começou | 1 juntando flores
+			-- | 2 flores prontas (pagar) | 5 não pode. "2" aceita a quest e "3" paga os $500.000.
+			local function alchemistNpc()
+				local model
+				pcall(function()
+					local mgr = require(ReplicatedStorage:WaitForChild("NPCManager", 2))
+					local list = mgr.getNPCsByName("Alchemist")
+					if type(list) == "table" then
+						for _, n in pairs(list) do
+							local m = type(n) == "table" and n.getModel and n:getModel() or n
+							if typeof(m) == "Instance" then model = m break end
+						end
+					end
+				end)
+				if not model then
+					local f = workspace:FindFirstChild("NPCs")
+					model = f and f:FindFirstChild("Alchemist", true) or workspace:FindFirstChild("Alchemist", true)
+				end
+				if model and model:IsA("Model") then
+					local ok, pos = pcall(function() return model:GetPivot().Position end)
+					if ok then return pos, model end
+				end
+				return nil
+			end
+			local function raceWarn(key, text)
+				if E.raceWarned ~= key then
+					E.raceWarned = key
+					note(text, Color3.fromRGB(255, 190, 120))
+				end
+			end
+			local function stepRace(hrp)
+				local okS, sn = pcall(function() return AetherisSea and AetherisSea() end)
+				sn = okS and tonumber(sn) or nil
+				if sn and sn ~= 2 then
+					say.race("(!) A quest do Alquimista é no Sea 2", Color3.fromRGB(255, 190, 90))
+					raceWarn("sea" .. sn, "Auto Race V2: vá para o Sea 2 (você está no Sea " .. sn .. ")")
+					stopFly()
+					finish("race")
+					return
+				end
+				if tick() - (E.raceAt or 0) > 3 or E.raceState == nil then
+					E.raceAt = tick()
+					local ok, v = pcall(function() return E.comm:InvokeServer("Alchemist", "1") end)
+					if ok then E.raceState = v end
+				end
+				local st = E.raceState
+				if st == nil then say.race("⏳ Consultando o Alquimista...", Color3.fromRGB(190, 190, 230)) return end
+				if st == -2 then
+					say.race("✅ Quest do Alquimista já concluída", Color3.fromRGB(110, 255, 160))
+					note("Auto Race V2: o Alquimista já recebeu o pagamento (quest concluída)", Color3.fromRGB(110, 255, 160))
+					stopFly()
+					finish("race")
+					return
+				end
+				if st == -1 then
+					say.race("(!) Falta dinheiro: precisa de $500.000", Color3.fromRGB(255, 190, 90))
+					note("Auto Race V2: você precisa de $500.000", Color3.fromRGB(255, 190, 120))
+					stopFly()
+					finish("race")
+					return
+				end
+				if st == 5 then
+					say.race("(!) O Alquimista não aceita você (raça/nível)", Color3.fromRGB(255, 190, 90))
+					stopFly()
+					finish("race")
+					return
+				end
+				if st == 0 or st == 2 then
+					local pos, model = alchemistNpc()
+					if not pos then
+						say.race("❓ Não achei o Alquimista no mapa", Color3.fromRGB(255, 160, 120))
+						stopFly()
+						return
+					end
+					noclipOn()
+					local d = (pos - hrp.Position).Magnitude
+					if d > 10 then
+						say.race("🧭 Indo ao Alquimista (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
+						flyTo(hrp, pos + Vector3.new(0, 3, 0))
+						return
+					end
+					fly(hrp, Vector3.zero)
+					if tick() - (E.raceActAt or 0) < 2 then return end
+					E.raceActAt = tick()
+					E.raceTries = (E.raceTries or 0) + 1
+					if E.raceTries > 6 then
+						say.race("(!) O Alquimista não respondeu (veja o F9)", Color3.fromRGB(255, 160, 120))
+						finish("race")
+						return
+					end
+					pcall(function() ReplicatedStorage.Remotes.OnTalkToNPC:FireServer(model) end)
+					local arg = st == 0 and "2" or "3"
+					local ok, res = pcall(function() return E.comm:InvokeServer("Alchemist", arg) end)
+					warn("[Aetheris Race V2] Alchemist " .. arg .. " -> " .. tostring(ok) .. " " .. tostring(res))
+					say.race((st == 0 and "📜 Quest aceita: " or "💰 Pagando: ") .. tostring(res), Color3.fromRGB(190, 230, 255))
+					E.raceAt = 0
+					return
+				end
+				if st == 1 then
+					E.raceTries = 0
+					equip()
+					buso()
+					-- flores soltas no mapa (Flower1 azul só aparece de noite; Flower2 vermelha)
+					for _, nm in ipairs({"Flower1", "Flower2"}) do
+						local f = workspace:FindFirstChild(nm)
+						if f and tick() - ((E.raceTouched or {})[nm] or 0) > 45 then
+							local part = f:IsA("BasePart") and f or (f:IsA("Model") and (f.PrimaryPart or f:FindFirstChildWhichIsA("BasePart", true))) or f:FindFirstChildWhichIsA("BasePart", true)
+							if part then
+								noclipOn()
+								local d = (part.Position - hrp.Position).Magnitude
+								say.race("🌸 Pegando " .. nm .. " (" .. math.floor(d) .. "m)", Color3.fromRGB(255, 170, 220))
+								flyTo(hrp, part.Position + Vector3.new(0, 2, 0))
+								if d < 10 then
+									pcall(function()
+										if firetouchinterest then
+											firetouchinterest(hrp, part, 0)
+											firetouchinterest(hrp, part, 1)
+										end
+									end)
+									local pp = f:FindFirstChildWhichIsA("ProximityPrompt", true)
+									if pp and fireproximityprompt then pcall(fireproximityprompt, pp) end
+									if d < 5 then
+										E.raceTouched[nm] = tick()
+										E.raceAt = 0
+									end
+								end
+								return
+							end
+						end
+					end
+					-- flor amarela: cai dos Swan Pirates
+					local t = nearestEnemy({"Swan Pirate"}, hrp)
+					if t then
+						noclipOn()
+						say.race("⚔️ Swan Pirates (flor amarela)", Color3.fromRGB(150, 220, 255))
+						flyTo(hrp, t.part.Position + Vector3.new(0, cfg().height, 0))
+						hit(80)
+						return
+					end
+					local sp, d = nearestSpawn({"Swan Pirate"}, hrp)
+					if sp then
+						noclipOn()
+						say.race("🧭 Indo aos Swan Pirates (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
+						flyTo(hrp, sp + Vector3.new(0, cfg().height, 0))
+					else
+						say.race("❓ Não achei Swan Pirates nem flores agora (Flower1 só de noite)", Color3.fromRGB(255, 160, 120))
+						stopFly()
+					end
+					return
+				end
+				say.race("❓ Resposta inesperada do Alquimista: " .. tostring(st), Color3.fromRGB(255, 160, 120))
+				stopFly()
+			end
+
 			step = function()
 				local char = player.Character
 				local hrp = char and char:FindFirstChild("HumanoidRootPart")
@@ -17050,7 +17242,8 @@ table.insert(o, {label = lab, value = b[1]})
 				if E.mode == "material" then stepMaterial(hrp)
 				elseif E.mode == "raid" then stepRaid(hrp)
 				elseif E.mode == "mastery" then stepMastery(hrp)
-				elseif E.mode == "travel" then stepGoto(hrp) end
+				elseif E.mode == "travel" then stepGoto(hrp)
+				elseif E.mode == "race" then stepRace(hrp) end
 			end
 
 			-- ===== interface =====
@@ -17072,7 +17265,7 @@ table.insert(o, {label = lab, value = b[1]})
 				pad.Parent = l
 				return l
 			end
-			local HUD_NAMES = {material = "Farm Material", mastery = "Auto Mastery", raid = "Auto Raid", travel = "Viajar"}
+			local HUD_NAMES = {material = "Farm Material", mastery = "Auto Mastery", raid = "Auto Raid", travel = "Viajar", race = "Auto Race V2"}
 			local function bindStatus(mode, label)
 				AetherisHud.watch(HUD_NAMES[mode] or mode, function() return E.enabled and E.mode == mode end, function() return label.Text end)
 				say[mode] = function(text, color)
@@ -17156,6 +17349,20 @@ table.insert(o, {label = lab, value = b[1]})
 				weaponDropdown(sec, "material", "Material")
 				addSlider(sec, "Velocidade de voo", 10, 300, 270, function(v) E.cfg.material.speed = v end, 0)
 				addSlider(sec, "Altura sobre o inimigo", 2, 30, 12, function(v) E.cfg.material.height = v end, 0, " studs")
+			end
+
+			-- ----- Auto Race V2 -----
+			do
+				local sec = createSection(page, "Auto Race V2", sectionIcons.FarmAutomation)
+				bindStatus("race", tiny(sec, "💤 Desligado"))
+				addToggle(sec, "Auto Race V2", function(state)
+					if state then start("race") else stopMode("race") end
+				end, false)
+				setters.race = toggleSetter(sec, "Auto Race V2")
+				tiny(sec, "Quest do Alquimista (Sea 2): $500.000. Flor azul só de noite; amarela: Swan Pirates.")
+				weaponDropdown(sec, "race", "Race V2")
+				addSlider(sec, "Velocidade de voo", 10, 300, 270, function(v) E.cfg.race.speed = v end, 0)
+				addSlider(sec, "Altura sobre o inimigo", 2, 30, 12, function(v) E.cfg.race.height = v end, 0, " studs")
 			end
 
 			-- ----- Auto Mastery -----
@@ -21265,6 +21472,63 @@ table.insert(o, {label = lab, value = b[1]})
 		return nil
 	end
 
+	-- Cooldown da roleta: o hub só vai até o NPC quando já dá para roletar (tempo esgotado e dinheiro suficiente)
+	local function parseSeconds(text)
+		text = tostring(text or ""):lower()
+		local h, m, sec = text:match("(%d+):(%d+):(%d+)")
+		if h then return tonumber(h) * 3600 + tonumber(m) * 60 + tonumber(sec) end
+		m, sec = text:match("(%d+):(%d+)")
+		if m then return tonumber(m) * 60 + tonumber(sec) end
+		local total, found = 0, false
+		for n, u in text:gmatch("(%d+)%s*([hms])") do
+			found = true
+			total += tonumber(n) * (u == "h" and 3600 or u == "m" and 60 or 1)
+		end
+		for n, u in text:gmatch("(%d+)%s*(%a+)") do
+			if u:find("^hour") or u:find("^hora") then found = true total += tonumber(n) * 3600
+			elseif u:find("^min") then found = true total += tonumber(n) * 60
+			elseif u:find("^sec") or u:find("^seg") then found = true total += tonumber(n) end
+		end
+		return found and total or nil
+	end
+	-- procura num retorno do servidor quanto tempo falta (campos tipo remaining / timeLeft / nextRoll / readyAt...)
+	local function remainingFrom(t, depth)
+		if type(t) ~= "table" or depth < 0 then return nil end
+		local now = workspace:GetServerTimeNow()
+		for k, v in pairs(t) do
+			local lk = tostring(k):lower()
+			if lk:find("remain", 1, true) or lk:find("timeleft", 1, true) or lk:find("nextroll", 1, true)
+				or lk:find("nextfree", 1, true) or lk:find("readyat", 1, true) or lk:find("availableat", 1, true)
+				or lk:find("cooldownleft", 1, true) or lk:find("waittime", 1, true) then
+				if type(v) == "number" then
+					if v > 1e9 then return math.max(0, v - now) end
+					return math.max(0, v)
+				elseif type(v) == "string" then
+					local sec = parseSeconds(v)
+					if sec then return sec end
+				end
+			end
+		end
+		for _, v in pairs(t) do
+			if type(v) == "table" then
+				local r = remainingFrom(v, depth - 1)
+				if r then return r end
+			end
+		end
+		return nil
+	end
+	local function setNextReady(sec, why)
+		if not sec then return end
+		fruitRollState.nextReadyAt = os.clock() + sec
+		warn("[Aetheris Gacha] próxima roletagem em ~" .. math.floor(sec) .. "s (" .. tostring(why) .. ")")
+	end
+	local function fmtTime(sec)
+		sec = math.max(0, math.ceil(sec))
+		if sec >= 3600 then return ("%dh %02dm"):format(sec // 3600, (sec % 3600) // 60) end
+		if sec >= 60 then return ("%dm %02ds"):format(sec // 60, sec % 60) end
+		return sec .. "s"
+	end
+
 	local function performFruitRoll()
 		if fruitRollState.Spinning then return false, "Uma roletagem já está em andamento" end
 		fruitRollState.Spinning = true
@@ -21404,6 +21668,14 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 
+				if okCfg and type(cfg) == "table" then
+					for k, v in pairs(cfg) do
+						local lk = tostring(k):lower()
+						if type(v) == "number" and v > 0 and v < 864000 and (lk:find("cooldown", 1, true) or lk:find("rolldelay", 1, true)) then
+							fruitRollState.cooldownSecs = v
+						end
+					end
+				end
 				-- 1) dinheiro suficiente?
 				local blocked
 				local cost, curr
@@ -21427,6 +21699,26 @@ table.insert(o, {label = lab, value = b[1]})
 					if curr then enough = have(curr) >= cost else enough = have("Beli") >= cost or have("Fragments") >= cost end
 					if not enough then
 						blocked = ("Dinheiro insuficiente (custa %.0f, você tem %.0f %s)"):format(cost, have(curr or "Beli"), curr or "Beli")
+					end
+				end
+
+				-- 1b) tempo de espera esgotado? (sem isso o hub nem sai do lugar)
+				if not blocked then
+					if fruitRollState.nextReadyAt and os.clock() < fruitRollState.nextReadyAt then
+						blocked = "Aguardando o tempo da roleta (faltam " .. fmtTime(fruitRollState.nextReadyAt - os.clock()) .. ")"
+					else
+						fruitRollState.nextReadyAt = nil
+						-- pergunta ao servidor (Check) de onde estiver; se ele informar quanto falta, respeita
+						local okC, chkAway = pcall(function()
+							return gachaRemoteFunction:InvokeServer({Context = "Check", BoxName = fruitRollBoxName, SpokeNPC = npcName})
+						end)
+						if okC and type(chkAway) == "table" then
+							local rem = remainingFrom(chkAway, 3)
+							if rem and rem > 1 then
+								setNextReady(rem, "Check")
+								blocked = "Aguardando o tempo da roleta (faltam " .. fmtTime(rem) .. ")"
+							end
+						end
 					end
 				end
 
@@ -21565,6 +21857,19 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 		end
 
+		if succeeded then
+			-- cooldown fixo do gacha (se o jogo informar na config), para não sair do lugar antes da hora
+			local cd = fruitRollState.cooldownSecs
+			if cd then setNextReady(cd, "cooldown da config") end
+		else
+			local lm = tostring(resultMessage):lower()
+			local isCd = lm:find("cooldown", 1, true) or lm:find("wait", 1, true) or lm:find("again", 1, true)
+				or lm:find("ready", 1, true) or lm:find("available", 1, true) or lm:find("espere", 1, true)
+				or lm:find("aguard", 1, true) or lm:find("tempo", 1, true) or lm:find("time", 1, true)
+			if isCd and not lm:find("faltam", 1, true) then
+				setNextReady(parseSeconds(lm) or 30, "recusa do servidor")
+			end
+		end
 		fruitRollState.Spinning = false
 		fruitRollState.LastResult = resultMessage
 		local statusPrefix = succeeded and "Sucesso: " or "Falha: "
@@ -21590,6 +21895,10 @@ table.insert(o, {label = lab, value = b[1]})
 				while fruitRollState.Auto and autoRollGeneration == thisGeneration do
 					local succeeded = performFruitRoll()
 					local waitDuration = succeeded and fruitRollState.Delay or math.max(fruitRollState.Delay, 10)
+					if not succeeded and fruitRollState.nextReadyAt then
+						local left = fruitRollState.nextReadyAt - os.clock()
+						if left > 0 then waitDuration = math.max(waitDuration, math.min(left + 0.5, 30)) end
+					end
 					local endTime = os.clock() + waitDuration
 					repeat
 						task.wait(0.1)
