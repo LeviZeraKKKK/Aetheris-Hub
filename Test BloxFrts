@@ -569,26 +569,52 @@ do
 		if not ok then t = {} for i = 1, #str do t[i] = str:sub(i, i) end end
 		return t
 	end
-	local NOISE = {"#", "@", "%", "&", "$", "?"}
+	local GLY = {"#", "@", "%", "&", "$", "?", "*", "!", "+", "=", "<", ">", "/", "\\", "|", "~", "^", "A", "X", "0", "1"}
+	local function rnd() return GLY[math.random(1, #GLY)] end
 	local function frame(item, k, hide)
 		-- k letras já trocadas; a letra da frente da "onda" vira símbolo aleatório
 		local out = {}
+		local n = #item.chars
 		for i, c in ipairs(item.chars) do
 			if hide then
-				out[i] = i <= k and "•" or (i == k + 1 and NOISE[math.random(1, #NOISE)] or c)
+				out[i] = i <= k and rnd() or c
 			else
-				out[i] = i <= (#item.chars - k) and "•" or (i == #item.chars - k + 1 and NOISE[math.random(1, #NOISE)] or c)
+				out[i] = i <= (n - k) and rnd() or c
 			end
 		end
+		return table.concat(out)
+	end
+	-- nome escondido: todas as letras ficam trocando de símbolo o tempo todo
+	local function scrambled(item)
+		local out = {}
+		for i = 1, #item.chars do
+			local prev = item.cur and item.cur[i]
+			if prev and math.random() > 0.55 then out[i] = prev else out[i] = rnd() end
+		end
+		item.cur = out
 		return table.concat(out)
 	end
 	local function render(item, shown)
 		if item.label.Parent then item.label.Text = item.fmt and item.fmt(shown) or shown end
 	end
+	local function startLoop()
+		if P.loop then return end
+		P.loop = true
+		task.spawn(function()
+			while P.hidden do
+				for _, item in ipairs(P.items) do
+					if not item.busy and item.label.Parent then render(item, scrambled(item)) end
+				end
+				task.wait(0.07)
+			end
+			P.loop = false
+		end)
+	end
 	function P.bind(label, real, fmt)
-		local item = {label = label, real = real, chars = chars(real), fmt = fmt, token = 0}
+		local item = {label = label, real = real, chars = chars(real), fmt = fmt, token = 0, busy = false}
 		table.insert(P.items, item)
-		render(item, P.hidden and string.rep("•", #item.chars) or real)
+		render(item, P.hidden and scrambled(item) or real)
+		if P.hidden then startLoop() end
 		return item
 	end
 	function P.set(hidden)
@@ -597,6 +623,7 @@ do
 		for _, item in ipairs(P.items) do
 			item.token += 1
 			local tok = item.token
+			item.busy = true
 			task.spawn(function()
 				local n = #item.chars
 				local step = math.max(0.012, 0.32 / math.max(n, 1))
@@ -605,9 +632,13 @@ do
 					render(item, frame(item, k, hidden))
 					task.wait(step)
 				end
-				if tok == item.token then render(item, hidden and string.rep("•", n) or item.real) end
+				if tok == item.token then
+					item.busy = false
+					render(item, hidden and scrambled(item) or item.real)
+				end
 			end)
 		end
+		if hidden then startLoop() end
 		for _, f in ipairs(P.listeners or {}) do pcall(f, hidden) end
 	end
 	function P.onChange(f)
@@ -1554,6 +1585,8 @@ do
 		{"Ajustar Aim Assist do jogo (armas)", "Adjust game Aim Assist (guns)"},
 		{"Raio do mouse do jogo (hook)", "Game mouse ray (hook)"},
 		{"Voar até o NPC, comprar e voltar", "Fly to the NPC, buy and come back"},
+		{"BEM-VINDO DE VOLTA", "WELCOME BACK"},
+		{"JOGOS SUPORTADOS", "SUPPORTED GAMES"},
 		{"Isca", "Bait"},
 		{"Conta", "Account"},
 		{"Sessão", "Session"},
@@ -7543,9 +7576,14 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		-- Linha A: marca, boas-vindas, tags e avatar à direita
 		-----------------------------------------------------------------
-		local rowA = rowF(0, 0.27)
+		local rowA = rowF(0, 0.245)
 		local welcome = rowA
 		local BLUE, PURP = Color3.fromRGB(56, 132, 255), Color3.fromRGB(150, 80, 255)
+		-- cores que acompanham o tema do painel (mudam sozinhas quando o tema é trocado)
+		local function themed(fn)
+			fn(currentThemeColor)
+			table.insert(AetherisThemeHooks, function(c) fn(c) end)
+		end
 		do
 			local banner = Instance.new("Frame")
 			banner.Name = "WelcomeBanner"
@@ -7557,12 +7595,39 @@ function showMainPanel()
 			banner.ClipsDescendants = true
 			banner.Parent = rowA
 			round(banner, 10)
+			-- fundo azul-escuro igual ao do painel
 			local bg = Instance.new("UIGradient")
-			bg.Color = ColorSequence.new(Color3.fromRGB(52, 54, 62), Color3.fromRGB(26, 27, 33))
-			bg.Rotation = 20
+			bg.Color = ColorSequence.new(Color3.fromRGB(24, 30, 50), Color3.fromRGB(12, 16, 26))
+			bg.Rotation = 0
 			bg.Parent = banner
-			local bst = stroke(banner, Color3.fromRGB(96, 99, 112), 1)
-			bst.Transparency = 0.3
+			-- brilho da cor do tema vindo da esquerda
+			local glow = Instance.new("Frame")
+			glow.Size = UDim2.new(1, 0, 1, 0)
+			glow.BorderSizePixel = 0
+			glow.BackgroundColor3 = currentThemeColor
+			glow.Parent = banner
+			local gg = Instance.new("UIGradient")
+			gg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.45, 0.92), NumberSequenceKeypoint.new(1, 1)})
+			gg.Parent = glow
+			-- borda na cor do tema que vai sumindo para a direita
+			local bst = stroke(banner, currentThemeColor, 1)
+			local bsg = Instance.new("UIGradient")
+			bsg.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0.1), NumberSequenceKeypoint.new(0.6, 0.6), NumberSequenceKeypoint.new(1, 0.9)})
+			bsg.Parent = bst
+			-- barrinha de destaque na esquerda
+			local bar = Instance.new("Frame")
+			bar.AnchorPoint = Vector2.new(0, 0.5)
+			bar.Position = UDim2.new(0, 0, 0.5, 0)
+			bar.Size = UDim2.new(0, 3, 0.62, 0)
+			bar.BackgroundColor3 = currentThemeColor
+			bar.BorderSizePixel = 0
+			bar.Parent = banner
+			round(bar, 2)
+			themed(function(c)
+				glow.BackgroundColor3 = c
+				bst.Color = c
+				bar.BackgroundColor3 = c
+			end)
 			-- reflexo discreto que passa de tempos em tempos
 			local sheen = Instance.new("Frame")
 			sheen.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -7618,13 +7683,28 @@ function showMainPanel()
 				local av = banner and banner:FindFirstChild("PlayerAvatar")
 				if ok and av then av.Image = image end
 			end)
-			-- logo + título + saudação (só o apelido)
+			-- logo (com halo do tema) + etiqueta + título + saudação
 			local stack = Instance.new("Frame")
 			stack.AnchorPoint = Vector2.new(0, 0.5)
-			stack.Position = UDim2.new(0, 20, 0.5, 2)
-			stack.Size = UDim2.new(1, -250, 1, -14)
+			stack.Position = UDim2.new(0, 22, 0.5, 2)
+			stack.Size = UDim2.new(1, -120, 1, -12)
 			stack.BackgroundTransparency = 1
 			stack.Parent = rowA
+			local halo = Instance.new("Frame")
+			halo.AnchorPoint = Vector2.new(0, 0.5)
+			halo.Position = UDim2.new(0, -4, 0.5, 0)
+			halo.Size = UDim2.new(0, 46, 0, 46)
+			halo.BackgroundColor3 = currentThemeColor
+			halo.BackgroundTransparency = 0.82
+			halo.BorderSizePixel = 0
+			halo.Parent = stack
+			round(halo, 23)
+			local hst = stroke(halo, currentThemeColor, 1)
+			hst.Transparency = 0.55
+			themed(function(c)
+				halo.BackgroundColor3 = c
+				hst.Color = c
+			end)
 			local logo = Instance.new("ImageLabel")
 			logo.AnchorPoint = Vector2.new(0, 0.5)
 			logo.Position = UDim2.new(0, 0, 0.5, 0)
@@ -7633,38 +7713,84 @@ function showMainPanel()
 			logo.Image = "rbxassetid://92797653374824"
 			logo.ScaleType = Enum.ScaleType.Fit
 			logo.Parent = stack
-			lbl(stack, "Aetheris Hub", 14, UDim2.new(0, 48, 0.5, -19), UDim2.new(1, -48, 0, 18), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			local texts = Instance.new("Frame")
+			texts.Position = UDim2.new(0, 54, 0, 0)
+			texts.Size = UDim2.new(1, -54, 1, 0)
+			texts.BackgroundTransparency = 1
+			texts.Parent = stack
+			local tl = Instance.new("UIListLayout")
+			tl.SortOrder = Enum.SortOrder.LayoutOrder
+			tl.VerticalAlignment = Enum.VerticalAlignment.Center
+			tl.Padding = UDim.new(0, 1)
+			tl.Parent = texts
+			local tag = lbl(texts, "BEM-VINDO DE VOLTA", 7, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 9), currentThemeColor, Enum.Font.GothamBold)
+			tag.LayoutOrder = 1
+			themed(function(c) tag.TextColor3 = c end)
+			local title = lbl(texts, "Aetheris Hub", 15, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 18), Color3.new(1, 1, 1), Enum.Font.GothamBold)
+			title.LayoutOrder = 2
 			local hourNow = tonumber(os.date("%H")) or 12
 			local greeting = hourNow < 12 and "Bom dia" or (hourNow < 18 and "Boa tarde" or "Boa noite")
-			local g = lbl(stack, greeting, 10, UDim2.new(0, 48, 0.5, 1), UDim2.new(1, -48, 0, 16), Color3.fromRGB(215, 218, 228), Enum.Font.GothamBold)
+			local g = lbl(texts, greeting, 10, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 13), Color3.fromRGB(200, 208, 228), Enum.Font.GothamMedium)
+			g.LayoutOrder = 3
 			AetherisPrivacy.bind(g, player.DisplayName or player.Name, function(shown) return greeting .. ", " .. shown end)
 		end
+
+		-----------------------------------------------------------------
+		-- Faixa de jogos suportados (o jogo atual fica destacado)
+		-----------------------------------------------------------------
+		local rowS = rowF(0.245, 0.32)
+		lbl(rowS, "JOGOS SUPORTADOS", 7, UDim2.new(0, 14, 0, 0), UDim2.new(0, 96, 1, 0), GRAY, Enum.Font.GothamBold)
 		do
-			local sg = Instance.new("Frame")
-			sg.Name = "SupportedGames"
-			sg.AnchorPoint = Vector2.new(1, 0.5)
-			sg.Position = UDim2.new(1, -104, 0.5, 2)
-			sg.Size = UDim2.new(0, 110, 0, 46)
-			sg.BackgroundTransparency = 1
-			sg.ZIndex = 3
-			sg.Parent = rowA
-			local sl = Instance.new("UIListLayout")
-			sl.SortOrder = Enum.SortOrder.LayoutOrder
-			sl.Padding = UDim.new(0, 1)
-			sl.Parent = sg
-			local h = lbl(sg, "Jogos suportados", 8, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 12), Color3.fromRGB(170, 175, 190), Enum.Font.GothamBold)
-			h.LayoutOrder = 1
+			local chips = Instance.new("Frame")
+			chips.Name = "SupportedGames"
+			chips.AnchorPoint = Vector2.new(0, 0.5)
+			chips.Position = UDim2.new(0, 112, 0.5, 0)
+			chips.Size = UDim2.new(1, -126, 0, 15)
+			chips.BackgroundTransparency = 1
+			chips.Parent = rowS
+			local cl = Instance.new("UIListLayout")
+			cl.FillDirection = Enum.FillDirection.Horizontal
+			cl.SortOrder = Enum.SortOrder.LayoutOrder
+			cl.VerticalAlignment = Enum.VerticalAlignment.Center
+			cl.Padding = UDim.new(0, 6)
+			cl.Parent = chips
+			local function isCurrent(name)
+				local ln = name:lower()
+				if tostring(game.Name):lower():find(ln, 1, true) then return true end
+				return ln == "blox fruits" and AetherisSea ~= nil and AetherisSea() ~= nil
+			end
 			for k, name in ipairs({"Blox Fruits", "Rivals"}) do
-				local t = lbl(sg, "•  " .. name, 9, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 13), Color3.new(1, 1, 1), Enum.Font.GothamMedium)
-				t.LayoutOrder = k + 1
+				local active = isCurrent(name)
+				local chip = Instance.new("TextLabel")
+				chip.LayoutOrder = k
+				chip.AutomaticSize = Enum.AutomaticSize.X
+				chip.Size = UDim2.new(0, 0, 1, 0)
+				chip.BackgroundColor3 = Color3.fromRGB(20, 26, 44)
+				chip.BorderSizePixel = 0
+				chip.Font = active and Enum.Font.GothamBold or Enum.Font.GothamMedium
+				chip.Text = (active and "●  " or "") .. name
+				chip.TextSize = 8
+				chip.TextColor3 = active and Color3.new(1, 1, 1) or Color3.fromRGB(170, 178, 200)
+				chip.Parent = chips
+				round(chip, 8)
+				local pad = Instance.new("UIPadding")
+				pad.PaddingLeft = UDim.new(0, 9)
+				pad.PaddingRight = UDim.new(0, 9)
+				pad.Parent = chip
+				local cs = stroke(chip, active and currentThemeColor or CARD_STROKE, 1)
+				if active then
+					cs.Transparency = 0.15
+					chip.BackgroundColor3 = Color3.fromRGB(26, 32, 58)
+					themed(function(c) cs.Color = c end)
+				end
 			end
 		end
-		hline(0.27)
+		hline(0.32)
 
 		-----------------------------------------------------------------
 		-- Linha B: FPS | PING | JOGADORES | MEMÓRIA
 		-----------------------------------------------------------------
-		local rowB = rowF(0.27, 0.46)
+		local rowB = rowF(0.32, 0.49)
 		local function stat(i, title, value, color)
 			local cell = Instance.new("Frame")
 			cell.Position = UDim2.new((i - 1) / 4, 0, 0, 0)
@@ -7687,12 +7813,12 @@ function showMainPanel()
 		local pingLabel = stat(2, "PING", "-- ms", GOOD)
 		local playerCount = stat(3, "JOGADORES", "-- / " .. tostring(Players.MaxPlayers), Color3.new(1, 1, 1))
 		local memLabel = stat(4, "MEMÓRIA", "-- MB", Color3.new(1, 1, 1))
-		hline(0.46)
+		hline(0.49)
 
 		-----------------------------------------------------------------
 		-- Linha C: gráfico (FPS | PING) à esquerda, conta e sessão à direita
 		-----------------------------------------------------------------
-		local rowC = rowF(0.46, 0.71)
+		local rowC = rowF(0.49, 0.735)
 		local graphMode = "fps"
 		local segFps, segPing
 		local function segButton(text, xOff)
@@ -7806,12 +7932,12 @@ function showMainPanel()
 			sessionLabel = kv(4, "Sessão")
 			sessionLabel.Text = "0s"
 		end
-		hline(0.71)
+		hline(0.735)
 
 		-----------------------------------------------------------------
 		-- Linha D: servidor atual (jogo, ações e entrar por Job ID)
 		-----------------------------------------------------------------
-		local server = rowF(0.71, 1)
+		local server = rowF(0.735, 1)
 		-- capa do jogo atual (esquerda)
 		local cover = Instance.new("Frame")
 		cover.Name = "CurrentGameCover"
@@ -8944,53 +9070,149 @@ function showMainPanel()
 
 	local secTravel = createSection(pages["Misc"], "Viajar para Ilhas", sectionIcons.Travel)
 
+	-- Destinos do mar atual: ilhas (workspace._WorldOrigin.Locations) + lugares estratégicos (NPCs importantes).
+	-- Tudo é lido do próprio jogo, então a lista muda sozinha em cada mar e as posições são sempre as reais.
+	local PLACE_NPCS = {
+		{"Mysterious Force", "Portal do Templo do Tempo (topo da Grande Árvore)"},
+		{"Ancient One", "Ancient One (upgrade da Raça V4)"},
+		{"Blox Fruit Dealer", "Vendedor de Frutas"},
+		{"Advanced Fruit Dealer", "Vendedor de Frutas Avançado"},
+		{"Blox Fruit Gacha", "Gacha de Frutas"},
+		{"Remove Blox Fruit", "Remover Fruta"},
+		{"Weapon Dealer", "Vendedor de Armas"},
+		{"Advanced Weapon Dealer", "Vendedor de Armas Avançado"},
+		{"Sword Dealer", "Vendedor de Espadas"},
+		{"Master Sword Dealer", "Mestre das Espadas"},
+		{"Legendary Sword Dealer", "Vendedor de Espadas Lendárias"},
+		{"Boat Dealer", "Vendedor de Barcos"},
+		{"Luxury Boat Dealer", "Vendedor de Barcos de Luxo"},
+		{"Ability Teacher", "Professor de Geppo / Buso / Soru"},
+		{"Instinct Teacher", "Professor de Ken (Observação)"},
+		{"Dark Step Teacher", "Professor de Dark Step"},
+		{"Mad Scientist", "Professor de Electro"},
+		{"Water Kung-fu Teacher", "Professor de Fishman Karate"},
+		{"Phoeyu, the Reformed", "Professor de Death Step"},
+		{"Shafi", "Professor de Sanguine Art"},
+		{"Ancient Monk", "Professor de Godhuman"},
+		{"Uzoth", "Professor de Dragon Talon"},
+		{"Sharkman Teacher", "Professor de Sharkman Karate"},
+		{"Cyborg", "Cyborg (Raça)"},
+		{"Elite Hunter", "Caçador de Elite"},
+		{"Player Hunter", "Caçador de Players"},
+		{"Awakenings Expert", "Especialista em Despertar"},
+		{"Trinket Expert", "Relic Expert"},
+		{"Trinket Refiner", "Relic Refiner"},
+		{"Harbormaster", "Mestre do Porto (Crew)"},
+		{"Pirate Recruiter", "Recrutador Pirata"},
+		{"Marine Recruiter", "Recrutador da Marinha"},
+		{"Bounty/Honor Expert", "Especialista em Honra / Recompensa"},
+		{"Crypt Master", "Crypt Master"},
+		{"Dragon Talon Sage", "Dragon Talon Sage"},
+		{"Dragon Tamer", "Dragon Tamer"},
+		{"Alchemist", "Alquimista"},
+		{"Barista", "Barista"},
+	}
+
+	-- posição de um NPC pelo NPCManager do jogo (funciona mesmo com o NPC escondido pela distância)
+	local function npcPositions(npcName)
+		local out = {}
+		local okM, mgr = pcall(function() return require(ReplicatedStorage.NPCManager) end)
+		if not (okM and type(mgr) == "table" and mgr.getNPCsByName) then return out end
+		local okN, objs = pcall(mgr.getNPCsByName, npcName)
+		if okN and type(objs) == "table" then
+			for _, o in pairs(objs) do
+				local okP, pos = pcall(function() return o:getModel():GetPivot().Position end)
+				if okP then out[#out + 1] = pos end
+			end
+		end
+		return out
+	end
+
+	local function buildDestinations()
+		local list, seen = {}, {}
+		-- ilhas
+		local origin = workspace:FindFirstChild("_WorldOrigin")
+		local locs = origin and origin:FindFirstChild("Locations")
+		local function addIsland(inst)
+			local n = inst.Name
+			local ln = n:lower()
+			if #n < 3 or seen[ln] or n:match("^Island%s*%d+$") or ln:find("raid", 1, true) then return end
+			local ok = pcall(function() return inst:GetPivot().Position end)
+			if not ok then return end
+			seen[ln] = true
+			list[#list + 1] = {
+				key = "I:" .. n,
+				label = "Ilha · " .. n,
+				get = function()
+					local okP, pos = pcall(function() return inst:GetPivot().Position end)
+					return okP and pos or nil
+				end,
+			}
+		end
+		if locs then
+			for _, l in ipairs(locs:GetChildren()) do addIsland(l) end
+		end
+		if #list < 3 then
+			for _, m in ipairs(map:GetChildren()) do
+				if m:IsA("Model") then addIsland(m) end
+			end
+		end
+		table.sort(list, function(a, b) return a.label:lower() < b.label:lower() end)
+		-- lugares estratégicos (só os que existem neste mar)
+		for _, e in ipairs(PLACE_NPCS) do
+			local npcName, label = e[1], e[2]
+			if #npcPositions(npcName) > 0 then
+				list[#list + 1] = {
+					key = "N:" .. npcName,
+					label = "Local · " .. label,
+					get = function()
+						local ps = npcPositions(npcName)
+						local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+						local best, bd
+						for _, pos in ipairs(ps) do
+							local d = root and (pos - root.Position).Magnitude or 0
+							if not bd or d < bd then best, bd = pos, d end
+						end
+						return best
+					end,
+				}
+			end
+		end
+		return list
+	end
+
 	local function refreshIslands()
-		local oldName = selectedIsland and selectedIsland.Name
-		islands = {}
-
-		for _, object in ipairs(map:GetChildren()) do
-			if object:IsA("Model") then
-				table.insert(islands, object)
-			end
-		end
-
-		table.sort(islands, function(a, b)
-			return a.Name:lower() < b.Name:lower()
-		end)
-
+		local oldKey = selectedIsland and selectedIsland.key
+		islands = buildDestinations()
 		islandIndex = 1
-		if oldName then
-			for i, island in ipairs(islands) do
-				if island.Name == oldName then
-					islandIndex = i
-					break
-				end
+		if oldKey then
+			for i, d in ipairs(islands) do
+				if d.key == oldKey then islandIndex = i break end
 			end
 		end
-
 		selectedIsland = islands[islandIndex]
 	end
 	refreshIslands()
 
 	local travelDD = AetherisDropdown(secTravel, {
-		placeholder = "Selecione a Ilha",
-		title = "Ilha",
-		label = selectedIsland and selectedIsland.Name or nil,
+		placeholder = "Selecione o destino",
+		title = "Destino",
+		label = selectedIsland and selectedIsland.label or nil,
 		value = selectedIsland,
-		maxRows = 5,
+		maxRows = 7,
 		getOptions = function()
 			refreshIslands()
 			local opts = {}
-			for _, island in ipairs(islands) do table.insert(opts, {label = island.Name, value = island}) end
+			for _, d in ipairs(islands) do table.insert(opts, {label = d.label, value = d}) end
 			return opts
 		end,
-		onSelect = function(island) selectedIsland = island end,
+		onSelect = function(d) selectedIsland = d end,
 	})
-	registerConfigBinding(secTravel, "Ilha selecionada", function() return selectedIsland and selectedIsland.Name or "" end, function(savedName)
-		if type(savedName) ~= "string" then return end
+	registerConfigBinding(secTravel, "Ilha selecionada", function() return selectedIsland and selectedIsland.key or "" end, function(saved)
+		if type(saved) ~= "string" or saved == "" then return end
 		refreshIslands()
-		for _, island in ipairs(islands) do
-			if island.Name == savedName then selectedIsland = island; travelDD.setValue(island, island.Name); break end
+		for _, d in ipairs(islands) do
+			if d.key == saved or d.key == "I:" .. saved then selectedIsland = d; travelDD.setValue(d, d.label); break end
 		end
 	end)
 
@@ -9032,10 +9254,15 @@ function showMainPanel()
 	end
 
 	local function startTravel()
-		if not selectedIsland or not selectedIsland.Parent then
+		if not selectedIsland or not selectedIsland.get() then
 			refreshIslands()
 		end
-		if not selectedIsland then return end
+		local dest = selectedIsland
+		if not dest or not dest.get() then
+			AetherisNotify("Viajar: destino não encontrado neste mar", Color3.fromRGB(255, 150, 120), 4)
+			if AetherisToggleByName and AetherisToggleByName["Viajar"] then pcall(AetherisToggleByName["Viajar"], false) end
+			return
+		end
 
 		local character = player.Character
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
@@ -9061,12 +9288,13 @@ function showMainPanel()
 
 		moveConnection = RunService.Heartbeat:Connect(function()
 			if not travelling then return end
-			if not character.Parent or not root.Parent or not selectedIsland.Parent then
+			local destPos = dest.get()
+			if not character.Parent or not root.Parent or not destPos then
 				stopTravel()
 				return
 			end
 
-			local destination = selectedIsland:GetPivot().Position + Vector3.new(0, travelHeight, 0)
+			local destination = destPos + Vector3.new(0, travelHeight, 0)
 			local difference = destination - root.Position
 			local distance = difference.Magnitude
 
@@ -13023,7 +13251,42 @@ function showMainPanel()
 				return true
 			end
 
-			-- Escolhe para onde ir: o spawn do boss escolhido, ou (modo "Todos") o spawn mais perto que não foi pulado
+			-- Força do boss: nível exigido pela quest dele; sem quest, a posição na lista do mar (mais à frente = mais forte)
+			function Q.power(name)
+				Q.powerCache = Q.powerCache or {}
+				local key = cleanBossName(name)
+				if Q.powerCache[key] then return Q.powerCache[key] end
+				local power
+				if Q.quests then
+					for _, entries in pairs(Q.quests) do
+						if type(entries) == "table" then
+							for _, q in ipairs(entries) do
+								if type(q) == "table" and type(q.LevelReq) == "number" and type(q.Task) == "table" then
+									for t in pairs(q.Task) do
+										if type(t) == "string" and cleanBossName(t) == key and (not power or q.LevelReq > power) then
+											power = q.LevelReq
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+				if not power then
+					local base, step = {0, 700, 1500}, {40, 80, 90}
+					for sea = 1, 3 do
+						for i, n in ipairs(Q.seas[sea]) do
+							if cleanBossName(n) == key then power = base[sea] + i * step[sea] break end
+						end
+						if power then break end
+					end
+				end
+				power = power or 0
+				if Q.quests then Q.powerCache[key] = power end
+				return power
+			end
+
+			-- Escolhe para onde ir: o spawn do boss escolhido, ou (modo "Todos") o boss mais forte que não foi pulado, do mais forte ao mais fraco
 			function Q.pickSpawn(hrp)
 				if Q.target ~= "Todos" then
 					local pos = Q.spawnPos(Q.target)
@@ -13031,12 +13294,13 @@ function showMainPanel()
 					return nil, nil
 				end
 				local now = tick()
-				local best, bestPos, bestD
+				local best, bestPos, bestD, bestP
 				local function search(useSkip)
 					for _, e in ipairs(Q.scanSpawns()) do
 						if not (useSkip and (Q.skip[e.name] or 0) > now) then
 							local d = (e.pos - hrp.Position).Magnitude
-							if not bestD or d < bestD then best, bestPos, bestD = e.name, e.pos, d end
+							local pw = Q.power(e.name)
+							if not best or pw > bestP or (pw == bestP and d < bestD) then best, bestPos, bestD, bestP = e.name, e.pos, d, pw end
 						end
 					end
 				end
@@ -21315,7 +21579,6 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 	end
 
-	addToggle(secFrutaAction, "Voar até o NPC, comprar e voltar", function(state) fruitRollState.GoToNpc = state end, true)
 	addToggle(secFrutaAction, "Auto Roletar Frutas", function(state)
 		setAutoFruitRoll(state)
 	end, false)
