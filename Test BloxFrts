@@ -1579,7 +1579,7 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
-		{"Favoritos", "Favorites"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
+		{"Favoritos", "Favorites"}, {"Remover Auras (Haki e Encantos)", "Remove Auras (Haki and Enchants)"}, {"Modo Tela Preta (3D desligado)", "Black Screen Mode (3D off)"}, {"Parar animações distantes", "Freeze distant animations"}, {"Distância das animações (studs)", "Animation distance (studs)"}, {"Esconder players distantes", "Hide distant players"}, {"Distância dos players (studs)", "Player distance (studs)"}, {"Remover Texturas PBR", "Remove PBR Textures"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
 		{"Marítimo", "Maritime"},
 		{"Jogo atual", "Current game"},
 		{"Celular", "Mobile"},
@@ -3446,7 +3446,8 @@ function showMainPanel()
 	mainPanel.BackgroundColor3 = Color3.fromRGB(12, 16, 26)
 	mainPanel.BackgroundTransparency = panelTransparencyValue
 	mainPanel.BorderSizePixel = 0
-	mainPanel.ClipsDescendants = false
+	-- durante o carregamento o painel (tamanho 0) fica cortado: nada do hub aparece por cima/ao redor da tela de carregamento
+	mainPanel.ClipsDescendants = AetherisLoad.active
 	mainPanel.Parent = screenGui
 
 	-- Fundo escurecido enquanto o painel está aberto (não bloqueia cliques; some ao minimizar).
@@ -3468,7 +3469,11 @@ AetherisLoad.t(0.001)
 			}):Play()
 		end
 		mainPanel:GetPropertyChangedSignal("Visible"):Connect(fadeDim)
-		fadeDim()
+		if AetherisLoad.active then
+			AetherisLoad.afterLoad = fadeDim -- o escurecimento só entra quando o carregamento termina
+		else
+			fadeDim()
+		end
 	end
 
 	local panelCorner = Instance.new("UICorner")
@@ -25225,8 +25230,8 @@ AetherisLoad.t(0.967)
 AetherisLoad.t(0.968)
 		do
 			local LIGHT = {"Remover Partículas", "Remover Rastros e Feixes", "Desligar Sombras", "Remover Nuvens"}
-			local MEDIUM = {"Remover Luzes", "Sem Sombras nas Peças", "Remover Reflexos das Peças", "Remover Reflexos do Ambiente", "Água Simples", "Remover Neblina", "Remover Efeitos de Tela", "Reduzir VFX"}
-			local MAX = {"Materiais Simples", "Remover Texturas e Decals", "Qualidade Gráfica Mínima", "Esconder Acessórios de Outros"}
+			local MEDIUM = {"Remover Luzes", "Sem Sombras nas Peças", "Remover Reflexos das Peças", "Remover Reflexos do Ambiente", "Água Simples", "Remover Neblina", "Remover Efeitos de Tela", "Reduzir VFX", "Remover Texturas PBR"}
+			local MAX = {"Materiais Simples", "Remover Texturas e Decals", "Qualidade Gráfica Mínima", "Esconder Acessórios de Outros", "Remover Auras (Haki e Encantos)"}
 			local ALL = {}
 			for _, l in ipairs({LIGHT, MEDIUM, MAX}) do for _, n in ipairs(l) do table.insert(ALL, n) end end
 			local function applyPreset(level)
@@ -25274,10 +25279,179 @@ AetherisLoad.t(0.968)
 			presetBtn("Preset FPS: desligar tudo", 0)
 		end
 
+		-- ===== FPS Boost++: tela preta, animações e players distantes, texturas PBR =====
+		-- Modo Tela Preta: desliga a renderização 3D (o hub e os autos continuam funcionando). Bom para farm AFK.
+		do
+			local on = false
+			addToggle(secFps, "Modo Tela Preta (3D desligado)", function(state)
+				on = state
+				local ok = pcall(function() RunService:Set3dRenderingEnabled(not state) end)
+				if not ok and AetherisNotify then pcall(AetherisNotify, "Seu executor não permite desligar o 3D") end
+			end, false, "FPS Tela Preta")
+			screenGui.Destroying:Connect(function()
+				if on then pcall(function() RunService:Set3dRenderingEnabled(true) end) end
+			end)
+		end
+
+		-- Parar animações distantes: congela (velocidade 0) as animações de NPCs e players além da distância escolhida.
+		do
+			local D, running, tok = 150, false, 0
+			local frozen = setmetatable({}, {__mode = "k"}) -- track -> velocidade original
+			local animCache = setmetatable({}, {__mode = "k"})
+			local function animatorOf(model)
+				local a = animCache[model]
+				if a and a.Parent then return a end
+				a = model:FindFirstChildWhichIsA("Animator", true)
+				animCache[model] = a
+				return a
+			end
+			local function setModel(model, far)
+				local a = animatorOf(model)
+				if not a then return end
+				local ok, tracks = pcall(function() return a:GetPlayingAnimationTracks() end)
+				if not ok then return end
+				for _, t in ipairs(tracks) do
+					if far then
+						if frozen[t] == nil then frozen[t] = t.Speed end
+						if t.Speed ~= 0 then pcall(function() t:AdjustSpeed(0) end) end
+					elseif frozen[t] ~= nil then
+						pcall(function() t:AdjustSpeed(frozen[t] == 0 and 1 or frozen[t]) end)
+						frozen[t] = nil
+					end
+				end
+			end
+			local function eachModel(fn)
+				local en = workspace:FindFirstChild("Enemies")
+				if en then for _, m in ipairs(en:GetChildren()) do fn(m) end end
+				for _, pl in ipairs(Players:GetPlayers()) do
+					if pl ~= player and pl.Character then fn(pl.Character) end
+				end
+			end
+			local function restoreAll()
+				for t, sp in pairs(frozen) do pcall(function() t:AdjustSpeed(sp == 0 and 1 or sp) end) end
+				table.clear(frozen)
+			end
+			addToggle(secFps, "Parar animações distantes", function(state)
+				running = state
+				tok = tok + 1
+				local my = tok
+				if not state then restoreAll() return end
+				task.spawn(function()
+					while running and tok == my and screenGui.Parent do
+						local cam = workspace.CurrentCamera
+						if cam then
+							local cp = cam.CFrame.Position
+							eachModel(function(m)
+								local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart
+								if r then setModel(m, (r.Position - cp).Magnitude > D) end
+							end)
+						end
+						task.wait(0.5)
+					end
+				end)
+			end, false, "FPS Parar Animacoes")
+			addSlider(secFps, "Distância das animações (studs)", 50, 600, 150, function(v) D = v end, 0, "")
+		end
+
+		-- Esconder players distantes (só no seu cliente)
+		do
+			local D, running, tok = 150, false, 0
+			local hidden = setmetatable({}, {__mode = "k"}) -- personagem -> true
+			local function setChar(char, hide)
+				for _, d in ipairs(char:GetDescendants()) do
+					if d:IsA("BasePart") then pcall(function() d.LocalTransparencyModifier = hide and 1 or 0 end) end
+				end
+			end
+			local function restoreAll()
+				for char in pairs(hidden) do
+					if char.Parent then setChar(char, false) end
+				end
+				table.clear(hidden)
+			end
+			addToggle(secFps, "Esconder players distantes", function(state)
+				running = state
+				tok = tok + 1
+				local my = tok
+				if not state then restoreAll() return end
+				task.spawn(function()
+					while running and tok == my and screenGui.Parent do
+						local cam = workspace.CurrentCamera
+						if cam then
+							local cp = cam.CFrame.Position
+							for _, pl in ipairs(Players:GetPlayers()) do
+								local char = pl ~= player and pl.Character
+								local r = char and char:FindFirstChild("HumanoidRootPart")
+								if r then
+									local d = (r.Position - cp).Magnitude
+									if d > D and not hidden[char] then
+										hidden[char] = true
+										setChar(char, true)
+									elseif d < D * 0.9 and hidden[char] then
+										hidden[char] = nil
+										setChar(char, false)
+									elseif hidden[char] then
+										-- peças novas (acessórios que carregaram depois) também somem
+										setChar(char, true)
+									end
+								end
+							end
+						end
+						task.wait(0.5)
+					end
+				end)
+			end, false, "FPS Esconder Players")
+			addSlider(secFps, "Distância dos players (studs)", 50, 600, 150, function(v) D = v end, 0, "")
+		end
+
+		-- Remover texturas PBR: tira normal/metalness/roughness (mantém a cor) dos SurfaceAppearance
+		descendantToggle("Remover Texturas PBR",
+			function(i) return i:IsA("SurfaceAppearance") end,
+			function(i)
+				local o = {NormalMap = i.NormalMap, MetalnessMap = i.MetalnessMap, RoughnessMap = i.RoughnessMap}
+				i.NormalMap, i.MetalnessMap, i.RoughnessMap = "", "", ""
+				return o
+			end,
+			function(i, o) i.NormalMap, i.MetalnessMap, i.RoughnessMap = o.NormalMap, o.MetalnessMap, o.RoughnessMap end)
+
+		-- Remover Auras (Haki de Armamento e encantos das armas): o jogo cria Highlight "AuraHighlight" no personagem,
+		-- peças "_BusoLayer1/2" (casca do Haki) e "BladeAura/HandleAura/FullAura" (com partículas e feixes) nas armas.
+		-- Tudo isso é escondido só no seu cliente e restaurado ao desligar.
+		do
+			local AURA = {BladeAura = true, HandleAura = true, FullAura = true}
+			local function auraKind(i)
+				if i:IsA("Highlight") then
+					return i.Name == "AuraHighlight" and "hl" or nil
+				elseif i:IsA("BasePart") then
+					local n = i.Name
+					if AURA[n] or string.find(n, "_BusoLayer", 1, true) then return "part" end
+				elseif i:IsA("ParticleEmitter") or i:IsA("Beam") then
+					local par = i.Parent
+					if par and AURA[par.Name] then return "fx" end
+				end
+				return nil
+			end
+			descendantToggle("Remover Auras (Haki e Encantos)",
+				function(i) return auraKind(i) ~= nil end,
+				function(i)
+					local k = auraKind(i)
+					if k == "hl" or k == "fx" then
+						local o = i.Enabled
+						i.Enabled = false
+						return {k = k, v = o}
+					end
+					local o = i.LocalTransparencyModifier
+					i.LocalTransparencyModifier = 1
+					return {k = k, v = o}
+				end,
+				function(i, o)
+					if o.k == "part" then i.LocalTransparencyModifier = o.v else i.Enabled = o.v end
+				end)
+		end
+
 		-- ===== Boost Painel: deixa o próprio painel mais leve (cada opção liga/desliga sozinha) =====
 AetherisLoad.t(0.970)
 		do
-			local secBP = createSection(pages["Misc"], "Boost Painel", sectionIcons.World)
+			local secBP = createSection(configPage, "Boost Painel", sectionIcons.World)
 			addToggle(secBP, "Pausar animações do painel minimizado", function(state)
 				AetherisBoostPanel.pauseAnim = state
 			end, true, "BP Pausar Animacoes")
@@ -25946,6 +26120,8 @@ AetherisLoad.t(0.980)
 		local w0 = os.clock()
 		while not AetherisLoad.finished and screenGui.Parent and os.clock() - w0 < 30 do task.wait(0.05) end
 	end
+	mainPanel.ClipsDescendants = false
+	if AetherisLoad.afterLoad then pcall(AetherisLoad.afterLoad) AetherisLoad.afterLoad = nil end
 
 	TweenService:Create(mainPanel, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 		Size = currentPanelSize
