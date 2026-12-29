@@ -1,7 +1,50 @@
 -- Serviços necessários
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local TweenService = game:GetService("TweenService")
+local RealTweenService = game:GetService("TweenService")
+-- Boost Painel: com "Remover animações do painel" ligado, os tweens do próprio hub viram mudança instantânea.
+AetherisBoostPanel = {pauseAnim = true, lazyInfo = true, unify = true, noAnim = false, root = nil}
+-- Carregamento gradual: o painel é montado em fatias de ~25 ms (um frame de pausa entre elas)
+-- enquanto a tela de carregamento acompanha o progresso real. Evita travar/crashar celulares fracos.
+AetherisLoad = {active = false, built = false, finished = false, target = 0, last = os.clock()}
+function AetherisLoad.t(frac)
+	local L = AetherisLoad
+	if not L.active then return end
+	if frac and frac > L.target then L.target = frac end
+	if os.clock() - L.last > 0.025 then
+		pcall(task.wait)
+		L.last = os.clock()
+	end
+end
+local function makeInstantTween(inst, info, goal)
+	local ev = Instance.new("BindableEvent")
+	local d = {Completed = ev.Event, PlaybackState = Enum.PlaybackState.Begin, Instance = inst}
+	local looping = false
+	pcall(function() looping = info.RepeatCount ~= 0 end)
+	function d:Play()
+		if looping then return end -- animação infinita: fica parada no estado inicial
+		for k, v in pairs(goal) do pcall(function() inst[k] = v end) end
+		d.PlaybackState = Enum.PlaybackState.Completed
+		task.defer(function() ev:Fire(Enum.PlaybackState.Completed) end)
+	end
+	function d:Pause() end
+	function d:Cancel() d.PlaybackState = Enum.PlaybackState.Cancelled end
+	function d:Destroy() ev:Destroy() end
+	return d
+end
+local TweenService = setmetatable({
+	Create = function(_, inst, info, goal)
+		local B = AetherisBoostPanel
+		if B.noAnim and B.root and typeof(inst) == "Instance" and inst:IsDescendantOf(B.root) then
+			return makeInstantTween(inst, info, goal)
+		end
+		return RealTweenService:Create(inst, info, goal)
+	end,
+}, {__index = function(_, k)
+	local v = RealTweenService[k]
+	if type(v) == "function" then return function(_, ...) return v(RealTweenService, ...) end end
+	return v
+end})
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
@@ -1536,7 +1579,7 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
-		{"Favoritos", "Favorites"}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
+		{"Favoritos", "Favorites"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
 		{"Marítimo", "Maritime"},
 		{"Jogo atual", "Current game"},
 		{"Celular", "Mobile"},
@@ -1917,6 +1960,98 @@ local themeSliders = {}
 local themeParticles = {}
 local tabIndicators = {}
 local allTextLabels = {}
+-- ===== Boost Painel: opções para o painel pesar menos =====
+AetherisBoostPanel.root = screenGui
+AetherisPerf = {fps = 60, counters = {}}
+do
+	local Perf = AetherisPerf
+	local frames, last = 0, os.clock()
+	local shared = RunService.RenderStepped:Connect(function()
+		frames = frames + 1
+		local now = os.clock()
+		if now - last >= 0.5 then
+			Perf.fps = math.floor(frames / (now - last) + 0.5)
+			frames, last = 0, now
+		end
+	end)
+	-- contador por consumidor: com "unificar" ligado usa o contador único; desligado, cada um tem o seu
+	function Perf.make()
+		local c = {frames = 0, last = os.clock(), fps = 60, conn = nil}
+		function c.refresh()
+			if AetherisBoostPanel.unify then
+				if c.conn then c.conn:Disconnect() c.conn = nil end
+			elseif not c.conn then
+				c.frames, c.last = 0, os.clock()
+				c.conn = RunService.RenderStepped:Connect(function() c.frames = c.frames + 1 end)
+			end
+		end
+		function c.get()
+			if AetherisBoostPanel.unify then return Perf.fps end
+			local now = os.clock()
+			if now - c.last >= 0.4 then
+				c.fps = math.floor(c.frames / (now - c.last) + 0.5)
+				c.frames, c.last = 0, now
+			end
+			return c.fps
+		end
+		table.insert(Perf.counters, c)
+		c.refresh()
+		return c
+	end
+	function Perf.setUnify(v)
+		AetherisBoostPanel.unify = v == true
+		for _, c in ipairs(Perf.counters) do c.refresh() end
+	end
+	-- true quando vale a pena atualizar algo desse painel/aba
+	function Perf.visible(inst)
+		if not AetherisBoostPanel.lazyInfo then return true end
+		local o = inst
+		while o and not o:IsA("ScreenGui") do
+			if o:IsA("GuiObject") and not o.Visible then return false end
+			o = o.Parent
+		end
+		return o ~= nil
+	end
+	screenGui.Destroying:Connect(function()
+		shared:Disconnect()
+		for _, c in ipairs(Perf.counters) do if c.conn then c.conn:Disconnect() end end
+	end)
+end
+AetherisAnim = {list = {}}
+do
+	local A = AetherisAnim
+	local function shown(inst)
+		local o = inst
+		while o and not o:IsA("ScreenGui") do
+			if o:IsA("GuiObject") and not o.Visible then return false end
+			o = o.Parent
+		end
+		return o ~= nil
+	end
+	-- toca um tween infinito e o registra: ele pausa sozinho quando o objeto some (painel minimizado, aba escondida)
+	function A.play(inst, tw)
+		tw:Play()
+		table.insert(A.list, {tw = tw, inst = inst, playing = true})
+		return tw
+	end
+	task.spawn(function()
+		while screenGui.Parent do
+			task.wait(0.4)
+			for i = #A.list, 1, -1 do
+				local e = A.list[i]
+				if not e.inst.Parent then
+					table.remove(A.list, i)
+				else
+					local want = (not AetherisBoostPanel.noAnim) and ((not AetherisBoostPanel.pauseAnim) or shown(e.inst))
+					if want ~= e.playing then
+						e.playing = want
+						pcall(function() if want then e.tw:Play() else e.tw:Pause() end end)
+					end
+				end
+			end
+		end
+	end)
+end
 local resizeSymbolsLines = {}
 local headerSubtitles = {}
 
@@ -3249,25 +3384,41 @@ do
 	end)
 
 	task.spawn(function()
-		local steps = {
-			{progress = 0.33, text = "Preparando o script"},
-			{progress = 0.66, text = "Carregando as lógicas"},
-			{progress = 1.00, text = "Carregando os módulos"}
-		}
-		local stepTime = 0.5
+		local L = AetherisLoad
+		local texts = {"Preparando o script", "Carregando as lógicas", "Carregando os módulos"}
+		local marks = {0.33, 0.66, 1.00}
 		task.wait(0.45)
-		for index, step in ipairs(steps) do
-			startItem(index)
-			statusBase = step.text
-			statusAnimated = true
-			loadStatus.Text = step.text .. "..."
-			TweenService:Create(loadBarFill, TweenInfo.new(stepTime, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-				Size = UDim2.new(step.progress, 0, 1, 0)
-			}):Play()
-			task.wait(stepTime)
-			completeItem(index)
-			task.wait(0.12)
+		L.active = true
+		L.last = os.clock()
+		task.spawn(function()
+			local ok, err = pcall(showMainPanel)
+			if not ok then warn("[Aetheris] erro ao montar o painel: " .. tostring(err)) end
+			L.active = false
+			L.built = true
+		end)
+		local shown, nextItem, t0 = 0, 1, os.clock()
+		startItem(1)
+		statusBase = texts[1]
+		statusAnimated = true
+		loadStatus.Text = texts[1] .. "..."
+		while screenGui.Parent do
+			local tgt = L.built and 1 or math.min(L.target, 0.97)
+			shown = math.min(tgt, shown + math.max((tgt - shown) * 0.25, 0.004))
+			loadBarFill.Size = UDim2.new(shown, 0, 1, 0)
+			while nextItem <= 3 and shown >= marks[nextItem] - 0.005 do
+				completeItem(nextItem)
+				nextItem = nextItem + 1
+				if nextItem <= 3 then
+					startItem(nextItem)
+					statusBase = texts[nextItem]
+				end
+			end
+			if L.built and shown >= 0.995 then break end
+			if os.clock() - t0 > 90 then break end
+			task.wait()
 		end
+		for i = nextItem, 3 do completeItem(i) end
+		loadBarFill.Size = UDim2.new(1, 0, 1, 0)
 		statusBase = "Tudo pronto!"
 		statusAnimated = false
 		loadStatus.Text = statusBase
@@ -3280,7 +3431,7 @@ do
 		TweenService:Create(loadScale, fadeOut, {Scale = baseScale * 0.9}):Play()
 		task.wait(0.34)
 		loadWrapper:Destroy()
-		if screenGui.Parent then showMainPanel() end
+		L.finished = true
 	end)
 end
 
@@ -3299,6 +3450,7 @@ function showMainPanel()
 	mainPanel.Parent = screenGui
 
 	-- Fundo escurecido enquanto o painel está aberto (não bloqueia cliques; some ao minimizar).
+AetherisLoad.t(0.001)
 	do
 		local dim = Instance.new("Frame")
 		dim.Name = "AetherisBackdropDim"
@@ -3393,10 +3545,10 @@ function showMainPanel()
 			math.clamp(baseX + driftX, 0.02, 0.70), 0,
 			math.clamp(baseY + driftY, 0.02, 0.84), 0
 		)
-		TweenService:Create(p, TweenInfo.new(2.2 + math.random(0, 18) / 10, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, math.random(0, 120) / 100), {
+		AetherisAnim.play(p, TweenService:Create(p, TweenInfo.new(2.2 + math.random(0, 18) / 10, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true, math.random(0, 120) / 100), {
 			Position = driftTarget,
 			BackgroundTransparency = math.min(particleTransparency + 0.20, 0.84)
-		}):Play()
+		}))
 	end
 	local interactionBlocker = Instance.new("TextButton")
 	interactionBlocker.Size = UDim2.new(1, 0, 1, 0)
@@ -3495,11 +3647,12 @@ function showMainPanel()
 		local glowTween = TweenService:Create(floatGlow, TweenInfo.new(1.15, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
 			Transparency = 0.48, Thickness = 5
 		})
-		glowTween:Play()
+		AetherisAnim.play(floatGlow, glowTween)
 	end)
 
 	-- Efeitos extras do botão flutuante: fundo em degradê, borda com brilho giratório,
 	-- anel de pulso, vai-e-vem da letra e reação ao passar o mouse / clicar.
+AetherisLoad.t(0.010)
 	do
 		floatCorner.CornerRadius = UDim.new(0, 12)
 		visibleBorderCorner.CornerRadius = UDim.new(0, 12)
@@ -3745,6 +3898,7 @@ function showMainPanel()
 	resizeHandle.ZIndex = 50
 	resizeHandle.Parent = mainPanel
 	-- Alça de redimensionar: arco redondo colado na borda do canto (mesmo raio do painel), no estilo da barrinha de mexer o painel.
+AetherisLoad.t(0.020)
 	do
 		local R = 19 -- canto do painel = 12; o arco fica ~7px afastado da borda, com a mesma curva
 		local clip = Instance.new("Frame")
@@ -3901,6 +4055,7 @@ function showMainPanel()
 		Deslizar = {fly = false, slide = 90, scale = 0.92, minStyle = Enum.EasingStyle.Sine, maxStyle = Enum.EasingStyle.Quint, minDur = 0.32, maxDur = 0.42},
 		Mola = {fly = false, slide = 0, scale = 0.04, minStyle = Enum.EasingStyle.Back, maxStyle = Enum.EasingStyle.Elastic, minDur = 0.34, maxDur = 0.75},
 	}
+AetherisLoad.t(0.027)
 	do
 		local M = AetherisMinimize
 		local BAR_W, BAR_H = 226, 36
@@ -4236,6 +4391,7 @@ function showMainPanel()
 			panelStroke.Transparency = 1
 			panelStroke.Thickness = 4
 			-- Garante que o painel caiba na tela e que a lista de abas apareça inteira (ou role).
+AetherisLoad.t(0.042)
 			do
 				local vs = screenGui.AbsoluteSize
 				local cw = math.clamp(currentPanelSize.X.Offset, 340, math.max(340, vs.X - 16))
@@ -4722,6 +4878,7 @@ function showMainPanel()
 	-----------------------------------------------------------------
 	-- POLIMENTO VISUAL DO PAINEL PRINCIPAL
 	-----------------------------------------------------------------
+AetherisLoad.t(0.064)
 	do
 		-- Faixa de brilho suave atrás do cabeçalho (segue a cor do tema).
 		local headerGlow = Instance.new("Frame")
@@ -4772,6 +4929,7 @@ function showMainPanel()
 
 		-- Fundo da barra lateral (cartão com borda sutil).
 		-- Logo oficial no canto superior esquerdo do painel.
+AetherisLoad.t(0.066)
 		do
 			local logo = Instance.new("ImageLabel")
 			logo.Name = "AetherisLogo"
@@ -4865,26 +5023,25 @@ function showMainPanel()
 		footer.Parent = mainPanel
 
 		task.spawn(function()
-			local frames, lastTick = 0, os.clock()
-			local conn = RunService.RenderStepped:Connect(function() frames = frames + 1 end)
+			local footerCounter = AetherisPerf.make()
 			while screenGui.Parent do
 				task.wait(0.5)
-				local now = os.clock()
-				local fps = math.floor(frames / math.max(now - lastTick, 0.001) + 0.5)
-				frames, lastTick = 0, now
-				local ping = 0
-				pcall(function()
-					ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5)
-				end)
-				footer.Text = "● Aetheris Hub   " .. fps .. " FPS   " .. ping .. " ms"
+				if AetherisPerf.visible(footer) then
+					local fps = footerCounter.get()
+					local ping = 0
+					pcall(function()
+						ping = math.floor(game:GetService("Stats").Network.ServerStatsItem["Data Ping"]:GetValue() + 0.5)
+					end)
+					footer.Text = "● Aetheris Hub   " .. fps .. " FPS   " .. ping .. " ms"
+				end
 			end
-			conn:Disconnect()
 		end)
 	end
 
 	-----------------------------------------------------------------
 	-- REDIMENSIONAMENTO PROPORCIONAL: todo o conteúdo escala junto com o painel
 	-----------------------------------------------------------------
+AetherisLoad.t(0.071)
 	do
 		local body = Instance.new("Frame")
 		body.Name = "PanelBody"
@@ -4925,6 +5082,7 @@ function showMainPanel()
 	-----------------------------------------------------------------
 	-- VISUAL "PAINEL MODERNO": marca, cabeçalho com título + busca, cartão do usuário, roxo + azul
 	-----------------------------------------------------------------
+AetherisLoad.t(0.073)
 	do
 		local body = mainPanel:FindFirstChild("PanelBody")
 		local PURPLE_BLUE = function(c) return ColorSequence.new(accentBlue, accentPurple) end
@@ -5198,6 +5356,7 @@ function showMainPanel()
 		-- FAVORITOS: a ★ ao lado da busca abre uma "aba" com as seções favoritadas.
 		-- Para favoritar, use a ★ no cabeçalho de cada seção (ao lado da setinha de minimizar).
 		-----------------------------------------------------------------
+AetherisLoad.t(0.085)
 		do
 			local FAV_FILE = "AetherisHub_Favorites.json"
 			local YELLOW = Color3.fromRGB(130, 150, 255) -- roxo (nome mantido)
@@ -5753,6 +5912,7 @@ function showMainPanel()
 		AetherisPrivacy.bind(ucUser, player.Name, function(shown) return "@" .. shown end)
 
 		-- botão do olho (roxo): censura / mostra o nome do personagem
+AetherisLoad.t(0.110)
 		do
 			local PURPLE = Color3.fromRGB(150, 80, 255)
 			local eyeBtn = Instance.new("TextButton")
@@ -5827,6 +5987,7 @@ function showMainPanel()
 	-- SETAS DE ABAS ESCONDIDAS (barra lateral): ▲ n / ▼ n
 	-- Aparecem só quando há abas fora da área visível; ao clicar, a lista rola até a próxima escondida.
 	-----------------------------------------------------------------
+AetherisLoad.t(0.113)
 	do
 		local overlayParent = sidebar.Parent
 		local holder = Instance.new("Frame")
@@ -6276,6 +6437,7 @@ function showMainPanel()
 		end)
 
 		-- ★ favoritar: ao lado da setinha de minimizar. Marcada = aparece na aba de favoritos do cabeçalho.
+AetherisLoad.t(0.133)
 		do
 			local STAR_ON, STAR_OFF = Color3.fromRGB(130, 150, 255), Color3.fromRGB(95, 105, 130)
 			local starBtn = Instance.new("TextButton")
@@ -6361,6 +6523,7 @@ function showMainPanel()
 		end
 
 		-- Selo "NOVO" ao lado do nome das seções adicionadas recentemente.
+AetherisLoad.t(0.137)
 		do
 			local NEW_SECTIONS = {["Auto Stats"] = true, ["Auto Habilidades"] = true, ["Auto Kill Boss"] = true, ["FPS Boost"] = true, ["Modificar Barco"] = true, ["Farm por Material"] = true, ["Raid Automática"] = true, ["Lista de Eventos"] = true, ["Rotação de Skills"] = true, ["Auto Mastery"] = true}
 			if NEW_SECTIONS[title] then
@@ -7466,6 +7629,7 @@ function showMainPanel()
 	-----------------------------------------------------------------
 	-- ABA INFO (um único card, sem rolagem)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.186)
 	do
 		local infoPage = pages["Info"]
 		-- Remove o layout automático (ele criava um canvas maior que a página e a aba subia sozinha).
@@ -7589,6 +7753,7 @@ function showMainPanel()
 		homeCard.Parent = scroll
 		round(homeCard, 10)
 		stroke(homeCard, CARD_STROKE, 1)
+AetherisLoad.t(0.192)
 		do
 			local g = Instance.new("UIGradient")
 			g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 196, 212))
@@ -7624,6 +7789,7 @@ function showMainPanel()
 			fn(currentThemeColor)
 			table.insert(AetherisThemeHooks, function(c) fn(c) end)
 		end
+AetherisLoad.t(0.194)
 		do
 			local banner = Instance.new("Frame")
 			banner.Name = "WelcomeBanner"
@@ -7713,6 +7879,7 @@ function showMainPanel()
 				end
 			end)
 		end
+AetherisLoad.t(0.197)
 		do
 			local banner = rowA:FindFirstChild("WelcomeBanner")
 			-- thumbnail do boneco
@@ -7783,6 +7950,7 @@ function showMainPanel()
 		-----------------------------------------------------------------
 		local rowS = rowF(0.245, 0.32)
 		lbl(rowS, "JOGOS SUPORTADOS", 7, UDim2.new(0, 14, 0, 0), UDim2.new(0, 96, 1, 0), GRAY, Enum.Font.GothamBold)
+AetherisLoad.t(0.201)
 		do
 			local chips = Instance.new("Frame")
 			chips.Name = "SupportedGames"
@@ -7942,6 +8110,7 @@ function showMainPanel()
 		-- coluna da direita: conta + sessão (4 linhas pequenas)
 		local acct = {}
 		local sessionLabel
+AetherisLoad.t(0.208)
 		do
 			local vsep = Instance.new("Frame")
 			vsep.AnchorPoint = Vector2.new(0, 0.5)
@@ -7994,6 +8163,7 @@ function showMainPanel()
 		round(cover, 10)
 		local cvStroke = stroke(cover, Color3.new(1, 1, 1), 1.2)
 		cvStroke.Transparency = 0.2
+AetherisLoad.t(0.210)
 		do
 			local cg = Instance.new("UIGradient")
 			cg.Color = ColorSequence.new(BLUE, PURP)
@@ -8006,6 +8176,7 @@ function showMainPanel()
 		gameIcon.Image = "rbxthumb://type=GameIcon&id=" .. tostring(game.GameId) .. "&w=150&h=150"
 		gameIcon.ScaleType = Enum.ScaleType.Crop
 		gameIcon.Parent = cover
+AetherisLoad.t(0.211)
 		do
 			local shade = Instance.new("Frame")
 			shade.Size = UDim2.new(1, 0, 1, 0)
@@ -8029,7 +8200,7 @@ function showMainPanel()
 			round(chip, 7)
 			local cd = dot(chip, GOOD, 6, 3.5, 6)
 			cd.ZIndex = 5
-			TweenService:Create(cd, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.6}):Play()
+			AetherisAnim.play(cd, TweenService:Create(cd, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {BackgroundTransparency = 0.6}))
 			local ct = lbl(chip, "JOGANDO AGORA", 6, UDim2.new(0, 16, 0, 0), UDim2.new(1, -18, 1, 0), Color3.new(1, 1, 1), Enum.Font.GothamBold)
 			ct.ZIndex = 5
 		end
@@ -8045,6 +8216,7 @@ function showMainPanel()
 		srvStack.Size = UDim2.new(0.66, -38, 0, 62)
 		srvStack.BackgroundTransparency = 1
 		srvStack.Parent = server
+AetherisLoad.t(0.212)
 		do
 			local sl = Instance.new("UIListLayout")
 			sl.SortOrder = Enum.SortOrder.LayoutOrder
@@ -8188,6 +8360,7 @@ function showMainPanel()
 
 
 
+AetherisLoad.t(0.219)
 		do
 			-- entrar num servidor específico pelo Job ID
 			local line3 = Instance.new("Frame")
@@ -8291,13 +8464,14 @@ function showMainPanel()
 		refreshAccount()
 		renderGraph()
 
-		local fpsFrames, fpsElapsed = 0, 0
-		local infoPerfConnection = RunService.RenderStepped:Connect(function(dt)
-			fpsFrames += 1
-			fpsElapsed += dt
-			if fpsElapsed >= 1 then
-				local fps = math.floor(fpsFrames / fpsElapsed + 0.5)
-				fpsFrames, fpsElapsed = 0, 0
+		local infoAlive = true
+		local infoPerfCounter = AetherisPerf.make()
+		local infoPerfConnection = {Disconnect = function() infoAlive = false end}
+		task.spawn(function()
+			while infoAlive and screenGui.Parent do
+			task.wait(1)
+			if AetherisPerf.visible(infoPage) then
+				local fps = infoPerfCounter.get()
 				fpsLabel.Text = tostring(fps)
 				fpsLabel.TextColor3 = fpsColor(fps)
 
@@ -8332,6 +8506,7 @@ function showMainPanel()
 				jobInfo.Text = "Job  " .. jobShort .. "   •   Place  " .. tostring(game.PlaceId) .. "   •   Uptime  " .. fmtDuration(workspace.DistributedGameTime)
 				refreshAccount()
 			end
+			end
 		end)
 		screenGui.Destroying:Connect(function()
 			if infoPerfConnection then infoPerfConnection:Disconnect() end
@@ -8361,6 +8536,7 @@ function showMainPanel()
 
 	-- Flashstep (Soru) sem cooldown. Os módulos do jogo são carregados só na
 	-- primeira ativação; com o toggle desligado o handler segue o cooldown normal.
+AetherisLoad.t(0.226)
 	do
 		local S = {enabled = false, loaded = false, bound = false, selecting = false, lastUse = 0, signal = nil}
 
@@ -8667,6 +8843,7 @@ function showMainPanel()
 
 	-- Auto Aura, Auto Observação (Ken) e Auto Habilidade da Raça (V3), todos na aba Player.
 	-- Tudo dentro de do...end e em tabelas (A e K) para não gastar variáveis locais (limite de 200).
+AetherisLoad.t(0.240)
 	do
 		local secAuto = createSection(pages["Auto"], "Auto Habilidades", sectionIcons.Physical)
 		AetherisSecAuto = secAuto
@@ -8927,6 +9104,7 @@ function showMainPanel()
 
 		-- Auto Stats: distribui 1 ponto por vez, alternando entre os stats marcados.
 		-- Tudo em uma tabela (ST) dentro de do...end para não gastar variáveis locais.
+AetherisLoad.t(0.252)
 		do
 			local secStats = createSection(pages["Auto"], "Auto Stats", sectionIcons.Physical)
 			local ST = {
@@ -9066,6 +9244,7 @@ function showMainPanel()
 
 		-- Andar sobre a Água: barreira invisível que segue o jogador (X e Z) sobre a água.
 	-- Fica dentro de do...end para não gastar variáveis locais (limite de 200).
+AetherisLoad.t(0.258)
 	do
 		local waterBarrier = nil
 		local waterConn = nil
@@ -9506,6 +9685,7 @@ function showMainPanel()
 	-- Modo de busca: ChestModels (só a pasta de baús, mostra "[Diamond] Chest" colorido) ou Map.
 	AetherisChestCfg = AetherisChestCfg or {rangeOn = false, range = 500}
 	AetherisChestCfg.mode = AetherisChestCfg.mode or "ChestModels"
+AetherisLoad.t(0.278)
 	do
 		local modeLabels = {ChestModels = "Baús próximos", Map = "Baú de mapa todo (não consegue pegar o tipo)"}
 		-- Em "Baús próximos" as cores vêm do tipo do baú, então os seletores de cor somem.
@@ -9536,6 +9716,7 @@ function showMainPanel()
 	-- ESP Berries: procura em Workspace.Map objetos "{...}" que tenham o filho "Berries"
 	-- e usa o primeiro atributo dele como nome da berry. Tudo fica dentro deste bloco
 	-- para não criar variáveis locais novas no nível superior do script.
+AetherisLoad.t(0.279)
 	do
 		local berryEspEnabled = false
 		local berryEspName = false
@@ -9708,6 +9889,7 @@ function showMainPanel()
 	end
 
 	-- ESP Flower (Flower1 azul / Flower2 vermelha), no mesmo estilo dos outros ESPs
+AetherisLoad.t(0.287)
 	do
 		local flowerEspEnabled = false
 		local flowerEspName = false
@@ -9826,6 +10008,7 @@ function showMainPanel()
 	-- Global AetherisBoat: setEnabled / isEnabled / getStatus
 	-- (o botão de fechar do painel já chama AetherisBoat.setEnabled(false))
 	-----------------------------------------------------------------
+AetherisLoad.t(0.292)
 	do
 		local RS = game:GetService("ReplicatedStorage")
 		local LP = player
@@ -9918,6 +10101,7 @@ function showMainPanel()
 	end
 
 	-- Seção "Barco" na aba Misc
+AetherisLoad.t(0.296)
 	do
 		local secBoat = createSection(pages["Misc"], "Modificar Barco", {Image = "rbxassetid://75826463279777", Offset = Vector2.new(0, 0), RectSize = Vector2.new(0, 0)})
 
@@ -9968,6 +10152,7 @@ function showMainPanel()
 
 	-- Remover Neblina: desparenta temporariamente as camadas selecionadas;
 	-- isso permite restaurar as mesmas instâncias ao desativar.
+AetherisLoad.t(0.298)
 	do
 		local fog = {enabled = false, selected = {}, detached = {}}
 		local fogSection = secWorld
@@ -10221,9 +10406,9 @@ function showMainPanel()
 			blobCorner.CornerRadius = UDim.new(1, 0)
 			blobCorner.Parent = blob
 			table.insert(themeSliders, blob)
-			TweenService:Create(blob, TweenInfo.new(spec.time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
+			AetherisAnim.play(blob, TweenService:Create(blob, TweenInfo.new(spec.time, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), {
 				Position = spec.to
-			}):Play()
+			}))
 		end
 
 		-- Linha do toggle principal: contorno que acende quando a neblina está removida.
@@ -10624,6 +10809,7 @@ function showMainPanel()
 	-- Dropdown de jogadores (alvos manuais do Lock-On)
 	local updateServerList
 	local applyLockOnListVisibility -- mostra a lista de jogadores só no modo Manual
+AetherisLoad.t(0.328)
 	do
 		local function new(class, props, parent)
 			local o = Instance.new(class)
@@ -10824,6 +11010,7 @@ function showMainPanel()
 					Text = string.upper(string.sub(target.DisplayName, 1, 1)), TextColor3 = Color3.fromRGB(225, 225, 240), TextSize = 11
 				}, avatar)
 				-- foto do avatar (skin) do jogador; a inicial fica como fallback enquanto carrega
+AetherisLoad.t(0.336)
 				do
 					AetherisAvatarCache = AetherisAvatarCache or {}
 					local avatarImg = new("ImageLabel", {
@@ -11118,6 +11305,7 @@ function showMainPanel()
 	-- Ajusta o raio (FOV) e a distância máxima do AimAssist do próprio jogo.
 	-- Os valores originais são guardados e devolvidos ao desligar ou ao fechar o hub.
 	-----------------------------------------------------------------
+AetherisLoad.t(0.350)
 	do
 		local silentGunEnabled = false
 		local silentFovMultiplier = 4.0   -- multiplicador do raio (FOV) padrão do jogo
@@ -11318,6 +11506,7 @@ function showMainPanel()
 		-- Neutro -> Foco -> Aliado -> Neutro.
 		-- Foco = o aim assist só atua nele (e entra na lista manual do Lock-On).
 		-- Aliado = o aim assist não atua nele, e ele nunca é alvo do Lock-On.
+AetherisLoad.t(0.358)
 		do
 			local function new(class, props, parent)
 				local o = Instance.new(class)
@@ -11424,6 +11613,7 @@ function showMainPanel()
 				ImageColor3 = currentThemeColor, ScaleType = Enum.ScaleType.Fit
 			}, refreshButton)
 			table.insert(themeImages, refreshIcon)
+AetherisLoad.t(0.363)
 			do
 				local base = refreshButton.BackgroundColor3
 				refreshButton.MouseEnter:Connect(function()
@@ -11505,6 +11695,7 @@ function showMainPanel()
 						Text = string.upper(string.sub(target.DisplayName, 1, 1)), TextColor3 = Color3.fromRGB(225, 225, 240), TextSize = 11
 					}, avatar)
 					-- foto do avatar (skin); a inicial fica de fallback enquanto carrega
+AetherisLoad.t(0.367)
 					do
 						AetherisAvatarCache = AetherisAvatarCache or {}
 						local avatarImg = new("ImageLabel", {
@@ -12005,6 +12196,7 @@ function showMainPanel()
 	-----------------------------------------------------------------
 	-- AUTO FARM LEVEL (aceita a melhor quest do seu level, voa até os inimigos e ataca)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.389)
 	do
 		local secAFL = createSection(secFarm.Parent.Parent, "Auto Farm Level", sectionIcons.FarmAutomation)
 		AetherisSecAFL = secAFL
@@ -13795,6 +13987,7 @@ function showMainPanel()
 		end)()
 
 		-- Estados bem pequenos (uma linha cada): level/alvo e o que o farm está fazendo
+AetherisLoad.t(0.469)
 		do
 			local function makeTinyInfo(text, color)
 				local l = Instance.new("TextLabel")
@@ -13875,6 +14068,7 @@ function showMainPanel()
 		addSlider(secAFL, "Velocidade de voo", 10, 300, 270, function(val) Q.flySpeed = val end, 0)
 		addSlider(secAFL, "Altura sobre o inimigo", 2, 30, 6, function(val) Q.hoverHeight = val end, 0, " studs")
 
+AetherisLoad.t(0.473)
 		do
 			addToggle(secAFL, "Subir quando a vida estiver baixa", function(state)
 				Q.healthEnabled = state
@@ -13937,6 +14131,7 @@ function showMainPanel()
 			AetherisCombo.ui(secBoss, "boss", "Kill Boss", false, addToggle)
 
 			-- ===== Elite e Sea Beast (aba Auto): ao ligar um, aparecem as opções dele =====
+AetherisLoad.t(0.475)
 			do
 				local sec = createSection(pages["Auto"], "Elite, Mar e Bosses", sectionIcons.FarmAutomation)
 				AetherisEliteSec = sec
@@ -14008,6 +14203,7 @@ function showMainPanel()
 				-- ----- Navegação do Elite (compartilhada com o Auto Rip Indra) -----
 				-- O Elite só existe em Workspace.Enemies quando está perto (streaming). Este módulo voa até a última posição
 				-- conhecida dele ou patrulha as ilhas (Locations) pedindo streaming até o Elite aparecer.
+AetherisLoad.t(0.479)
 				do
 					local NAV = {users = {}, model = nil, pos = {}, token = 0, idx = 0, speed = 270, bv = nil}
 					local function findLive()
@@ -14615,6 +14811,7 @@ function showMainPanel()
 				-- ----- Auto Marítimo -----
 				-- Compra/usa o barco no Tiki Outpost, navega até o nível do mar escolhido e caça só os monstros marcados.
 				-- Se aparecer um monstro que NÃO está marcado, o barco foge dele. Liga/desliga os Auto Sea Beast/Terrorshark/Piranha sozinho.
+AetherisLoad.t(0.506)
 				do
 					local RS = game:GetService("ReplicatedStorage")
 					local M = {on = false, token = 0, level = 3, speed = 120, band = 1500, boatName = "PirateBrigade",
@@ -14950,6 +15147,7 @@ end
 							return out
 						end
 						-- interface nova do celular: usa os botões Skill_<tecla> (recarga pelo atributo Percentage)
+AetherisLoad.t(0.521)
 						do
 							local anyBtn = false
 							for _, kv in ipairs(KEYS) do
@@ -15126,6 +15324,7 @@ end
 										end
 									end)
 								end
+AetherisLoad.t(0.528)
 								do
 									local rk = {}
 									for _, k in ipairs(ready) do table.insert(rk, k.Name) end
@@ -15595,6 +15794,7 @@ end
 						M.lastBuy = tick()
 						local dock = tikiRef()
 						local dealer = portDealer() or dock
+AetherisLoad.t(0.549)
 						do
 							pcall(function() player:RequestStreamAroundAsync(dealer) end)
 							flyTo(hrp, dealer + Vector3.new(0, 25, 0), 300, 10, 40)
@@ -16101,6 +16301,7 @@ end
 							end
 							return out
 						end
+AetherisLoad.t(0.572)
 						do
 							local box = Instance.new("Frame")
 							local nRows = math.ceil(#TYPES / 2)
@@ -17628,6 +17829,7 @@ table.insert(o, {label = lab, value = b[1]})
 				for _, m in ipairs(MATS) do if m[1] == item then return {item = m[1], names = m[2], seas = m[3]} end end
 				return nil
 			end
+AetherisLoad.t(0.640)
 			do
 				local sec = createSection(page, "Farm por Material", sectionIcons.FarmAutomation)
 				bindStatus("material", tiny(sec, "💤 Desligado"))
@@ -17661,6 +17863,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Auto Race V2 -----
+AetherisLoad.t(0.642)
 			do
 				local sec = createSection(pages["Auto"] or page, "Auto Race V2", sectionIcons.FarmAutomation)
 				bindStatus("race", tiny(sec, "💤 Desligado"))
@@ -17675,6 +17878,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Auto Mastery -----
+AetherisLoad.t(0.642)
 			do
 				local sec = createSection(page, "Auto Mastery", sectionIcons.FarmAutomation)
 				bindStatus("mastery", tiny(sec, "💤 Desligado"))
@@ -17831,6 +18035,7 @@ table.insert(o, {label = lab, value = b[1]})
 			--  1) farma os inimigos da Cake Land e consulta o jogo (CommF_ "CakePrinceSpawner") para saber quantos faltam;
 			--  2) quando dá para spawnar, pede o spawn e SÓ ENTÃO vai voando até Workspace.Map.CakeLoaf.BigMirror;
 			--  3) com o Cake Prince vivo, ataca ele.
+AetherisLoad.t(0.649)
 			do
 				local sec = AetherisEliteSec or createSection(pages["Auto"], "Auto Cake Prince", sectionIcons.FarmAutomation)
 				local MOBS = {"Cookie Crafter", "Cake Guard", "Baking Staff", "Head Baker"}
@@ -18231,6 +18436,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- ===== Auto Rip Indra (aba Auto) =====
 			-- Se você tiver o God's Chalice e o Fist of Darkness, vai até o altar (procura por nome) e tenta invocar o Rip Indra.
 			-- Quando ele aparece, liga o Auto Kill Boss nele com as opções abaixo. Os itens eu NÃO consigo conseguir sozinho.
+AetherisLoad.t(0.667)
 			do
 				local sec = AetherisEliteSec or createSection(pages["Auto"], "Auto Rip Indra", sectionIcons.FarmAutomation)
 				local RI = {on = false, token = 0, mode = nil, weapon = "Melee", fly = 270, height = 20, bossOn = false, savedBoss = nil, told = {}, lastTry = 0, getChalice = true, helpers = {}}
@@ -18511,6 +18717,7 @@ table.insert(o, {label = lab, value = b[1]})
 				for _, x in ipairs(riRows) do x.Visible = false end
 			end
 			-- ----- Raid Automática -----
+AetherisLoad.t(0.680)
 			do
 				local sec = createSection(page, "Raid Automática", sectionIcons.FarmAutomation)
 				bindStatus("raid", tiny(sec, "💤 Desligado"))
@@ -18560,6 +18767,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Lista de Eventos -----
+AetherisLoad.t(0.682)
 			do
 				local function modelPos(inst)
 					local ok, p = pcall(function() return inst:GetPivot().Position end)
@@ -18712,6 +18920,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Auto Raça V4 -----
+AetherisLoad.t(0.689)
 			do
 				local sec = AetherisSecAuto or createSection(pages["Auto"], "Auto Raça V4", sectionIcons.Physical)
 				local st = {Text = "", TextColor3 = Color3.new()} -- sem texto de status
@@ -18773,6 +18982,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Rotação de Skills: fica dentro do Auto Farm Level e só aparece com Fruta ou Arma de fogo -----
+AetherisLoad.t(0.691)
 			do
 				local sec = AetherisSecAFL
 				if sec then
@@ -18957,6 +19167,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 			-- ----- Auto Guardar Fruta e Auto Comprar da Loja: entram na seção "Automatização" da aba Fruta -----
 			AetherisBuildFruitAuto = function(secFruta)
+AetherisLoad.t(0.699)
 			do
 				local sec = secFruta
 				local beforeG = {}
@@ -19076,6 +19287,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ----- Sniper de Frutas: vigia a loja e compra/avisa quando uma fruta desejada aparecer -----
+AetherisLoad.t(0.705)
 			do
 				local sec = secFruta
 				local st = tiny(sec, "💤 Sniper desligado")
@@ -19226,6 +19438,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- ===== Auto Comprar (aba Misc): estilos de luta e habilidades de Haki =====
 			-- Usa o remote CommF_ do jogo (nomes de compra: BuyBlackLeg, BuyElectro, ..., BuyHaki). A resposta do servidor é
 			-- mostrada numa notificação na primeira vez de cada item, para você ver se comprou ou o que faltou.
+AetherisLoad.t(0.711)
 			do
 				local sec = createSection(pages["Misc"], "Auto Comprar", sectionIcons.Physical)
 				local B = {token = 0, style = "", haki = {Geppo = false, Buso = false, Soru = false, Ken = false}, gap = 30, told = {}}
@@ -19494,6 +19707,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- ===== Auto Eventos (aba Misc): Mirage, Kitsune e Pré-histórica =====
 			-- Procura na ilha do evento (Workspace.Map.<Ilha>) os objetos certos (por nome), vai até eles e interage
 			-- (ProximityPrompt / ClickDetector / toque). Os nomes são palpites: use "Copiar objetos da ilha" para me mandar a lista real.
+AetherisLoad.t(0.723)
 			do
 				local sec = createSection(pages["Misc"], "Auto Eventos", sectionIcons.Physical)
 				local EV = {
@@ -19653,8 +19867,263 @@ table.insert(o, {label = lab, value = b[1]})
 				end)
 			end
 
+			-- ===== Radar (aba Misc): minimapa na tela com Elites, bosses, frutas, ilhas e players =====
+			-- Redondo, arrastável, gira com a câmera. Elite guardado em ReplicatedStorage também aparece (posição lida de lá).
+AetherisLoad.t(0.731)
+			do
+				local sec = createSection(pages["Misc"], "Radar", sectionIcons.World)
+				local R = {on = false, range = 900, size = 160, mobs = true, players = true, fruits = true, islands = true, conn = nil, gui = nil}
+				local ELITE_NAMES = {Diablo = true, Deandre = true, Urban = true}
+				local blips, used = {}, 0
+				local frame, rot, info
+
+				local function destroyRadar()
+					if R.conn then R.conn:Disconnect() R.conn = nil end
+					if R.gui then R.gui:Destroy() R.gui = nil end
+					blips, used = {}, 0
+				end
+
+				local function getBlip()
+					used = used + 1
+					local b = blips[used]
+					if not b then
+						b = Instance.new("Frame")
+						b.AnchorPoint = Vector2.new(0.5, 0.5)
+						b.BorderSizePixel = 0
+						b.ZIndex = 5
+						local c = Instance.new("UICorner")
+						c.CornerRadius = UDim.new(1, 0)
+						c.Parent = b
+						b.Parent = rot
+						blips[used] = b
+					end
+					return b
+				end
+
+				local function build()
+					destroyRadar()
+					local g = Instance.new("ScreenGui")
+					g.Name = "AetherisRadar"
+					g.ResetOnSpawn = false
+					g.DisplayOrder = 50
+					pcall(function() g.Parent = screenGui.Parent end)
+					R.gui = g
+					local S = R.size
+					frame = Instance.new("Frame")
+					frame.Size = UDim2.new(0, S, 0, S + 22)
+					frame.Position = UDim2.new(0, 14, 0, 110)
+					frame.BackgroundTransparency = 1
+					frame.Parent = g
+					local disc = Instance.new("Frame")
+					disc.Size = UDim2.new(0, S, 0, S)
+					disc.BackgroundColor3 = Color3.fromRGB(14, 16, 26)
+					disc.BackgroundTransparency = 0.25
+					disc.BorderSizePixel = 0
+					disc.ClipsDescendants = true
+					disc.Parent = frame
+					local dc = Instance.new("UICorner")
+					dc.CornerRadius = UDim.new(1, 0)
+					dc.Parent = disc
+					local ds = Instance.new("UIStroke")
+					ds.Color = Color3.fromRGB(130, 150, 255)
+					ds.Transparency = 0.2
+					ds.Thickness = 1.5
+					ds.Parent = disc
+					-- anéis e cruz
+					for _, f in ipairs({0.33, 0.66}) do
+						local ring = Instance.new("Frame")
+						ring.AnchorPoint = Vector2.new(0.5, 0.5)
+						ring.Position = UDim2.new(0.5, 0, 0.5, 0)
+						ring.Size = UDim2.new(f, 0, f, 0)
+						ring.BackgroundTransparency = 1
+						ring.Parent = disc
+						local rc = Instance.new("UICorner")
+						rc.CornerRadius = UDim.new(1, 0)
+						rc.Parent = ring
+						local rs = Instance.new("UIStroke")
+						rs.Color = Color3.fromRGB(130, 150, 255)
+						rs.Transparency = 0.8
+						rs.Parent = ring
+					end
+					for _, v in ipairs({Vector2.new(1, 0), Vector2.new(0, 1)}) do
+						local l = Instance.new("Frame")
+						l.AnchorPoint = Vector2.new(0.5, 0.5)
+						l.Position = UDim2.new(0.5, 0, 0.5, 0)
+						l.Size = v.X == 1 and UDim2.new(1, 0, 0, 1) or UDim2.new(0, 1, 1, 0)
+						l.BackgroundColor3 = Color3.fromRGB(130, 150, 255)
+						l.BackgroundTransparency = 0.85
+						l.BorderSizePixel = 0
+						l.Parent = disc
+					end
+					-- camada que gira com a câmera (N fica em cima da câmera)
+					rot = Instance.new("Frame")
+					rot.AnchorPoint = Vector2.new(0.5, 0.5)
+					rot.Position = UDim2.new(0.5, 0, 0.5, 0)
+					rot.Size = UDim2.new(1, 0, 1, 0)
+					rot.BackgroundTransparency = 1
+					rot.Parent = disc
+					-- você (centro)
+					local me = Instance.new("Frame")
+					me.AnchorPoint = Vector2.new(0.5, 0.5)
+					me.Position = UDim2.new(0.5, 0, 0.5, 0)
+					me.Size = UDim2.new(0, 7, 0, 7)
+					me.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+					me.BorderSizePixel = 0
+					me.ZIndex = 8
+					me.Parent = disc
+					local mc = Instance.new("UICorner")
+					mc.CornerRadius = UDim.new(1, 0)
+					mc.Parent = me
+					info = Instance.new("TextLabel")
+					info.Position = UDim2.new(0, 0, 0, S + 3)
+					info.Size = UDim2.new(1, 0, 0, 16)
+					info.BackgroundColor3 = Color3.fromRGB(14, 16, 26)
+					info.BackgroundTransparency = 0.25
+					info.BorderSizePixel = 0
+					info.Font = Enum.Font.GothamMedium
+					info.TextSize = 9
+					info.TextColor3 = Color3.fromRGB(215, 225, 255)
+					info.Text = "radar ligado"
+					info.Parent = frame
+					local ic = Instance.new("UICorner")
+					ic.CornerRadius = UDim.new(0, 6)
+					ic.Parent = info
+					-- arrastar
+					local dragging, dStart, fStart
+					disc.InputBegan:Connect(function(i)
+						if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+							dragging, dStart, fStart = true, i.Position, frame.Position
+						end
+					end)
+					game:GetService("UserInputService").InputChanged:Connect(function(i)
+						if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+							local d = i.Position - dStart
+							frame.Position = UDim2.new(fStart.X.Scale, fStart.X.Offset + d.X, fStart.Y.Scale, fStart.Y.Offset + d.Y)
+						end
+					end)
+					game:GetService("UserInputService").InputEnded:Connect(function(i)
+						if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then dragging = false end
+					end)
+
+					local acc = 0
+					R.conn = RunService.Heartbeat:Connect(function(dt)
+						acc = acc + dt
+						if acc < 0.06 then return end
+						acc = 0
+						local char = player.Character
+						local hrp = char and char:FindFirstChild("HumanoidRootPart")
+						local cam = workspace.CurrentCamera
+						if not (hrp and cam and rot and rot.Parent) then return end
+						local origin = hrp.Position
+						local look = cam.CFrame.LookVector
+						local ang = math.atan2(look.X, look.Z) -- 0 quando a câmera olha para +Z
+						used = 0
+						local half = R.size / 2 - 4
+						local nearest, nearestD, nearestLabel
+						local function put(pos, color, sz, label, special)
+							local off = pos - origin
+							local d = Vector3.new(off.X, 0, off.Z).Magnitude
+							local nx, nz = off.X, off.Z
+							-- gira para o referencial da câmera: frente = cima do radar
+							local c, s = math.cos(ang), math.sin(ang)
+							local rx = nz * s - nx * c
+							local ry = nx * s + nz * c
+							local k = math.min(d, R.range) / math.max(R.range, 1)
+							local len = math.sqrt(rx * rx + ry * ry)
+							if len < 0.001 then rx, ry, len = 0, 1, 1 end
+							local px, py = rx / len * k * half, -(ry / len) * k * half
+							local b = getBlip()
+							b.Size = UDim2.new(0, sz, 0, sz)
+							b.Position = UDim2.new(0.5, px, 0.5, py)
+							b.BackgroundColor3 = color
+							b.BackgroundTransparency = d > R.range and 0.5 or 0
+							b.Visible = true
+							if special and (not nearestD or d < nearestD) then nearest, nearestD, nearestLabel = pos, d, label end
+						end
+						-- Elites: em Enemies ou guardados em ReplicatedStorage
+						local en = workspace:FindFirstChild("Enemies")
+						local seenElite = {}
+						if en then
+							for _, m in ipairs(en:GetChildren()) do
+								local r = m:FindFirstChild("HumanoidRootPart")
+								local h = m:FindFirstChildOfClass("Humanoid")
+								if r and (not h or h.Health > 0) then
+									if ELITE_NAMES[m.Name] then
+										seenElite[m.Name] = true
+										put(r.Position, Color3.fromRGB(255, 70, 70), 9, "Elite " .. m.Name, true)
+									elseif R.mobs and (r.Position - origin).Magnitude <= R.range then
+										put(r.Position, Color3.fromRGB(255, 170, 80), 3, nil, false)
+									end
+								end
+							end
+						end
+						local RS = game:GetService("ReplicatedStorage")
+						for n in pairs(ELITE_NAMES) do
+							if not seenElite[n] then
+								local m = RS:FindFirstChild(n)
+								if m and m:IsA("Model") then
+									local ok, p = pcall(function() local r = m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart return r and r.Position or m:GetPivot().Position end)
+									if ok and p and p.Magnitude >= 100 then put(p, Color3.fromRGB(255, 70, 70), 9, "Elite " .. n .. " (?)", true) end
+								end
+							end
+						end
+						if R.players then
+							for _, pl in ipairs(Players:GetPlayers()) do
+								if pl ~= player and pl.Character then
+									local r = pl.Character:FindFirstChild("HumanoidRootPart")
+									if r then put(r.Position, Color3.fromRGB(255, 255, 255), 5, pl.Name, false) end
+								end
+							end
+						end
+						if R.fruits then
+							for _, c in ipairs(workspace:GetChildren()) do
+								if c:IsA("Tool") and string.find(c.Name, "Fruit") then
+									local hnd = c:FindFirstChild("Handle")
+									if hnd then put(hnd.Position, Color3.fromRGB(120, 255, 140), 8, c.Name, true) end
+								end
+							end
+						end
+						if R.islands then
+							local map = workspace:FindFirstChild("Map")
+							if map then
+								for nm, label in pairs({MysticIsland = "Mirage", KitsuneIsland = "Kitsune", PrehistoricIsland = "Pré-histórica"}) do
+									local isl = map:FindFirstChild(nm)
+									if isl then
+										local ok, p = pcall(function() return isl:GetPivot().Position end)
+										if ok then put(p, Color3.fromRGB(90, 220, 255), 9, "Ilha " .. label, true) end
+									end
+								end
+							end
+						end
+						for i = used + 1, #blips do blips[i].Visible = false end
+						if nearest then
+							info.Text = string.format("%s · %dm", nearestLabel, math.floor(nearestD))
+						else
+							info.Text = "nada importante por perto"
+						end
+					end)
+				end
+
+				addToggle(sec, "Radar na tela", function(state)
+					R.on = state
+					if state then build() else destroyRadar() end
+				end, false, "Radar")
+				addSlider(sec, "Alcance do radar", 200, 3000, 900, function(v) R.range = v end)
+				addSlider(sec, "Tamanho do radar", 110, 240, 160, function(v)
+					R.size = v
+					if R.on then build() end
+				end)
+				addToggle(sec, "Radar: mostrar mobs", function(s) R.mobs = s end, true, "Radar Mobs")
+				addToggle(sec, "Radar: mostrar players", function(s) R.players = s end, true, "Radar Players")
+				addToggle(sec, "Radar: mostrar frutas", function(s) R.fruits = s end, true, "Radar Frutas")
+				addToggle(sec, "Radar: mostrar ilhas de evento", function(s) R.islands = s end, true, "Radar Ilhas")
+				tiny(sec, "Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.")
+				screenGui.Destroying:Connect(destroyRadar)
+			end
+
 			-- ===== Time (aba Misc): trocar entre Marinha e Pirata =====
 			-- Usa CommF_:InvokeServer("SetTeam", "Marines" | "Pirates") (nome do remote de memória).
+AetherisLoad.t(0.742)
 			do
 				local sec = createSection(pages["Misc"], "Time", sectionIcons.Physical)
 				local busy = false
@@ -19710,6 +20179,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 			-- ===== Servidor (aba Misc): trocar de servidor, copiar link e Auto Hop até achar um evento =====
 			-- O Auto Hop continua entre servidores se a "Auto execução" (aba Config > Save) estiver com o link/arquivo do hub.
+AetherisLoad.t(0.744)
 			do
 				local sec = createSection(pages["Misc"], "Servidor", sectionIcons.Physical)
 				local HttpS = game:GetService("HttpService")
@@ -19890,6 +20360,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 			-- ===== Códigos (aba Misc): resgata todos os códigos de uma vez =====
 			-- Usa Remotes.Redeem:InvokeServer(codigo). Códigos expirados ou já usados só retornam erro (sem problema).
+AetherisLoad.t(0.752)
 			do
 				local sec = createSection(pages["Misc"], "Códigos", sectionIcons.Physical)
 				local CODES = {
@@ -19970,6 +20441,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- O jogo coloca "DashTrail" dentro do seu personagem (Workspace.Characters.<seu nome>) quando você dá dash.
 			-- Enquanto ele existir, o script dá micro teleportes para a frente (parece que o dash vai mais longe)
 			-- e a direção acompanha o seu movimento na hora (WASD/analógico), então dá para mudar de direção no dash.
+AetherisLoad.t(0.756)
 			do
 				local sec = createSection(pages["Player"], "Dash Longo", sectionIcons.Physical)
 				local st = tiny(sec, "💤 Desligado")
@@ -20083,6 +20555,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- Faz o jogo "ler" o mouse apontando para o alvo (Mouse.Hit / Target / X / Y / UnitRay e
 			-- UserInputService:GetMouseLocation), então qualquer skill ou arma que mire no mouse acerta o alvo,
 			-- sem mexer na câmera nem no cursor.
+AetherisLoad.t(0.761)
 			do
 				local sec = createSection(pages["Combate"], "Silent Aim Universal", sectionIcons.SilentGun)
 				local st = tiny(sec, "💤 Desligado")
@@ -20459,6 +20932,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== Anti Stun (aba Combate) =====
+AetherisLoad.t(0.778)
 			do
 				local sec = createSection(pages["Combate"], "Anti Stun", sectionIcons.Physical)
 				local st = tiny(sec, "💤 Desligado")
@@ -20626,6 +21100,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			-- ===== Aba Information: um card grande com tudo (sem rolagem) =====
+AetherisLoad.t(0.785)
 			do
 				local infoPage = pages["Information"]
 				local API = AetherisEventsApi
@@ -20651,6 +21126,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 					-- Layout "dashboard": cards com cabeçalho, em linhas; a página rola
 					local P_BG, P_STROKE = Color3.fromRGB(15, 21, 33), Color3.fromRGB(30, 38, 56)
+AetherisLoad.t(0.786)
 					do
 						local pl = infoPage:FindFirstChildOfClass("UIListLayout")
 						if pl then pl.Padding = UDim.new(0, 8) end
@@ -20938,6 +21414,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-----------------------------------------------------------------
 	-- AUTO ATTACK (ataca automaticamente quem estiver ao redor)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.799)
 	do
 		local secAutoAttack = createSection(aimLockPage, "Atacar Automáticamente", sectionIcons.AutoAttack)
 		local AA = {
@@ -21073,6 +21550,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-----------------------------------------------------------------
 	-- VELOCIDADE DE ATAQUE (aba Combate)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.805)
 	do
 		local secAttackSpeed = createSection(aimLockPage, "Velocidade de Ataque", sectionIcons.AttackSpeed)
 		local AS = {enabled = false, mult = 1.5, conn = nil, charConn = nil, loaded = false, orig = {}}
@@ -21170,6 +21648,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-----------------------------------------------------------------
 	-- ATTACK DIRECT (dano direto nos alvos ao redor, sem animação)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.810)
 	do
 		local secAttackDirect = createSection(aimLockPage, "Ataque direto", sectionIcons.AttackDirect)
 		local AD = {
@@ -21684,6 +22163,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-- Procura a posição do NPC nos dados do próprio jogo (ele só aparece no mapa quando você está perto).
 	local function discoverNpcPos(pats)
 		-- a) NPCManager do jogo: guarda todos os NPCs, inclusive os escondidos pela distância (CullingDistance 500)
+AetherisLoad.t(0.833)
 		do
 			local okM, mgr = pcall(function() return require(ReplicatedStorage.NPCManager) end)
 			if okM and type(mgr) == "table" and mgr.getNPCsByName then
@@ -22357,6 +22837,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-- ABA PESCA: Auto Pesca usando o próprio controlador de pesca do jogo (FishReplicated.FishingClient)
 	-- Fluxo: equipa vara -> segura o lançamento (barra de força) -> solta -> reage à picada -> controla a barra do minigame -> repete.
 	-----------------------------------------------------------------
+AetherisLoad.t(0.863)
 	do
 		local fPage = pages["Pesca"]
 		if fPage then
@@ -22734,6 +23215,7 @@ table.insert(o, {label = lab, value = b[1]})
 			end
 
 			fPage:SetAttribute("AetherisKeySection", "Pesca")
+AetherisLoad.t(0.879)
 			do
 				local pl = fPage:FindFirstChildOfClass("UIListLayout")
 				if pl then pl.Padding = UDim.new(0, 8) end
@@ -22753,6 +23235,7 @@ table.insert(o, {label = lab, value = b[1]})
 			hero.Parent = fPage
 			round(hero, 10)
 			stroke(hero, P_STROKE, 1)
+AetherisLoad.t(0.880)
 			do
 				local g = Instance.new("UIGradient")
 				g.Color = ColorSequence.new(Color3.fromRGB(30, 36, 56), Color3.fromRGB(14, 18, 29))
@@ -22817,6 +23300,7 @@ table.insert(o, {label = lab, value = b[1]})
 			tilesRow.BackgroundTransparency = 1
 			tilesRow.LayoutOrder = 2
 			tilesRow.Parent = fPage
+AetherisLoad.t(0.883)
 			do
 				local tl = Instance.new("UIListLayout")
 				tl.FillDirection = Enum.FillDirection.Horizontal
@@ -22940,6 +23424,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 			-- card: equipamento
 			local cEquip = card(4, "EQUIPAMENTO")
+AetherisLoad.t(0.889)
 			do
 				AetherisDropdown(cEquip, {
 					title = "Vara",
@@ -23000,6 +23485,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-- Fonte principal: o navegador de servidores do próprio jogo (__ServerBrowser). Ping e FPS vêm da API pública do Roblox (quando o executor permite).
 	-- Mirage e fruta não aparecem na lista do jogo: o hub registra o que ele mesmo vê em cada servidor em que você entra e mostra esse histórico.
 	-----------------------------------------------------------------
+AetherisLoad.t(0.891)
 	do
 		local srvPage = pages["Server"]
 		if srvPage then
@@ -23082,6 +23568,7 @@ table.insert(o, {label = lab, value = b[1]})
 			-- ===== seções =====
 			-- ===== painel próprio: hero + cards (sem sections) =====
 			local P_BG, P_STROKE, P_GRAY = Color3.fromRGB(15, 21, 33), Color3.fromRGB(30, 38, 56), Color3.fromRGB(110, 120, 145)
+AetherisLoad.t(0.895)
 			do
 				local pl = srvPage:FindFirstChildOfClass("UIListLayout")
 				if pl then pl.Padding = UDim.new(0, 8) end
@@ -23164,6 +23651,7 @@ table.insert(o, {label = lab, value = b[1]})
 			topBar.BorderSizePixel = 0
 			topBar.LayoutOrder = 1
 			topBar.Parent = srvPage
+AetherisLoad.t(0.899)
 			do
 				local hc = Instance.new("UICorner")
 				hc.CornerRadius = UDim.new(0, 10)
@@ -23492,6 +23980,7 @@ table.insert(o, {label = lab, value = b[1]})
 	local secConfig = createSection(configPage, "Design", sectionIcons.Theme)
 
 	-- HUD de funções ativas
+AetherisLoad.t(0.913)
 	do
 		local secHud = createSection(configPage, "HUD", sectionIcons.Theme)
 		addToggle(secHud, "HUD de funções ativas", function(state) AetherisHud.setEnabled(state) end, true)
@@ -23541,6 +24030,7 @@ table.insert(o, {label = lab, value = b[1]})
 		addToggle(secHud, "HUD compacto (sem cabeçalho)", function(state) AetherisHud.setCompact(state) end, false)
 		addToggle(secHud, "Travar posição do HUD", function(state) AetherisHud.setLocked(state) end, false)
 		registerConfigBinding(secHud, "HUD posição", function() return AetherisHud.getPos() end, function(v) AetherisHud.setPos(v) end)
+AetherisLoad.t(0.915)
 		do
 			local rb = Instance.new("TextButton")
 			AetherisBtnStyle(rb)
@@ -23575,6 +24065,7 @@ table.insert(o, {label = lab, value = b[1]})
 	end, 0, " px")
 
 	-- Como o painel minimiza: botão flutuante (padrão) ou barra pequena no topo da tela, arrastável.
+AetherisLoad.t(0.917)
 	do
 		local minLabels = {["Botão"] = "Botão flutuante", ["Barra"] = "Barra superior"}
 		local minDD = AetherisDropdown(secConfig, {
@@ -23635,6 +24126,7 @@ table.insert(o, {label = lab, value = b[1]})
 		table.insert(fontOptions, {label = fontInfo.Name, value = fontInfo.Enum, font = fontInfo.Enum})
 	end
 	-- Idioma do painel (padrão: English)
+AetherisLoad.t(0.920)
 	do
 		local langLabels = {en = "English", pt = "Português"}
 		local langDD = AetherisDropdown(secConfig, {
@@ -23682,6 +24174,7 @@ table.insert(o, {label = lab, value = b[1]})
 	-----------------------------------------------------------------
 	-- EFEITOS DE DESIGN (tudo protegido por pcall: se algo falhar, o painel continua normal)
 	-----------------------------------------------------------------
+AetherisLoad.t(0.922)
 	do
 		local function safe(name, fn)
 			local ok, err = pcall(fn)
@@ -24273,6 +24766,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 
 	-- Utilidades simples (Config): Auto Rejoin, FPS Boost, sem neblina, sem efeitos de tela, FOV e zoom
+AetherisLoad.t(0.948)
 	do
 		local secTools = createSection(configPage, "Utilidades", sectionIcons.Theme)
 		local Lighting = game:GetService("Lighting")
@@ -24281,6 +24775,7 @@ table.insert(o, {label = lab, value = b[1]})
 		local secFps = createSection(pages["Misc"], "FPS Boost", sectionIcons.World)
 
 		-- Anti-AFK
+AetherisLoad.t(0.948)
 		do
 			local VirtualUser = game:GetService("VirtualUser")
 			local afk = {token = 0}
@@ -24306,6 +24801,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Auto Rejoin: se o jogo mostrar erro de desconexão/kick, volta pro mesmo servidor
+AetherisLoad.t(0.950)
 		do
 			local rejoining = false
 			local conn
@@ -24331,6 +24827,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- FPS Boost: desliga partículas/rastros/fogo e as sombras (restaura ao desligar). O toggle aparece na aba Misc.
+AetherisLoad.t(0.951)
 		do
 			local saved = setmetatable({}, {__mode = "k"})
 			local classes = {ParticleEmitter = true, Trail = true, Beam = true, Smoke = true, Fire = true, Sparkles = true}
@@ -24440,6 +24937,7 @@ table.insert(o, {label = lab, value = b[1]})
 			function(i, o) i.Transparency = o end)
 
 		-- Sombras da iluminação
+AetherisLoad.t(0.956)
 		do
 			local old
 			addToggle(secFps, "Desligar Sombras", function(state)
@@ -24453,6 +24951,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Reflexos do ambiente (brilho metálico do céu nas peças)
+AetherisLoad.t(0.956)
 		do
 			local old
 			addToggle(secFps, "Remover Reflexos do Ambiente", function(state)
@@ -24466,6 +24965,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Qualidade gráfica mínima (nível 1 + malhas com menos detalhe)
+AetherisLoad.t(0.957)
 		do
 			local oldQuality, oldMesh
 			addToggle(secFps, "Qualidade Gráfica Mínima", function(state)
@@ -24487,6 +24987,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Água simples (sem ondas e sem reflexo)
+AetherisLoad.t(0.958)
 		do
 			local old
 			addToggle(secFps, "Água Simples", function(state)
@@ -24504,6 +25005,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Sem nuvens
+AetherisLoad.t(0.958)
 		do
 			local old
 			addToggle(secFps, "Remover Nuvens", function(state)
@@ -24522,6 +25024,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Limite de FPS (precisa do setfpscap do executor)
+AetherisLoad.t(0.959)
 		do
 			local capValue = 60
 			local capOn = false
@@ -24540,6 +25043,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Remover Neblina
+AetherisLoad.t(0.960)
 		do
 			local token = 0
 			local oldFog = {}
@@ -24569,6 +25073,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Remover Efeitos de Tela (blur, bloom, raios de sol, profundidade de campo)
+AetherisLoad.t(0.961)
 		do
 			local token = 0
 			local saved = setmetatable({}, {__mode = "k"})
@@ -24602,7 +25107,207 @@ table.insert(o, {label = lab, value = b[1]})
 			end, false)
 		end
 
+		-- ===== FPS Boost+: % de VFX, acessórios, contador de FPS e presets =====
+		-- Reduzir VFX (%): sorteia (uma vez por efeito) quais ficam ligados; o slider decide quantos % são cortados.
+		-- Corta partículas (inclusive as disparadas por Emit), rastros, feixes, fumaça, fogo e brilhos. Restaura ao desligar.
+AetherisLoad.t(0.963)
+		do
+			local P, on, conn = 50, false, nil
+			local info = setmetatable({}, {__mode = "k"})
+			local function isVfx(i)
+				return i:IsA("ParticleEmitter") or i:IsA("Trail") or i:IsA("Beam") or i:IsA("Smoke") or i:IsA("Fire") or i:IsA("Sparkles")
+			end
+			local function applyOne(i)
+				local d = info[i]
+				if not d then
+					d = {r = math.random() * 100, en = i.Enabled}
+					if i:IsA("ParticleEmitter") then d.rate = i.Rate d.life = i.Lifetime end
+					info[i] = d
+				end
+				local cut = d.r < P
+				if i:IsA("ParticleEmitter") then
+					if cut then
+						i.Enabled = false
+						i.Rate = 0
+						i.Lifetime = NumberRange.new(0, 0)
+					else
+						i.Lifetime = d.life
+						i.Rate = d.rate
+						i.Enabled = d.en
+					end
+				else
+					i.Enabled = cut and false or d.en
+				end
+			end
+			local function restoreOne(i, d)
+				if i.Parent then
+					pcall(function()
+						if d.life then i.Lifetime = d.life i.Rate = d.rate end
+						i.Enabled = d.en
+					end)
+				end
+			end
+			local function reapplyAll()
+				local n = 0
+				for i in pairs(info) do
+					if i.Parent then pcall(applyOne, i) end
+					n = n + 1
+					if n % 300 == 0 then task.wait() end
+				end
+			end
+			addToggle(secFps, "Reduzir VFX", function(state)
+				on = state
+				if conn then conn:Disconnect() conn = nil end
+				if state then
+					conn = workspace.DescendantAdded:Connect(function(d)
+						if on and isVfx(d) then pcall(applyOne, d) end
+					end)
+					task.spawn(function()
+						local n = 0
+						for _, d in ipairs(workspace:GetDescendants()) do
+							if not on then return end
+							if isVfx(d) then pcall(applyOne, d) end
+							n = n + 1
+							if n % 300 == 0 then task.wait() end
+						end
+					end)
+				else
+					for i, d in pairs(info) do restoreOne(i, d) end
+					table.clear(info)
+				end
+			end, false)
+			local sliderTok = 0
+			addSlider(secFps, "VFX removido (%)", 0, 100, 50, function(v)
+				P = v
+				sliderTok = sliderTok + 1
+				local my = sliderTok
+				task.delay(0.3, function()
+					if on and my == sliderTok then task.spawn(reapplyAll) end
+				end)
+			end, 0, "%")
+		end
+
+		-- Acessórios (chapéus, asas, etc.) de outros jogadores e NPCs ficam invisíveis
+		descendantToggle("Esconder Acessórios de Outros",
+			function(i) return i:IsA("Accessory") and not (player.Character and i:IsDescendantOf(player.Character)) end,
+			function(i)
+				local o = {}
+				for _, p in ipairs(i:GetDescendants()) do
+					if p:IsA("BasePart") then o[p] = p.Transparency p.Transparency = 1 end
+				end
+				return o
+			end,
+			function(i, o) for p, t in pairs(o) do if p.Parent then p.Transparency = t end end end)
+
+		-- Contador de FPS ao vivo
+AetherisLoad.t(0.967)
+		do
+			local row = Instance.new("TextLabel")
+			row.Size = UDim2.new(1, 0, 0, 18)
+			row.BackgroundTransparency = 1
+			row.Font = currentGlobalFont
+			row.TextSize = 10
+			row.TextColor3 = currentTextColor
+			row.TextXAlignment = Enum.TextXAlignment.Left
+			row.Text = "FPS: ..."
+			row.Parent = secFps
+			table.insert(allTextLabels, row)
+			local fpsCounter = AetherisPerf.make()
+			task.spawn(function()
+				while screenGui.Parent do
+					task.wait(0.5)
+					if AetherisPerf.visible(row) then row.Text = "FPS: " .. fpsCounter.get() end
+				end
+			end)
+		end
+
+		-- Presets: ligam/desligam um conjunto de opções de uma vez
+AetherisLoad.t(0.968)
+		do
+			local LIGHT = {"Remover Partículas", "Remover Rastros e Feixes", "Desligar Sombras", "Remover Nuvens"}
+			local MEDIUM = {"Remover Luzes", "Sem Sombras nas Peças", "Remover Reflexos das Peças", "Remover Reflexos do Ambiente", "Água Simples", "Remover Neblina", "Remover Efeitos de Tela", "Reduzir VFX"}
+			local MAX = {"Materiais Simples", "Remover Texturas e Decals", "Qualidade Gráfica Mínima", "Esconder Acessórios de Outros"}
+			local ALL = {}
+			for _, l in ipairs({LIGHT, MEDIUM, MAX}) do for _, n in ipairs(l) do table.insert(ALL, n) end end
+			local function applyPreset(level)
+				local want = {}
+				if level >= 1 then for _, n in ipairs(LIGHT) do want[n] = true end end
+				if level >= 2 then for _, n in ipairs(MEDIUM) do want[n] = true end end
+				if level >= 3 then for _, n in ipairs(MAX) do want[n] = true end end
+				task.spawn(function()
+					for _, n in ipairs(ALL) do
+						local set = AetherisToggleByName and AetherisToggleByName[n]
+						local get = AetherisToggleGet and AetherisToggleGet[n]
+						if set and get and get() ~= (want[n] == true) then
+							pcall(set, want[n] == true)
+							task.wait(0.05)
+						end
+					end
+					if AetherisNotify then
+						local names = {[0] = "Preset de FPS: tudo desligado", "Preset de FPS: Leve", "Preset de FPS: Médio", "Preset de FPS: Máximo"}
+						pcall(AetherisNotify, names[level])
+					end
+				end)
+			end
+			local function presetBtn(text, level)
+				local row = Instance.new("Frame")
+				row.Size = UDim2.new(1, 0, 0, 26)
+				row.BackgroundTransparency = 1
+				row.Parent = secFps
+				local b = Instance.new("TextButton")
+				AetherisBtnStyle(b)
+				b.Size = UDim2.new(1, 0, 1, 0)
+				b.Font = currentGlobalFont
+				b.Text = text
+				b.TextColor3 = currentTextColor
+				b.TextSize = 10
+				b.Parent = row
+				local bc = Instance.new("UICorner")
+				bc.CornerRadius = UDim.new(0, 6)
+				bc.Parent = b
+				table.insert(allTextLabels, b)
+				b.MouseButton1Click:Connect(function() applyPreset(level) end)
+			end
+			presetBtn("Preset FPS: Leve", 1)
+			presetBtn("Preset FPS: Médio", 2)
+			presetBtn("Preset FPS: Máximo", 3)
+			presetBtn("Preset FPS: desligar tudo", 0)
+		end
+
+		-- ===== Boost Painel: deixa o próprio painel mais leve (cada opção liga/desliga sozinha) =====
+AetherisLoad.t(0.970)
+		do
+			local secBP = createSection(pages["Misc"], "Boost Painel", sectionIcons.World)
+			addToggle(secBP, "Pausar animações do painel minimizado", function(state)
+				AetherisBoostPanel.pauseAnim = state
+			end, true, "BP Pausar Animacoes")
+			addToggle(secBP, "Atualizar Info só quando visível", function(state)
+				AetherisBoostPanel.lazyInfo = state
+			end, true, "BP Info Visivel")
+			addToggle(secBP, "Unificar contadores de FPS", function(state)
+				AetherisPerf.setUnify(state)
+			end, true, "BP Unificar FPS")
+			addToggle(secBP, "Remover animações do painel", function(state)
+				AetherisBoostPanel.noAnim = state
+			end, false, "BP Remover Animacoes")
+AetherisLoad.t(0.971)
+			do
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.new(1, 0, 0, 36)
+				l.BackgroundTransparency = 1
+				l.Font = currentGlobalFont
+				l.TextSize = 8
+				l.TextColor3 = Color3.fromRGB(150, 150, 180)
+				l.TextXAlignment = Enum.TextXAlignment.Left
+				l.TextYAlignment = Enum.TextYAlignment.Top
+				l.TextWrapped = true
+				l.Text = "Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS."
+				l.Parent = secBP
+			end
+		end
+
 		-- Campo de Visão (FOV)
+AetherisLoad.t(0.971)
 		do
 			local fovValue, conn, original = 70, nil, nil
 			addToggle(secTools, "Alterar FOV", function(state)
@@ -24622,6 +25327,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end
 
 		-- Zoom infinito da câmera
+AetherisLoad.t(0.972)
 		do
 			local original
 			addToggle(secTools, "Zoom Infinito da Câmera", function(state)
@@ -24636,6 +25342,7 @@ table.insert(o, {label = lab, value = b[1]})
 	end
 
 	-- Presets: salva valores de todos os controles registrados em um JSON local.
+AetherisLoad.t(0.973)
 	do
 		local manager = {profiles = {}, selectedName = nil, deleteName = nil, fileName = "AetherisHub_Configs.json"}
 		manager.fileIO = type(readfile) == "function" and type(writefile) == "function"
@@ -24798,6 +25505,7 @@ table.insert(o, {label = lab, value = b[1]})
 		end, manager.auto.enabled)
 		caption(saveSection, "Ao abrir o hub, aplica sozinho a última configuração salva ou usada.")
 		-- Auto execução: reexecuta o hub depois de trocar de servidor / reentrar (queue_on_teleport) e deixa um arquivo de autoexec
+AetherisLoad.t(0.980)
 		do
 			local AX = {file = "AetherisHub_AutoExec.json", enabled = false, src = ""}
 			if manager.fileIO then
@@ -25231,6 +25939,13 @@ table.insert(o, {label = lab, value = b[1]})
 		h = math.min(h, math.max(210, vs.Y - 16))
 		currentPanelSize = UDim2.new(0, currentPanelSize.X.Offset, 0, h)
 	end)
+
+	-- montagem pronta: avisa a tela de carregamento e só abre o painel quando ela terminar
+	AetherisLoad.built = true
+	do
+		local w0 = os.clock()
+		while not AetherisLoad.finished and screenGui.Parent and os.clock() - w0 < 30 do task.wait(0.05) end
+	end
 
 	TweenService:Create(mainPanel, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
 		Size = currentPanelSize
