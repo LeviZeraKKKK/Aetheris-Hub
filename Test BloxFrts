@@ -1536,7 +1536,7 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
-		{"Favoritos", "Favorites"},
+		{"Favoritos", "Favorites"}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
 		{"Marítimo", "Maritime"},
 		{"Jogo atual", "Current game"},
 		{"Celular", "Mobile"},
@@ -5234,8 +5234,9 @@ function showMainPanel()
 			-- ===== botão ★ do cabeçalho (quadradinho, cantos discretos) =====
 			local favBtn = Instance.new("TextButton")
 			favBtn.Name = "FavoritesButton"
-			favBtn.Size = UDim2.new(0, 22, 0, 22)
-			favBtn.Position = UDim2.new(1, -262, 0, 11)
+			favBtn.AnchorPoint = Vector2.new(1, 0)
+			favBtn.Size = UDim2.new(0, 28, 0, 24)
+			favBtn.Position = UDim2.new(1, -240, 0, 10)
 			favBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			favBtn.BackgroundTransparency = 0.78
 			favBtn.BorderSizePixel = 0
@@ -5243,7 +5244,7 @@ function showMainPanel()
 			favBtn.Text = ""
 			favBtn.Parent = body
 			local favCorner = Instance.new("UICorner")
-			favCorner.CornerRadius = UDim.new(0, 6)
+			favCorner.CornerRadius = UDim.new(1, 0)
 			favCorner.Parent = favBtn
 			local favStroke = Instance.new("UIStroke")
 			favStroke.Color = YELLOW
@@ -5260,11 +5261,11 @@ function showMainPanel()
 			favShine.Transparency = NumberSequence.new({NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(1, 0.35)})
 			favShine.Parent = favBtn
 			local favStar = Instance.new("TextLabel")
-			favStar.Size = UDim2.new(1, 0, 1, 0)
+			favStar.Size = UDim2.new(0, 28, 1, 0)
 			favStar.BackgroundTransparency = 1
 			favStar.Font = Enum.Font.GothamBold
 			favStar.Text = "★"
-			favStar.TextSize = 12
+			favStar.TextSize = 14
 			favStar.TextColor3 = YELLOW
 			favStar.Active = false
 			favStar.Parent = favBtn
@@ -5274,22 +5275,20 @@ function showMainPanel()
 			-- bolinha minúscula com a quantidade de favoritos
 			local countBadge = Instance.new("TextLabel")
 			countBadge.Name = "FavCount"
-			countBadge.AnchorPoint = Vector2.new(0.5, 0.5)
-			countBadge.Position = UDim2.new(1, -1, 0, 1)
-			countBadge.Size = UDim2.new(0, 10, 0, 10)
-			countBadge.BackgroundColor3 = YELLOW
+			countBadge.AnchorPoint = Vector2.new(0, 0.5)
+			countBadge.Position = UDim2.new(0, 24, 0.5, 0)
+			countBadge.Size = UDim2.new(0, 16, 0, 16)
+			countBadge.BackgroundTransparency = 1
 			countBadge.BorderSizePixel = 0
 			countBadge.Font = Enum.Font.GothamBold
-			countBadge.TextSize = 6
-			countBadge.TextColor3 = Color3.fromRGB(255, 255, 255)
+			countBadge.TextSize = 11
+			countBadge.TextColor3 = Color3.fromRGB(215, 225, 255)
 			countBadge.Text = "0"
 			countBadge.Visible = false
 			countBadge.Active = false
 			countBadge.ZIndex = 6
+			countBadge.TextXAlignment = Enum.TextXAlignment.Left
 			countBadge.Parent = favBtn
-			local cbc = Instance.new("UICorner")
-			cbc.CornerRadius = UDim.new(1, 0)
-			cbc.Parent = countBadge
 			local function favCount()
 				local n = 0
 				for _, e in ipairs(F.entries) do if e.fav then n = n + 1 end end
@@ -5299,11 +5298,38 @@ function showMainPanel()
 				local n = favCount()
 				countBadge.Text = tostring(n)
 				countBadge.Visible = n > 0
+				TweenService:Create(favBtn, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, n > 0 and (n >= 10 and 52 or 44) or 28, 0, 24)}):Play()
 				if pop and n > 0 then
-					countBadge.Size = UDim2.new(0, 15, 0, 15)
-					TweenService:Create(countBadge, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Size = UDim2.new(0, 10, 0, 10)}):Play()
+					countBadge.TextSize = 17
+					TweenService:Create(countBadge, TweenInfo.new(0.25, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {TextSize = 11}):Play()
 				end
 			end
+
+			-- dica pequena abaixo do botão
+			local favTip = Instance.new("TextLabel")
+			favTip.Name = "FavoritesTip"
+			favTip.AnchorPoint = Vector2.new(1, 0)
+			favTip.Position = UDim2.new(1, -240, 0, 37)
+			favTip.Size = UDim2.new(0, 0, 0, 16)
+			favTip.AutomaticSize = Enum.AutomaticSize.X
+			favTip.BackgroundColor3 = Color3.fromRGB(12, 14, 28)
+			favTip.BackgroundTransparency = 0.1
+			favTip.BorderSizePixel = 0
+			favTip.Font = Enum.Font.GothamMedium
+			favTip.Text = "★ Favoritos"
+			favTip.TextSize = 9
+			favTip.TextColor3 = Color3.fromRGB(190, 200, 255)
+			favTip.Visible = false
+			favTip.ZIndex = 20
+			favTip.Active = false
+			favTip.Parent = body
+			local ftc = Instance.new("UICorner")
+			ftc.CornerRadius = UDim.new(0, 5)
+			ftc.Parent = favTip
+			local ftp = Instance.new("UIPadding")
+			ftp.PaddingLeft = UDim.new(0, 7)
+			ftp.PaddingRight = UDim.new(0, 7)
+			ftp.Parent = favTip
 
 			local hoverToken = 0
 			local function starHover(on)
@@ -5312,7 +5338,9 @@ function showMainPanel()
 				local lit = on or F.viewOpen
 				TweenService:Create(favStar, TweenInfo.new(0.15), {TextColor3 = lit and Color3.fromRGB(215, 225, 255) or YELLOW}):Play()
 				TweenService:Create(favStroke, TweenInfo.new(0.15), {Transparency = lit and 0.1 or 0.55}):Play()
-				TweenService:Create(favBtn, TweenInfo.new(0.15), {BackgroundTransparency = lit and 0.6 or 0.8}):Play()
+				TweenService:Create(favBtn, TweenInfo.new(0.15), {BackgroundTransparency = F.viewOpen and 0.35 or (lit and 0.6 or 0.8)}):Play()
+				favStroke.Thickness = F.viewOpen and 1.6 or 1
+				favTip.Visible = on and not F.viewOpen and true or false
 				TweenService:Create(favScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = on and 1.3 or 1}):Play()
 				if on then
 					-- balançadinha da estrela
@@ -5444,7 +5472,7 @@ function showMainPanel()
 			-- estado vazio: cartão central com estrela grande esmaecida
 			local hint = Instance.new("Frame")
 			hint.Name = "FavoritesEmpty"
-			hint.Size = UDim2.new(1, -4, 0, 120)
+			hint.Size = UDim2.new(1, -4, 0, 130)
 			hint.BackgroundColor3 = GLASS
 			hint.BackgroundTransparency = 0.9
 			hint.BorderSizePixel = 0
@@ -5481,9 +5509,10 @@ function showMainPanel()
 			hText.Position = UDim2.new(0, 20, 0, 66)
 			hText.BackgroundTransparency = 1
 			hText.Font = Enum.Font.GothamMedium
-			hText.Text = "Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar."
+			hText.Text = "Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada."
 			hText.TextColor3 = DIM
 			hText.TextSize = 10
+			hText.Size = UDim2.new(1, -40, 0, 46)
 			hText.TextWrapped = true
 			hText.TextYAlignment = Enum.TextYAlignment.Top
 			hText.Parent = hint
@@ -5562,6 +5591,7 @@ function showMainPanel()
 				hint.Visible = (#favs == 0)
 				clearBtn.Visible = (#favs > 0)
 				local en = AetherisI18n and AetherisI18n.lang == "en"
+				favTitle.Text = (en and "★ Favorites" or "★ Favoritos") .. (#favs > 0 and ("  ·  " .. #favs) or "")
 				if #favs == 0 then
 					favSub.Text = en and "Nothing pinned yet" or "Nada fixado ainda"
 				elseif #favs == 1 then
@@ -5640,7 +5670,25 @@ function showMainPanel()
 					AetherisNotify(e.fav and (en and "★ Added to favorites" or "★ Adicionada aos favoritos") or (en and "☆ Removed from favorites" or "☆ Removida dos favoritos"), YELLOW)
 				end
 			end
+			local clearArmed = 0
 			clearBtn.MouseButton1Click:Connect(function()
+				if clearArmed == 0 then
+					clearArmed = tick()
+					local my = clearArmed
+					clearBtn.Text = "Confirmar?"
+					clearBtn.TextColor3 = Color3.fromRGB(255, 120, 120)
+					task.delay(3, function()
+						if clearArmed == my then
+							clearArmed = 0
+							clearBtn.Text = "Limpar tudo"
+							clearBtn.TextColor3 = DIM
+						end
+					end)
+					return
+				end
+				clearArmed = 0
+				clearBtn.Text = "Limpar tudo"
+				clearBtn.TextColor3 = DIM
 				for _, e in ipairs(F.entries) do
 					if e.fav then e.fav = false; e.apply(false, true) end
 				end
@@ -7653,16 +7701,19 @@ function showMainPanel()
 			avatar.Name = "PlayerAvatar"
 			avatar.AnchorPoint = Vector2.new(1, 1)
 			avatar.Position = UDim2.new(1, 40, 1.04, 0)
-			avatar.Size = UDim2.new(0, 0, 1.25, 0)
+			avatar.Size = UDim2.fromOffset(110, 110)
 			avatar.BackgroundTransparency = 1
 			avatar.Image = ""
 			avatar.ImageTransparency = 1
 			avatar.ScaleType = Enum.ScaleType.Fit
 			avatar.Parent = banner
-			local ar = Instance.new("UIAspectRatioConstraint")
-			ar.AspectRatio = 1
-			ar.DominantAxis = Enum.DominantAxis.Height
-			ar.Parent = avatar
+			-- tamanho quadrado proporcional à altura do banner (a constraint de proporção deixava o boneco com largura 0)
+			local function fitAvatar()
+				local h = banner.AbsoluteSize.Y
+				if h > 0 then avatar.Size = UDim2.fromOffset(math.floor(h * 1.25), math.floor(h * 1.25)) end
+			end
+			banner:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitAvatar)
+			fitAvatar()
 			banner:SetAttribute("AvatarReady", false)
 			avatar:GetPropertyChangedSignal("Image"):Connect(function()
 				if avatar.Image ~= "" then
@@ -7674,11 +7725,15 @@ function showMainPanel()
 			local banner = rowA:FindFirstChild("WelcomeBanner")
 			-- thumbnail do boneco
 			task.spawn(function()
+				local av = banner and banner:FindFirstChild("PlayerAvatar")
+				if not av then return end
 				local ok, image = pcall(function()
 					return Players:GetUserThumbnailAsync(player.UserId, Enum.ThumbnailType.AvatarBust, Enum.ThumbnailSize.Size420x420)
 				end)
-				local av = banner and banner:FindFirstChild("PlayerAvatar")
-				if ok and av then av.Image = image end
+				if not (ok and type(image) == "string" and image ~= "") then
+					image = "rbxthumb://type=AvatarBust&id=" .. player.UserId .. "&w=420&h=420"
+				end
+				av.Image = image
 			end)
 			-- logo (com halo do tema) + etiqueta + título + saudação
 			local stack = Instance.new("Frame")
@@ -9047,11 +9102,52 @@ function showMainPanel()
 
 			local fixedY = waterBase.Position.Y + (waterBase.Size.Y / 2) + (waterBarrier.Size.Y / 2) + 16
 
+			-- Oceano agitado: usa a mesma conta do jogo (altura base + onda) para a barreira acompanhar a onda.
+			local RS = game:GetService("ReplicatedStorage")
+			local okW, getWaterH = pcall(function() return require(RS.Util.GetWaterHeightAtLocation) end)
+			local okS, seaWavesM = pcall(function() return require(RS.Modules.World.SeaWaves) end)
+			if not okW then getWaterH = nil end
+			if not okS then seaWavesM = nil end
+			waterBarrier.Size = Vector3.new(60, 4, 60)
+			local smoothY = nil
+			local lastWarn = 0
+
+			local function surfaceAt(x, z, y)
+				if not (getWaterH and seaWavesM) then return nil end
+				local pos = Vector3.new(x, y, z)
+				local ok, h = pcall(function()
+					local base = getWaterH(pos, false)
+					return base + seaWavesM.getOffset(pos)
+				end)
+				if ok and type(h) == "number" and h == h and math.abs(h) < 1e5 then return h end
+				return nil
+			end
+
 			waterConn = RunService.Heartbeat:Connect(function()
 				if not waterBarrier or not waterBarrier.Parent then return end
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				if root then
-					waterBarrier.CFrame = CFrame.new(root.Position.X, fixedY, root.Position.Z)
+					local p = root.Position
+					local v = root.AssemblyLinearVelocity
+					-- amostra à frente (prevê a onda) e embaixo; usa a maior para não afundar
+					local h0 = surfaceAt(p.X, p.Z, p.Y)
+					local h1 = surfaceAt(p.X + v.X * 0.12, p.Z + v.Z * 0.12, p.Y)
+					local topY
+					if h0 then
+						topY = math.max(h0, h1 or h0) + 0.5
+					else
+						topY = fixedY + 0.5
+						if tick() - lastWarn > 10 then
+							lastWarn = tick()
+							warn("[Aetheris] Walk on Water: GetWaterHeightAtLocation/SeaWaves.getOffset indisponível, usando altura fixa.")
+						end
+					end
+					if smoothY == nil or math.abs(topY - smoothY) > 12 then
+						smoothY = topY
+					else
+						smoothY = smoothY + (topY - smoothY) * 0.6
+					end
+					waterBarrier.CFrame = CFrame.new(p.X, smoothY - waterBarrier.Size.Y / 2, p.Z)
 				end
 			end)
 		end
@@ -15267,27 +15363,145 @@ end
 						nc:Disconnect()
 						return (pos - hrp.Position).Magnitude <= (stopDist or 6) + 4
 					end
+					-- Sistema novo de barcos: quem está no barco não fica mais "sentado" (Humanoid.SeatPart); o assento é do servidor
+					-- (Util.ServerSeatUtil) e o jogo marca você como motorista em BoatController.Driving. Entra-se pelo ProximityPrompt do barco.
+					local function isSeated(hum, boat)
+						local nd = newDriving()
+						if nd then
+							if not boat or nd.model == boat then return true end
+							return false
+						end
+						local st = hum and hum.SeatPart
+						if not st then return false end
+						if not boat then return true end
+						return st == seatOf(boat) or st:IsDescendantOf(boat)
+					end
+					local function boatPrompts(boat)
+						local list = {}
+						for _, d in ipairs(boat:GetDescendants()) do
+							if d:IsA("ProximityPrompt") then
+								local owner = d:GetAttribute("PromptOwnerId")
+								local pri = (owner == player.UserId) and 1 or ((owner == nil) and 2 or 3)
+								table.insert(list, {p = d, pri = pri})
+							end
+						end
+						table.sort(list, function(x, y) return x.pri < y.pri end)
+						return list
+					end
+					local function promptPos(pr)
+						local a = pr.Parent
+						if a and a:IsA("Attachment") then return a.WorldPosition end
+						if a and a:IsA("BasePart") then return a.Position end
+						local ok, pv = pcall(function() return a and a:GetPivot().Position end)
+						return ok and pv or nil
+					end
 					local function sit(hum, hrp, boat)
-						local seat = seatOf(boat)
-						if not seat then return false end
-						if hum.SeatPart == seat then return true end
-						flyTo(hrp, seat.Position + Vector3.new(0, 3, 0), 250, 5, 20)
-						task.wait(0.1)
-						pcall(function() seat:Sit(hum) end)
-						task.wait(0.3)
-						return hum.SeatPart == seat
+						if isSeated(hum, boat) then return true end
+						local seat = seatOf(boat) or boat:FindFirstChild("Seat", true)
+						local prompts = boatPrompts(boat)
+						-- 1) novo sistema: prompt do barco
+						for _, e in ipairs(prompts) do
+							local pr = e.p
+							local pos = promptPos(pr)
+							if pos then
+								flyTo(hrp, pos + Vector3.new(0, 3, 0), 250, 5, 20)
+								task.wait(0.15)
+								pcall(function()
+									pr.Enabled = true
+									pr.HoldDuration = 0
+									pr.RequiresLineOfSight = false
+									pr.MaxActivationDistance = math.max(pr.MaxActivationDistance, 30)
+								end)
+								for _ = 1, 3 do
+									if fireproximityprompt then
+										pcall(fireproximityprompt, pr)
+									else
+										pcall(function() pr:InputHoldBegin() end)
+										task.wait(0.05)
+										pcall(function() pr:InputHoldEnd() end)
+									end
+									local t0 = tick()
+									while tick() - t0 < 1.2 do
+										if isSeated(hum, boat) then
+											mTell("sitok", "Auto Marítimo: entrou no barco (prompt: " .. tostring(pr.ActionText) .. ")")
+											return true
+										end
+										task.wait(0.1)
+									end
+								end
+							end
+						end
+						-- 2) sistema antigo: sentar direto no assento
+						if seat and (seat:IsA("Seat") or seat:IsA("VehicleSeat")) then
+							flyTo(hrp, seat.Position + Vector3.new(0, 3, 0), 250, 5, 20)
+							task.wait(0.1)
+							pcall(function() seat:Sit(hum) end)
+							task.wait(0.4)
+							if isSeated(hum, boat) then return true end
+						end
+						if #prompts == 0 and not seat then
+							mTell("noprompt", "Auto Marítimo: não achei como entrar no barco (sem prompt nem assento). Veja o F9.")
+							warn("[Aetheris Marítimo] barco sem ProximityPrompt/assento: " .. boat:GetFullName())
+							for _, d in ipairs(boat:GetDescendants()) do
+								if d:IsA("ProximityPrompt") or d:IsA("Seat") or d:IsA("VehicleSeat") then warn("  " .. d.ClassName .. " " .. d:GetFullName()) end
+							end
+						end
+						return isSeated(hum, boat)
 					end
 					local function leaveSeat(hum)
-						if hum.SeatPart then
+						local nd = newDriving()
+						if hum.SeatPart or nd then
 							pcall(function() hum.Sit = false end)
 							pcall(function() hum:ChangeState(Enum.HumanoidStateType.Jumping) end)
-							task.wait(0.2)
+							pcall(function() hum.Jump = true end)
+							task.wait(0.25)
 						end
 					end
 					local function sail(boat, dir, speed)
 						local hull = hullOf(boat)
 						if not hull then return end
 						M.driveDir, M.driveSpeed = dir, speed
+					end
+					-- Pedras do mar: o jogo (RockGenerator.Cells) cria as pedras como peças em uma pasta "Rocks" só perto de você
+					-- (até ~2000 studs) e as deixa sólidas/consultáveis nessa distância; então um raycast nelas acha as pedras no caminho.
+					local function rocksFolder()
+						local f = M.rockFolder
+						if f and f.Parent then return f end
+						if tick() - (M.rockLook or 0) < 4 then return nil end
+						M.rockLook = tick()
+						for _, root in ipairs({workspace, workspace:FindFirstChild("Map"), workspace:FindFirstChild("_WorldOrigin"), workspace:FindFirstChild("Terrain")}) do
+							local c = root and root:FindFirstChild("Rocks")
+							if c then
+								M.rockFolder = c
+								warn("[Aetheris Marítimo] pasta de pedras: " .. c:GetFullName())
+								return c
+							end
+						end
+						local c = workspace:FindFirstChild("Rocks", true)
+						if c then
+							M.rockFolder = c
+							warn("[Aetheris Marítimo] pasta de pedras: " .. c:GetFullName())
+						end
+						return c
+					end
+					-- distância livre só de pedras: 3 raios (centro + laterais) para contar a largura do barco
+					local function rockDist(boat, dir, maxd)
+						local hull = hullOf(boat)
+						local folder = rocksFolder()
+						if not hull or not folder then return maxd end
+						local rp = RaycastParams.new()
+						rp.FilterType = Enum.RaycastFilterType.Include
+						rp.FilterDescendantsInstances = {folder}
+						local side = Vector3.new(-dir.Z, 0, dir.X)
+						if side.Magnitude > 0.01 then side = side.Unit end
+						local half = math.clamp(math.max(hull.Size.X, hull.Size.Z) * 0.5, 10, 24)
+						local best = maxd
+						for _, off in ipairs({0, half, -half}) do
+							local origin = hull.Position + Vector3.new(0, 3, 0) + side * off
+							local hit = workspace:Raycast(origin, dir * maxd, rp)
+							if hit then best = math.min(best, (hit.Position - origin).Magnitude) end
+						end
+						return best
 					end
 					-- distância livre à frente: só conta o mapa/terreno (ignora barcos, jogadores e monstros)
 					local function rayDist(boat, dir, maxd)
@@ -15297,6 +15511,8 @@ end
 						local inc = {workspace.Terrain}
 						local mp = workspace:FindFirstChild("Map")
 						if mp then table.insert(inc, mp) end
+						local rf = rocksFolder()
+						if rf then table.insert(inc, rf) end
 						rp.FilterType = Enum.RaycastFilterType.Include
 						rp.FilterDescendantsInstances = inc
 						local origin = hull.Position + Vector3.new(0, 3, 0)
@@ -15593,7 +15809,7 @@ end
 										end
 									end
 									local tkRef = tikiRef()
-									local sittingInBoat = boat and hum.SeatPart ~= nil and hum.SeatPart == seatOf(boat)
+									local sittingInBoat = boat and isSeated(hum, boat)
 									if not M.atTiki and sittingInBoat and not M.contChecked then
 										-- já está navegando no próprio barco: continua daqui, sem voltar ao Tiki
 										M.contChecked = true
@@ -15614,7 +15830,7 @@ end
 										setTargets(false)
 										stopBoat()
 										status("indo ao Tiki Outpost")
-										if hum.SeatPart then leaveSeat(hum) end
+										if hum.SeatPart or newDriving() then leaveSeat(hum) end
 										local tiki = tkRef
 											if tiki then
 											pcall(function() player:RequestStreamAroundAsync(tiki) end)
@@ -15647,7 +15863,7 @@ end
 										-- monstro não selecionado: sai de perto
 										setTargets(false)
 										status("fugindo de " .. unwanted.m.Name)
-										if hum.SeatPart ~= seatOf(boat) then sit(hum, hrp, boat) end
+										if not isSeated(hum, boat) then sit(hum, hrp, boat) end
 										local away = Vector3.new(ref.X - unwanted.part.Position.X, 0, ref.Z - unwanted.part.Position.Z)
 										fleeDir = away.Magnitude > 1 and away.Unit or (fleeDir or Vector3.new(1, 0, 0))
 										if not freeAhead(boat, fleeDir) then fleeDir = rotate(fleeDir, 40) end
@@ -15658,7 +15874,7 @@ end
 										-- monstro marcado: para o barco, sai do assento e deixa o Auto correspondente atacar
 										status("combate: " .. wanted.t .. " (" .. wanted.m.Name .. ")")
 										stopBoat()
-										if hum.SeatPart then leaveSeat(hum) end
+										if hum.SeatPart or newDriving() then leaveSeat(hum) end
 										local okF, errF = pcall(fightStep, hrp, hum, wanted)
 										if not okF then
 											AetherisHud.set("Marítimo", "erro no combate: " .. tostring(errF))
@@ -15673,7 +15889,7 @@ end
 										else
 											setTargets(false)
 											M.fightSince = nil
-											if hum.SeatPart ~= seatOf(boat) then
+											if not isSeated(hum, boat) then
 												status("voltando ao barco")
 												sit(hum, hrp, boat)
 											else
@@ -15725,14 +15941,23 @@ end
 															end
 															M.stuckPos, M.stuckT = hull.Position, tick()
 														end
-														if seaNum() ~= 2 and rayDist(boat, M.heading, 200) < 160 then
+														-- distância livre numa direção: pedras (todos os mares) + terreno (menos no 2º mar)
+														local function clearAt(dv)
+															local d = rockDist(boat, dv, 280)
+															if seaNum() ~= 2 then d = math.min(d, rayDist(boat, dv, 220)) end
+															return d
+														end
+														local blocked = clearAt(M.heading) < ((seaNum() ~= 2) and 160 or 230)
+														if blocked then
 															local bestA, bestD = 0, -1
-															for _, ang in ipairs({0, 30, -30, 60, -60, 90, -90, 120, -120, 150, -150, 180}) do
-																local dv = rayDist(boat, rotate(M.base, ang), 220)
+															for _, ang in ipairs({0, 20, -20, 40, -40, 60, -60, 90, -90, 120, -120, 150, -150, 180}) do
+																local dv = clearAt(rotate(M.base, ang))
+																if dv >= 230 then bestA, bestD = ang, dv break end
 																if dv > bestD + 25 then bestA, bestD = ang, dv end
 															end
 															M.heading = rotate(M.base, bestA)
 															M.turnUntil = tick() + 3
+															status("desviando de pedra/terra")
 														end
 														M.wasSailing = true
 														sail(boat, M.heading, M.speed)
