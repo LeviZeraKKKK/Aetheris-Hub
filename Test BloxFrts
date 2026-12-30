@@ -17080,6 +17080,7 @@ table.insert(o, {label = lab, value = b[1]})
 				E.raidEndAt = nil
 				E.raidClickAt = nil
 				E.raidAdopted = nil
+				E.btnLock, E.btnStalls, E.btnT, E.btnBest = nil, nil, nil, nil
 				task.spawn(function()
 					while E.enabled and E.token == my do
 						AetherisBossBusy = true
@@ -17363,6 +17364,11 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 				if #found == 0 then return nil end
+				-- mantém o botão escolhido (há dois RaidSummon2; sem travar, o "mais perto" podia alternar entre eles)
+				local lock = E.btnLock
+				if lock and lock.cd.Parent and tick() - lock.t < 120 then
+					return lock.cd, lock.part
+				end
 				local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				local best = found[1]
 				if hrp and #found > 1 then
@@ -17373,6 +17379,7 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 				E.raidButtons = #found
+				E.btnLock = {cd = best.cd, part = best.part, t = tick()}
 				return best.cd, best.part
 			end
 			-- a raid só conta como "rodando" se o timer dela aparece ou se foi este script que clicou no botão
@@ -17531,30 +17538,39 @@ table.insert(o, {label = lab, value = b[1]})
 				E.raidWaitAt = nil
 				noclipOn()
 				local d = (main.Position - hrp.Position).Magnitude
-				-- chegou = dentro do alcance do ClickDetector (ou parou de se aproximar há alguns segundos)
-				local reach = math.max(40, (cd.MaxActivationDistance or 25) + 8)
-				if d > reach and not E.btnForce then
-					if not E.btnT or tick() - E.btnT > 4 then
+				-- chegou = dentro do alcance do ClickDetector (o servidor confere a distância do clique)
+				local maxAct = cd.MaxActivationDistance or 32
+				local reach = math.min(40, math.max(18, maxAct - 4))
+				if d > reach then
+					-- trava no caminho (parou de se aproximar): teleporta para perto do botão; se mesmo assim não chegar, clica assim mesmo
+					if not E.btnT or tick() - E.btnT > 3 then
 						local prev = E.btnBest
 						E.btnT, E.btnBest = tick(), d
 						if prev and prev - d < 5 then
-							E.btnForce = true
-							warn(string.format("[Aetheris Raid] parou a %dm do botão (%s) em %s; clicando mesmo assim. Botão: %s | você: %s",
-								math.floor(d), main:GetFullName(), tostring(main.Position), tostring(main.Position), tostring(hrp.Position)))
+							E.btnStalls = (E.btnStalls or 0) + 1
+							warn(string.format("[Aetheris Raid] parou a %dm do botão (%s, pos %s, você %s); tentativa %d",
+								math.floor(d), main:GetFullName(), tostring(main.Position), tostring(hrp.Position), E.btnStalls))
+							if E.btnStalls <= 2 then
+								hrp.CFrame = CFrame.new(main.Position + Vector3.new(0, 5, 0))
+								fly(hrp, Vector3.zero)
+								E.btnT, E.btnBest = nil, nil
+								return
+							end
 						end
 					end
-					if not E.btnForce then
+					if (E.btnStalls or 0) <= 2 then
 						if not E.btnLog or tick() - E.btnLog > 5 then
 							E.btnLog = tick()
 							print(string.format("[Aetheris Raid] indo ao botão: dist=%dm alcance=%d alvo=%s pos=%s você=%s botões=%s",
 								math.floor(d), reach, main:GetFullName(), tostring(main.Position), tostring(hrp.Position), tostring(E.raidButtons)))
 						end
 						say.raid("🧭 Indo ao botão da raid (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
-						flyTo(hrp, main.Position + Vector3.new(0, 6, 0))
+						flyTo(hrp, main.Position + Vector3.new(0, 4, 0))
 						return
 					end
+				else
+					E.btnT, E.btnBest, E.btnStalls = nil, nil, nil
 				end
-				if d <= reach then E.btnT, E.btnBest = nil, nil end
 				fly(hrp, Vector3.zero)
 				if tick() - E.lastRaidTry > 8 then
 					E.lastRaidTry = tick()
@@ -17566,6 +17582,7 @@ table.insert(o, {label = lab, value = b[1]})
 					if fireclickdetector then
 						pcall(fireclickdetector, cd)
 						E.raidClickAt = tick()
+						E.btnLock, E.btnStalls = nil, nil
 						E.btnForce = nil
 						E.raidLoadedAt = nil
 						E.raidPhase = "loading"
