@@ -10149,20 +10149,12 @@ AetherisLoad.t(0.296)
 		end)
 	end
 
-	local secWorld = createSection(pages["Misc"], "Visual do Mapa", sectionIcons.World)
-	addToggle(secWorld, "Fullbright (Remover Escuridão)", function(state)
-		_G_FullbrightEnabled = state
-		Lighting.Brightness = _G_FullbrightEnabled and 2 or 1
-		Lighting.ClockTime = _G_FullbrightEnabled and 14 or 0
-		Lighting.GlobalShadows = not _G_FullbrightEnabled
-	end, false)
-
 	-- Remover Neblina: desparenta temporariamente as camadas selecionadas;
 	-- isso permite restaurar as mesmas instâncias ao desativar.
 AetherisLoad.t(0.298)
-	do
+	-- (agora fica na seção FPS Boost: AetherisFogBuilder(secFps) é chamado lá)
+	AetherisFogBuilder = function(fogSection)
 		local fog = {enabled = false, selected = {}, detached = {}}
-		local fogSection = secWorld
 		local fogRow = Instance.new("Frame")
 		fogRow.Name = "FogToggleRow"
 		fogRow.Size = UDim2.new(1, 0, 0, 26)
@@ -10250,8 +10242,9 @@ AetherisLoad.t(0.298)
 		panelStroke.Transparency = 0.25
 		panelStroke.Thickness = 1.2
 		panelStroke.Parent = panel
+		local REST = 0.8 -- painel de camadas menor
 		local panelScale = Instance.new("UIScale")
-		panelScale.Scale = 1
+		panelScale.Scale = REST
 		panelScale.Parent = panel
 		local panelGradient = Instance.new("UIGradient")
 		panelGradient.Rotation = 90
@@ -10694,7 +10687,7 @@ AetherisLoad.t(0.298)
 			panelToken = panelToken + 1
 			local token = panelToken
 			TweenService:Create(settingsButton, TweenInfo.new(0.25, Enum.EasingStyle.Quad), {Rotation = 0}):Play()
-			TweenService:Create(panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = 0.88}):Play()
+			TweenService:Create(panelScale, TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {Scale = REST * 0.88}):Play()
 			task.delay(0.16, function()
 				if token == panelToken then panel.Visible = false end
 			end)
@@ -10702,16 +10695,16 @@ AetherisLoad.t(0.298)
 		local function openFogPanel()
 			panelToken = panelToken + 1
 			local token = panelToken
-			panelScale.Scale = 1
+			panelScale.Scale = REST
 			panel.Visible = true
 			positionFogPanel()
 			refreshList()
 			updateFogStatus()
-			panelScale.Scale = 0.85
+			panelScale.Scale = REST * 0.85
 			local restPos = panel.Position
 			panel.Position = UDim2.new(restPos.X.Scale, restPos.X.Offset, restPos.Y.Scale, restPos.Y.Offset + 14)
 			TweenService:Create(panel, TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {Position = restPos}):Play()
-			TweenService:Create(panelScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = 1}):Play()
+			TweenService:Create(panelScale, TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = REST}):Play()
 			TweenService:Create(settingsButton, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Rotation = 90}):Play()
 			-- brilho pulsante na borda + faixa de luz na linha do título
 			task.spawn(function()
@@ -10727,8 +10720,18 @@ AetherisLoad.t(0.298)
 				panelStroke.Transparency = 0.25
 			end)
 		end
+		fogToggle.MouseButton1Click:Connect(function()
+			task.defer(function()
+				if fog.enabled then openFogPanel() else closeFogPanel() end
+			end)
+		end)
+		-- permite ligar/desligar pelos presets do FPS Boost
+		AetherisToggleByName = AetherisToggleByName or {}
+		AetherisToggleGet = AetherisToggleGet or {}
+		AetherisToggleByName["Remover Neblina"] = function(v) setFogEnabled(v == true) end
+		AetherisToggleGet["Remover Neblina"] = function() return fog.enabled end
 		settingsButton.MouseButton1Click:Connect(function()
-			if panel.Visible and panelScale.Scale > 0.95 then closeFogPanel() else openFogPanel() end
+			if panel.Visible and panelScale.Scale > REST * 0.95 then closeFogPanel() else openFogPanel() end
 		end)
 		refreshButton.MouseButton1Click:Connect(function()
 			refreshButton.Size = UDim2.new(1, -30, 0, 22)
@@ -17246,11 +17249,22 @@ table.insert(o, {label = lab, value = b[1]})
 				end
 				local label = currency == "Fruit" and "fruta" or (currency == "Fragments" and "Fragmentos" or "Beli")
 				say.raid("🔮 Comprando chip " .. E.chip .. " (" .. label .. ")", Color3.fromRGB(190, 160, 255))
-				local ok, r
-				if fruitTool then
-					ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency, fruitTool) end)
-				else
-					ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency) end)
+				local ok, r, done = false, nil, false
+				task.spawn(function()
+					if fruitTool then
+						ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency, fruitTool) end)
+					else
+						ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency) end)
+					end
+					done = true
+				end)
+				local waited = 0
+				while not done and waited < 8 do task.wait(0.1) waited = waited + 0.1 end
+				if not done then
+					warn("[Aetheris Raid] o servidor não respondeu à compra do chip (8s)")
+					say.raid("⚠️ Servidor não respondeu à compra do chip", Color3.fromRGB(255, 160, 120))
+					E.chipWait, E.chipWaitMsg = tick() + 20, "sem resposta do servidor"
+					return false
 				end
 				if not ok then
 					warn("[Aetheris Raid] erro na compra do chip: " .. tostring(r))
@@ -17319,30 +17333,47 @@ table.insert(o, {label = lab, value = b[1]})
 				if sea == 3 then return Vector3.new(-5075, 315, -3151), "Castle on the Sea" end
 				return nil
 			end
+			-- procura TODOS os botões de raid carregados (CircleIsland/Boat Castle e qualquer RaidSummon no mapa)
+			-- e devolve o mais próximo de você (o do mapa antigo/errado não segura mais o auto)
 			local function raidButton()
 				local map = workspace:FindFirstChild("Map")
 				if not map then return nil end
+				local found, seen = {}, {}
+				local function add(cd, part)
+					if cd and part and not seen[cd] then
+						seen[cd] = true
+						found[#found + 1] = {cd = cd, part = part}
+					end
+				end
 				for _, holderName in ipairs({"CircleIsland", "Boat Castle"}) do
 					local holder = map:FindFirstChild(holderName)
 					local sum = holder and (holder:FindFirstChild("RaidSummon2") or holder:FindFirstChild("RaidSummon"))
 					local btn = sum and sum:FindFirstChild("Button")
 					local main = btn and btn:FindFirstChild("Main")
-					local cd = main and main:FindFirstChildOfClass("ClickDetector")
-					if cd then return cd, main end
+					add(main and main:FindFirstChildOfClass("ClickDetector"), main)
 				end
-				-- 3º mar (e outros): procura em todo o mapa qualquer ClickDetector dentro de algo "RaidSummon"
 				for _, d in ipairs(map:GetDescendants()) do
-					if d:IsA("ClickDetector") then
-						local n, anc = false, d.Parent
+					if d:IsA("ClickDetector") and d.Parent and d.Parent:IsA("BasePart") then
+						local anc = d.Parent
 						for _ = 1, 6 do
 							if not anc or anc == map then break end
-							if string.find(string.lower(anc.Name), "raidsummon", 1, true) then n = true break end
+							if string.find(string.lower(anc.Name), "raidsummon", 1, true) then add(d, d.Parent) break end
 							anc = anc.Parent
 						end
-						if n and d.Parent:IsA("BasePart") then return d, d.Parent end
 					end
 				end
-				return nil
+				if #found == 0 then return nil end
+				local hrp = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local best = found[1]
+				if hrp and #found > 1 then
+					local bd = math.huge
+					for _, f in ipairs(found) do
+						local dd = (f.part.Position - hrp.Position).Magnitude
+						if dd < bd then best, bd = f, dd end
+					end
+				end
+				E.raidButtons = #found
+				return best.cd, best.part
 			end
 			-- a raid só conta como "rodando" se o timer dela aparece ou se foi este script que clicou no botão
 			-- (no 3º mar existem Locations "Island N" mesmo sem raid, e ele ia voar para lá sem chip/botão)
@@ -17503,16 +17534,21 @@ table.insert(o, {label = lab, value = b[1]})
 				-- chegou = dentro do alcance do ClickDetector (ou parou de se aproximar há alguns segundos)
 				local reach = math.max(40, (cd.MaxActivationDistance or 25) + 8)
 				if d > reach and not E.btnForce then
-					if not E.btnT or tick() - E.btnT > 6 then
+					if not E.btnT or tick() - E.btnT > 4 then
 						local prev = E.btnBest
 						E.btnT, E.btnBest = tick(), d
-						if prev and prev - d < 5 and d < 400 then
+						if prev and prev - d < 5 then
 							E.btnForce = true
 							warn(string.format("[Aetheris Raid] parou a %dm do botão (%s) em %s; clicando mesmo assim. Botão: %s | você: %s",
 								math.floor(d), main:GetFullName(), tostring(main.Position), tostring(main.Position), tostring(hrp.Position)))
 						end
 					end
 					if not E.btnForce then
+						if not E.btnLog or tick() - E.btnLog > 5 then
+							E.btnLog = tick()
+							print(string.format("[Aetheris Raid] indo ao botão: dist=%dm alcance=%d alvo=%s pos=%s você=%s botões=%s",
+								math.floor(d), reach, main:GetFullName(), tostring(main.Position), tostring(hrp.Position), tostring(E.raidButtons)))
+						end
 						say.raid("🧭 Indo ao botão da raid (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
 						flyTo(hrp, main.Position + Vector3.new(0, 6, 0))
 						return
@@ -20583,7 +20619,7 @@ AetherisLoad.t(0.756)
 			do
 				local sec = AetherisSecMovimento or createSection(pages["Player"], "Movimento", sectionIcons.Movement) -- seção Movimento (aba Player)
 				local st = tiny(sec, "💤 Desligado")
-				local D = {on = false, speed = 100, maxDur = 4, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
+				local D = {on = false, speed = 100, maxDur = 0.4, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
 				local SKIP = {"fly", "travel", "aetheris", "boat"}
 				local function skipName(n)
 					n = n:lower()
@@ -20616,15 +20652,8 @@ AetherisLoad.t(0.756)
 							return
 						end
 						if D.steer then
-							-- joystick/WASD tem prioridade; sem ele, a direção segue para onde a câmera olha
 							local md = flat(hum.MoveDirection)
-							if md then
-								dir = md
-							else
-								local cam = workspace.CurrentCamera
-								local cl = cam and flat(cam.CFrame.LookVector)
-								if cl then dir = cl end
-							end
+							if md then dir = md end
 							-- faz o impulso do próprio jogo seguir a nova direção
 							for _, c in ipairs(hrp:GetChildren()) do
 								if not skipName(c.Name) then
@@ -20690,7 +20719,7 @@ AetherisLoad.t(0.756)
 					end)}
 				end, false)
 				addSlider(sec, "Velocidade extra do dash", 0, 400, 100, function(v) D.speed = v end, 0, " studs/s")
-				-- fixos: duração do impulso = 4 s, muda de direção durante o dash = ligado, para em paredes = ligado
+				-- fixos: duração do impulso = 0,4 s, muda de direção durante o dash = ligado, para em paredes = ligado
 				screenGui.Destroying:Connect(function() D.on = false; for _, cn in ipairs(D.conns) do cn.conn:Disconnect() end end)
 			end
 
@@ -25185,35 +25214,8 @@ AetherisLoad.t(0.959)
 			end, 0, "")
 		end
 
-		-- Remover Neblina
-AetherisLoad.t(0.960)
-		do
-			local token = 0
-			local oldFog = {}
-			addToggle(secFps, "Remover Neblina", function(state)
-				token = token + 1
-				local my = token
-				if state then
-					oldFog.FogEnd, oldFog.FogStart = Lighting.FogEnd, Lighting.FogStart
-					task.spawn(function()
-						while token == my and screenGui.Parent do
-							pcall(function()
-								Lighting.FogEnd = 9e8
-								for _, a in ipairs(Lighting:GetChildren()) do
-									if a:IsA("Atmosphere") then a.Density = 0; a.Haze = 0 end
-								end
-							end)
-							task.wait(1)
-						end
-					end)
-				else
-					pcall(function()
-						if oldFog.FogEnd then Lighting.FogEnd = oldFog.FogEnd end
-						if oldFog.FogStart then Lighting.FogStart = oldFog.FogStart end
-					end)
-				end
-			end, false)
-		end
+		-- Remover Neblina (por camadas de iluminação; ao ativar aparece a lista de camadas, menor)
+		if AetherisFogBuilder then AetherisFogBuilder(secFps) end
 
 		-- Remover Efeitos de Tela (blur, bloom, raios de sol, profundidade de campo)
 AetherisLoad.t(0.961)
