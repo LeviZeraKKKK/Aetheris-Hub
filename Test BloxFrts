@@ -8524,6 +8524,7 @@ AetherisLoad.t(0.219)
 	-----------------------------------------------------------------
 	local playerPage = pages["Player"]
 	local secMovimento = createSection(playerPage, "Movimento", sectionIcons.Movement)
+	AetherisSecMovimento = secMovimento
 	addToggle(secMovimento, "Ativar WalkSpeed", function(state) _G_WalkSpeedEnabled = state end, false)
 	addSlider(secMovimento, "Velocidade", 16, 250, 16, function(val) _G_WalkSpeedValue = val end)
 
@@ -20574,15 +20575,15 @@ AetherisLoad.t(0.752)
 				end)
 			end
 
-			-- ===== Dash Longo (aba Player) =====
+			-- ===== Dash Longo (seção Movimento da aba Player) =====
 			-- O jogo coloca "DashTrail" dentro do seu personagem (Workspace.Characters.<seu nome>) quando você dá dash.
 			-- Enquanto ele existir, o script dá micro teleportes para a frente (parece que o dash vai mais longe)
 			-- e a direção acompanha o seu movimento na hora (WASD/analógico), então dá para mudar de direção no dash.
 AetherisLoad.t(0.756)
 			do
-				local sec = createSection(pages["Player"], "Dash Longo", sectionIcons.Physical)
+				local sec = AetherisSecMovimento or createSection(pages["Player"], "Movimento", sectionIcons.Movement) -- seção Movimento (aba Player)
 				local st = tiny(sec, "💤 Desligado")
-				local D = {on = false, speed = 100, maxDur = 0.6, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
+				local D = {on = false, speed = 100, maxDur = 4, steer = true, walls = true, conns = {}, count = 0, running = false, lastJump = 0}
 				local SKIP = {"fly", "travel", "aetheris", "boat"}
 				local function skipName(n)
 					n = n:lower()
@@ -20615,8 +20616,15 @@ AetherisLoad.t(0.756)
 							return
 						end
 						if D.steer then
+							-- joystick/WASD tem prioridade; sem ele, a direção segue para onde a câmera olha
 							local md = flat(hum.MoveDirection)
-							if md then dir = md end
+							if md then
+								dir = md
+							else
+								local cam = workspace.CurrentCamera
+								local cl = cam and flat(cam.CFrame.LookVector)
+								if cl then dir = cl end
+							end
 							-- faz o impulso do próprio jogo seguir a nova direção
 							for _, c in ipairs(hrp:GetChildren()) do
 								if not skipName(c.Name) then
@@ -20682,9 +20690,7 @@ AetherisLoad.t(0.756)
 					end)}
 				end, false)
 				addSlider(sec, "Velocidade extra do dash", 0, 400, 100, function(v) D.speed = v end, 0, " studs/s")
-				addSlider(sec, "Duração máxima do impulso", 0.1, 1.5, 0.6, function(v) D.maxDur = v end, 1, "s")
-				addToggle(sec, "Mudar de direção durante o dash", function(state) D.steer = state end, true)
-				addToggle(sec, "Parar em paredes", function(state) D.walls = state end, true)
+				-- fixos: duração do impulso = 4 s, muda de direção durante o dash = ligado, para em paredes = ligado
 				screenGui.Destroying:Connect(function() D.on = false; for _, cn in ipairs(D.conns) do cn.conn:Disconnect() end end)
 			end
 
