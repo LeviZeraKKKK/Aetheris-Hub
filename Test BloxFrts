@@ -17499,11 +17499,25 @@ table.insert(o, {label = lab, value = b[1]})
 				E.raidWaitAt = nil
 				noclipOn()
 				local d = (main.Position - hrp.Position).Magnitude
-				if d > 25 then
-					say.raid("🧭 Indo ao botão da raid (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
-					flyTo(hrp, main.Position + Vector3.new(0, 6, 0))
-					return
+				-- chegou = dentro do alcance do ClickDetector (ou parou de se aproximar há alguns segundos)
+				local reach = math.max(40, (cd.MaxActivationDistance or 25) + 8)
+				if d > reach and not E.btnForce then
+					if not E.btnT or tick() - E.btnT > 6 then
+						local prev = E.btnBest
+						E.btnT, E.btnBest = tick(), d
+						if prev and prev - d < 5 and d < 400 then
+							E.btnForce = true
+							warn(string.format("[Aetheris Raid] parou a %dm do botão (%s) em %s; clicando mesmo assim. Botão: %s | você: %s",
+								math.floor(d), main:GetFullName(), tostring(main.Position), tostring(main.Position), tostring(hrp.Position)))
+						end
+					end
+					if not E.btnForce then
+						say.raid("🧭 Indo ao botão da raid (" .. math.floor(d) .. "m)", Color3.fromRGB(150, 200, 255))
+						flyTo(hrp, main.Position + Vector3.new(0, 6, 0))
+						return
+					end
 				end
+				if d <= reach then E.btnT, E.btnBest = nil, nil end
 				fly(hrp, Vector3.zero)
 				if tick() - E.lastRaidTry > 8 then
 					E.lastRaidTry = tick()
@@ -17515,6 +17529,7 @@ table.insert(o, {label = lab, value = b[1]})
 					if fireclickdetector then
 						pcall(fireclickdetector, cd)
 						E.raidClickAt = tick()
+						E.btnForce = nil
 						E.raidLoadedAt = nil
 						E.raidPhase = "loading"
 					else
