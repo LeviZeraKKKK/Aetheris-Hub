@@ -17075,6 +17075,7 @@ table.insert(o, {label = lab, value = b[1]})
 				E.raidPhase = "button"
 				E.raidEndAt = nil
 				E.raidClickAt = nil
+				E.raidAdopted = nil
 				task.spawn(function()
 					while E.enabled and E.token == my do
 						AetherisBossBusy = true
@@ -17162,7 +17163,33 @@ table.insert(o, {label = lab, value = b[1]})
 			local function hasChip()
 				return findTool(function(t) return t.Name:lower():find("microchip", 1, true) ~= nil end) ~= nil
 			end
-			local function cheapestStoredFruit()
+			-- Módulo oficial de raids (ReplicatedStorage.Raids): preço, moeda e quais frutas servem para cada chip
+			local function raidsModule()
+				local ok, m = pcall(function() return require(game:GetService("ReplicatedStorage"):WaitForChild("Raids", 3)) end)
+				if ok and type(m) == "table" then return m end
+				return nil
+			end
+			local function cleanMsg(t)
+				return (tostring(t):gsub("<[^>]*>", ""))
+			end
+			local function qualifyingTool(Raids, offer)
+				local best, bestV
+				local function consider(t)
+					if t:IsA("Tool") then
+						local okA, acc = pcall(Raids.acceptsFruit, offer, t)
+						if okA and acc then
+							local okP, v = pcall(Raids.fruitPrice, t)
+							v = okP and tonumber(v) or math.huge
+							if not best or v < bestV then best, bestV = t, v end
+						end
+					end
+				end
+				for _, holder in ipairs({player.Character, player:FindFirstChildOfClass("Backpack")}) do
+					if holder then for _, t in ipairs(holder:GetChildren()) do consider(t) end end
+				end
+				return best
+			end
+			local function cheapestStoredFruit(minValue)
 				if not E.comm then return nil end
 				local ok, inv = pcall(function() return E.comm:InvokeServer("getInventory") end)
 				if not ok or type(inv) ~= "table" then return nil end
@@ -17170,52 +17197,73 @@ table.insert(o, {label = lab, value = b[1]})
 				for _, it in pairs(inv) do
 					if type(it) == "table" and it.Type == "Blox Fruit" and (it.Count or 1) > 0 then
 						local v = tonumber(it.Value) or math.huge
-						if not best or v < best.value then best = {name = it.Name, value = v} end
+						if v >= (minValue or 0) and (not best or v < best.value) then best = {name = it.Name, value = v} end
 					end
 				end
 				return best
 			end
-			local function holdFruit()
-				local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-				local function isFruit(t) return t:IsA("Tool") and t.Name:find("Fruit$") ~= nil end
-				local tool = findTool(isFruit)
-				if not tool then
-					-- sem fruta na mochila: abre o inventário e tira a de menor valor
-					local best = cheapestStoredFruit()
-					if not best then return false, "sem fruta no inventário" end
-					say.raid("🎒 Tirando " .. best.name .. " do inventário", Color3.fromRGB(255, 205, 110))
-					pcall(function() E.comm:InvokeServer("LoadFruit", best.name) end)
-					for _ = 1, 16 do
-						task.wait(0.25)
-						tool = findTool(isFruit)
-						if tool then break end
-					end
-					if not tool then return false, "não consegui tirar a fruta" end
-				end
-				if hum and tool.Parent ~= player.Character then pcall(function() hum:EquipTool(tool) end) end
-				task.wait(0.3)
-				return true
-			end
+			-- compra o chip com a assinatura nova: InvokeServer("RaidsNpc", "Select", raid, moeda, frutaFisica)
+			-- moeda = "Beli" (raids normais), "Fragments" (Phoenix/Dough) ou "Fruit" (troca por uma fruta física)
 			local function ensureChip()
 				if hasChip() then return true end
+				if E.chipWait and tick() < E.chipWait then
+					say.raid("⏳ Chip indisponível: " .. (E.chipWaitMsg or "aguardando"), Color3.fromRGB(255, 205, 110))
+					return false
+				end
+				local Raids = raidsModule()
+				local offer = Raids and Raids.chipOffer(E.chip)
+				if not offer then
+					say.raid("⚠️ Não achei o preço do chip " .. tostring(E.chip), Color3.fromRGB(255, 160, 120))
+					return false
+				end
+				local currency, fruitTool = offer.currency, nil
 				if E.pay == "Fruta" then
-					local ok, why = holdFruit()
-					if not ok then
-						say.raid("⚠️ " .. why, Color3.fromRGB(255, 160, 120))
-						return false
+					currency = "Fruit"
+					fruitTool = qualifyingTool(Raids, offer)
+					if not fruitTool then
+						local best = cheapestStoredFruit(offer.fruitMinimum)
+						if not best then
+							say.raid("⚠️ Sem fruta que sirva para o chip " .. E.chip .. (offer.fruitMinimum > 0 and (" (mín. $" .. offer.fruitMinimum .. ")") or ""), Color3.fromRGB(255, 160, 120))
+							return false
+						end
+						say.raid("🎒 Tirando " .. best.name .. " do inventário", Color3.fromRGB(255, 205, 110))
+						pcall(function() E.comm:InvokeServer("LoadFruit", best.name) end)
+						for _ = 1, 16 do
+							task.wait(0.25)
+							fruitTool = qualifyingTool(Raids, offer)
+							if fruitTool then break end
+						end
+						if not fruitTool then
+							say.raid("⚠️ Não consegui tirar a fruta", Color3.fromRGB(255, 160, 120))
+							return false
+						end
 					end
 				else
-					-- Beli: guarda a fruta da mão para o jogo cobrar em dinheiro
+					-- Beli/Fragmentos: guarda a fruta da mão para não confundir a compra
 					local hum = player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 					if hum then pcall(function() hum:UnequipTools() end) end
 				end
-				say.raid("🔮 Comprando chip " .. E.chip .. " (" .. (E.pay == "Fruta" and "fruta" or "Beli") .. ")", Color3.fromRGB(190, 160, 255))
-				pcall(function() E.comm:InvokeServer("RaidsNpc", "Select", E.chip) end)
-				task.wait(0.8)
-				if not hasChip() then
-					say.raid("⚠️ Compra do chip não confirmada", Color3.fromRGB(255, 160, 120))
+				local label = currency == "Fruit" and "fruta" or (currency == "Fragments" and "Fragmentos" or "Beli")
+				say.raid("🔮 Comprando chip " .. E.chip .. " (" .. label .. ")", Color3.fromRGB(190, 160, 255))
+				local ok, r
+				if fruitTool then
+					ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency, fruitTool) end)
+				else
+					ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency) end)
 				end
-				return true
+				if not ok then
+					warn("[Aetheris Raid] erro na compra do chip: " .. tostring(r))
+					say.raid("⚠️ Erro ao comprar o chip (veja o F9)", Color3.fromRGB(255, 160, 120))
+					E.chipWait, E.chipWaitMsg = tick() + 15, "erro na compra"
+					return false
+				end
+				task.wait(0.8)
+				if r == 1 or hasChip() then return true end
+				local msg = type(r) == "string" and cleanMsg(r) or (r == 0 and "precisa de nível 1100" or "recusado")
+				warn("[Aetheris Raid] compra do chip recusada: " .. msg)
+				say.raid("⚠️ Chip: " .. msg, Color3.fromRGB(255, 160, 120))
+				E.chipWait, E.chipWaitMsg = tick() + 30, msg
+				return false
 			end
 
 			-- ilhas da raid (só existem enquanto a raid está rodando)
@@ -17233,6 +17281,42 @@ table.insert(o, {label = lab, value = b[1]})
 					end
 				end
 				return list
+			end
+			-- posição da ilha onde fica o botão da raid (pasta Locations): 2º mar "Hot and Cold", 3º mar "Castle on the Sea"
+			local function raidHubPos(sea)
+				local origin = workspace:FindFirstChild("_WorldOrigin")
+				local locs = origin and origin:FindFirstChild("Locations")
+				local function match(n)
+					n = string.lower(n)
+					if sea == 2 then
+						return string.find(n, "hot and cold", 1, true) or string.find(n, "hotandcold", 1, true) or (string.find(n, "hot", 1, true) and string.find(n, "cold", 1, true))
+					elseif sea == 3 then
+						return string.find(n, "castle on the sea", 1, true) or string.find(n, "boat castle", 1, true)
+					end
+					return false
+				end
+				if locs then
+					for _, l in ipairs(locs:GetChildren()) do
+						if match(l.Name) then
+							local ok, pos = pcall(function()
+								if l:IsA("BasePart") then return l.Position end
+								return l:GetPivot().Position
+							end)
+							if ok and pos then return pos, l.Name end
+						end
+					end
+				end
+				local map = workspace:FindFirstChild("Map")
+				if map then
+					for _, m in ipairs(map:GetChildren()) do
+						if match(m.Name) or (sea == 2 and m.Name == "CircleIsland") then
+							local ok, pos = pcall(function() return m:GetPivot().Position end)
+							if ok and pos then return pos, m.Name end
+						end
+					end
+				end
+				if sea == 3 then return Vector3.new(-5075, 315, -3151), "Castle on the Sea" end
+				return nil
 			end
 			local function raidButton()
 				local map = workspace:FindFirstChild("Map")
@@ -17265,17 +17349,25 @@ table.insert(o, {label = lab, value = b[1]})
 				local ok, vis = pcall(function()
 					local main = player.PlayerGui:FindFirstChild("Main")
 					local tm = main and main:FindFirstChild("Timer")
-					return tm and tm:IsA("GuiObject") and tm.Visible
+					if not (tm and tm:IsA("GuiObject") and tm.Visible) then return false end
+					return true
 				end)
 				return ok and vis == true
 			end
+			-- raid já em andamento (começou antes de ligar o auto, ou o script reiniciou): detecta e continua
 			local function raidReallyRunning(islands, hrp)
 				if E.raidClickAt and tick() - E.raidClickAt < 300 then return true end
-				if raidTimerVisible() then return true end
-				-- já está dentro da raid (começou antes de ligar o auto): perto de uma das ilhas dela
+				if raidTimerVisible() then
+					if not E.raidAdopted then E.raidAdopted = true note("Raid em andamento: continuando", Color3.fromRGB(110, 255, 160)) end
+					return true
+				end
+				-- dentro da raid: perto de uma das ilhas dela (as ilhas da raid são pequenas e agrupadas)
 				if islands and hrp then
 					for _, ip in pairs(islands) do
-						if (ip - hrp.Position).Magnitude <= 700 then return true end
+						if (ip - hrp.Position).Magnitude <= 1500 then
+							if not E.raidAdopted then E.raidAdopted = true note("Raid em andamento: continuando", Color3.fromRGB(110, 255, 160)) end
+							return true
+						end
 					end
 				end
 				return false
@@ -17302,6 +17394,7 @@ table.insert(o, {label = lab, value = b[1]})
 						if tick() - E.raidEndAt > 3 then
 							E.raidEndAt = nil
 							E.raidPhase = "button"
+							E.raidAdopted = nil
 							note("Raid concluída", Color3.fromRGB(110, 255, 160))
 							if not E.autoRaid then finish("raid") return end
 						else
@@ -17337,7 +17430,7 @@ table.insert(o, {label = lab, value = b[1]})
 
 				if E.raidPhase == "loading" then
 					-- espera o mapa da raid carregar antes de atacar qualquer coisa
-					if hasIslands and E.raidClickAt and tick() - E.raidClickAt > 40 and not raidTimerVisible() and not (function() for _, ip in pairs(islands) do if (ip - hrp.Position).Magnitude <= 700 then return true end end return false end)() then
+					if hasIslands and E.raidClickAt and tick() - E.raidClickAt > 40 and not raidTimerVisible() and not (function() for _, ip in pairs(islands) do if (ip - hrp.Position).Magnitude <= 1500 then return true end end return false end)() then
 						-- clicou mas a raid não começou (as "ilhas" eram só do mapa): volta ao botão
 						E.raidPhase = "button"
 						E.raidClickAt = nil
@@ -17377,10 +17470,33 @@ table.insert(o, {label = lab, value = b[1]})
 				end
 				local cd, main = raidButton()
 				if not cd then
-					say.raid("❓ Botão da raid não achado (só no 2º/3º mar)", Color3.fromRGB(255, 160, 120))
-					stopFly()
+					-- o botão só carrega (streaming) perto dele: 2º mar = Hot and Cold, 3º mar = Castle on the Sea
+					local sea = AetherisSea and AetherisSea() or 0
+					local rpos, rname = raidHubPos(sea)
+					if not rpos then
+						say.raid("❓ Botão da raid não achado (só no 2º/3º mar)", Color3.fromRGB(255, 160, 120))
+						stopFly()
+						return
+					end
+					noclipOn()
+					pcall(function() player:RequestStreamAroundAsync(rpos) end)
+					local dd = (Vector3.new(rpos.X, hrp.Position.Y, rpos.Z) - hrp.Position).Magnitude
+					if dd > 60 then
+						E.raidWaitAt = nil
+						say.raid("🧭 Indo à ilha do botão (" .. rname .. ", " .. math.floor(dd) .. "m)", Color3.fromRGB(150, 200, 255))
+						flyTo(hrp, rpos + Vector3.new(0, 90, 0))
+					else
+						E.raidWaitAt = E.raidWaitAt or tick()
+						fly(hrp, Vector3.zero)
+						if tick() - E.raidWaitAt > 25 then
+							say.raid("⚠️ Botão não carregou em " .. rname .. " (veja o F9)", Color3.fromRGB(255, 160, 120))
+						else
+							say.raid("⏳ Esperando o botão da raid carregar...", Color3.fromRGB(190, 160, 255))
+						end
+					end
 					return
 				end
+				E.raidWaitAt = nil
 				noclipOn()
 				local d = (main.Position - hrp.Position).Magnitude
 				if d > 25 then
