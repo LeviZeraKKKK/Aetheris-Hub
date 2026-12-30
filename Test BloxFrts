@@ -1579,7 +1579,7 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
-		{"Favoritos", "Favorites"}, {"Remover Auras (Haki e Encantos)", "Remove Auras (Haki and Enchants)"}, {"Modo Tela Preta (3D desligado)", "Black Screen Mode (3D off)"}, {"Parar animações distantes", "Freeze distant animations"}, {"Distância das animações (studs)", "Animation distance (studs)"}, {"Esconder players distantes", "Hide distant players"}, {"Distância dos players (studs)", "Player distance (studs)"}, {"Remover Texturas PBR", "Remove PBR Textures"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
+		{"Favoritos", "Favorites"}, {"Malhas em Modo Performance", "Meshes in Performance Mode"}, {"Mar Leve (menos efeitos no mar)", "Light Sea (fewer sea effects)"}, {"VFX por distância", "Distance-based VFX"}, {"Distância dos VFX (studs)", "VFX distance (studs)"}, {"Remover Auras (Haki e Encantos)", "Remove Auras (Haki and Enchants)"}, {"Modo Tela Preta (3D desligado)", "Black Screen Mode (3D off)"}, {"Parar animações distantes", "Freeze distant animations"}, {"Distância das animações (studs)", "Animation distance (studs)"}, {"Esconder players distantes", "Hide distant players"}, {"Distância dos players (studs)", "Player distance (studs)"}, {"Remover Texturas PBR", "Remove PBR Textures"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
 		{"Marítimo", "Maritime"},
 		{"Jogo atual", "Current game"},
 		{"Celular", "Mobile"},
@@ -3484,6 +3484,7 @@ AetherisLoad.t(0.001)
 	panelStroke.Color = Color3.fromRGB(48, 51, 66)
 	panelStroke.Transparency = 0.45
 	panelStroke.Thickness = 1
+	panelStroke.Enabled = not AetherisLoad.active -- com tamanho 0 a borda virava um pontinho na tela de carregamento
 	panelStroke.Parent = mainPanel
 	table.insert(themeSections, panelStroke)
 
@@ -25230,7 +25231,7 @@ AetherisLoad.t(0.967)
 AetherisLoad.t(0.968)
 		do
 			local LIGHT = {"Remover Partículas", "Remover Rastros e Feixes", "Desligar Sombras", "Remover Nuvens"}
-			local MEDIUM = {"Remover Luzes", "Sem Sombras nas Peças", "Remover Reflexos das Peças", "Remover Reflexos do Ambiente", "Água Simples", "Remover Neblina", "Remover Efeitos de Tela", "Reduzir VFX", "Remover Texturas PBR"}
+			local MEDIUM = {"Remover Luzes", "Sem Sombras nas Peças", "Remover Reflexos das Peças", "Remover Reflexos do Ambiente", "Água Simples", "Remover Neblina", "Remover Efeitos de Tela", "Reduzir VFX", "Remover Texturas PBR", "Malhas em Modo Performance", "Mar Leve (menos efeitos no mar)"}
 			local MAX = {"Materiais Simples", "Remover Texturas e Decals", "Qualidade Gráfica Mínima", "Esconder Acessórios de Outros", "Remover Auras (Haki e Encantos)"}
 			local ALL = {}
 			for _, l in ipairs({LIGHT, MEDIUM, MAX}) do for _, n in ipairs(l) do table.insert(ALL, n) end end
@@ -25446,6 +25447,136 @@ AetherisLoad.t(0.968)
 				function(i, o)
 					if o.k == "part" then i.LocalTransparencyModifier = o.v else i.Enabled = o.v end
 				end)
+		end
+
+		-- Malhas em modo Performance: troca o RenderFidelity dos MeshParts (menos triângulos, só no seu cliente)
+		descendantToggle("Malhas em Modo Performance",
+			function(i) return i:IsA("MeshPart") end,
+			function(i)
+				local o = i.RenderFidelity
+				pcall(function() i.RenderFidelity = Enum.RenderFidelity.Performance end)
+				return o
+			end,
+			function(i, o) pcall(function() i.RenderFidelity = o end) end)
+
+		-- Mar Leve: esconde os efeitos extras do mar (vida do fundo, respiros, neve da nevasca, espuma da costa, borrifo das ondas).
+		-- Não mexe na água em si, nas ondas gigantes nem nos monstros marinhos.
+		do
+			local SEA = {SeaFloorLife = true, SeaFloorVents = true, BlizzardSnow = true, CrestSpray = true, ShoreFoam = true}
+			local function seaKind(i)
+				local kind
+				if i:IsA("BasePart") then kind = "part"
+				elseif i:IsA("ParticleEmitter") or i:IsA("Beam") or i:IsA("Trail") or i:IsA("Light") then kind = "fx"
+				else return nil end
+				local o = i
+				while o and o ~= workspace do
+					if SEA[o.Name] then return kind end
+					o = o.Parent
+				end
+				return nil
+			end
+			descendantToggle("Mar Leve (menos efeitos no mar)",
+				function(i) return seaKind(i) ~= nil end,
+				function(i)
+					local k = seaKind(i)
+					if k == "part" then
+						local o = i.LocalTransparencyModifier
+						i.LocalTransparencyModifier = 1
+						return {k = k, v = o}
+					end
+					local o = i.Enabled
+					i.Enabled = false
+					return {k = k, v = o}
+				end,
+				function(i, o)
+					if o.k == "part" then i.LocalTransparencyModifier = o.v else i.Enabled = o.v end
+				end)
+		end
+
+		-- VFX por distância: desliga partículas, rastros, feixes e luzes de efeitos além de X studs da câmera
+		do
+			local D, running, tok = 200, false, 0
+			local list, entry, conn = {}, setmetatable({}, {__mode = "k"}), nil
+			local function isFx(i)
+				return i:IsA("ParticleEmitter") or i:IsA("Trail") or i:IsA("Beam")
+			end
+			local function track(i)
+				if entry[i] then return end
+				entry[i] = {off = false, orig = true}
+				table.insert(list, i)
+			end
+			local function posOf(i)
+				local p = i.Parent
+				if not p then return nil end
+				if i:IsA("Beam") or i:IsA("Trail") then
+					local a = i.Attachment0
+					if a then return a.WorldPosition end
+					return nil
+				end
+				if p:IsA("BasePart") then return p.Position end
+				if p:IsA("Attachment") then return p.WorldPosition end
+				return nil
+			end
+			local function restoreAll()
+				for _, i in ipairs(list) do
+					local e = entry[i]
+					if e and e.off and i.Parent then pcall(function() i.Enabled = e.orig end) end
+					if e then e.off = false end
+				end
+			end
+			addToggle(secFps, "VFX por distância", function(state)
+				running = state
+				tok = tok + 1
+				local my = tok
+				if conn then conn:Disconnect() conn = nil end
+				if not state then
+					restoreAll()
+					list = {}
+					entry = setmetatable({}, {__mode = "k"})
+					return
+				end
+				conn = workspace.DescendantAdded:Connect(function(d)
+					if running and isFx(d) then track(d) end
+				end)
+				task.spawn(function()
+					local n = 0
+					for _, d in ipairs(workspace:GetDescendants()) do
+						if not (running and tok == my) then return end
+						if isFx(d) then track(d) end
+						n = n + 1
+						if n % 300 == 0 then task.wait() end
+					end
+				end)
+				task.spawn(function()
+					while running and tok == my and screenGui.Parent do
+						local cam = workspace.CurrentCamera
+						if cam then
+							local cp = cam.CFrame.Position
+							for idx = #list, 1, -1 do
+								local i = list[idx]
+								local e = entry[i]
+								if not (i.Parent and e) then
+									table.remove(list, idx)
+								else
+									local pos = posOf(i)
+									if pos then
+										if (pos - cp).Magnitude > D then
+											if i.Enabled then e.orig = true i.Enabled = false end
+											e.off = true
+										elseif e.off then
+											e.off = false
+											i.Enabled = e.orig
+										end
+									end
+								end
+								if idx % 400 == 0 then task.wait() end
+							end
+						end
+						task.wait(0.5)
+					end
+				end)
+			end, false, "FPS VFX Distancia")
+			addSlider(secFps, "Distância dos VFX (studs)", 50, 800, 200, function(v) D = v end, 0, "")
 		end
 
 		-- ===== Boost Painel: deixa o próprio painel mais leve (cada opção liga/desliga sozinha) =====
@@ -26121,6 +26252,7 @@ AetherisLoad.t(0.980)
 		while not AetherisLoad.finished and screenGui.Parent and os.clock() - w0 < 30 do task.wait(0.05) end
 	end
 	mainPanel.ClipsDescendants = false
+	panelStroke.Enabled = true
 	if AetherisLoad.afterLoad then pcall(AetherisLoad.afterLoad) AetherisLoad.afterLoad = nil end
 
 	TweenService:Create(mainPanel, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
