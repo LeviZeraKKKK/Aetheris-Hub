@@ -17251,6 +17251,11 @@ table.insert(o, {label = lab, value = b[1]})
 				local label = currency == "Fruit" and "fruta" or (currency == "Fragments" and "Fragmentos" or "Beli")
 				say.raid("🔮 Comprando chip " .. E.chip .. " (" .. label .. ")", Color3.fromRGB(190, 160, 255))
 				local ok, r, done = false, nil, false
+				-- o diálogo do cientista chama "Check" antes de "Select": repete isso (o servidor pode exigir)
+				pcall(function()
+					local c1, c2 = E.comm:InvokeServer("RaidsNpc", "Check")
+					print("[Aetheris Raid] RaidsNpc Check ->", tostring(c1), typeof(c2) == "table" and "tabela" or tostring(c2))
+				end)
 				task.spawn(function()
 					if fruitTool then
 						ok, r = pcall(function() return E.comm:InvokeServer("RaidsNpc", "Select", E.chip, currency, fruitTool) end)
@@ -17273,6 +17278,7 @@ table.insert(o, {label = lab, value = b[1]})
 					E.chipWait, E.chipWaitMsg = tick() + 15, "erro na compra"
 					return false
 				end
+				print("[Aetheris Raid] RaidsNpc Select", tostring(E.chip), tostring(currency), "->", tostring(r), "| distância ao botão/cientista não verificada")
 				task.wait(0.8)
 				if r == 1 or hasChip() then return true end
 				local msg = type(r) == "string" and cleanMsg(r) or (r == 0 and "precisa de nível 1100" or "recusado")
@@ -17282,6 +17288,20 @@ table.insert(o, {label = lab, value = b[1]})
 				return false
 			end
 
+			-- Cientista Misterioso (quem vende o chip): o servidor pode exigir proximidade dele para a compra
+			local function sciPart()
+				local m = E.sciModel
+				if not (m and m.Parent) then
+					m = nil
+					for _, d in ipairs(workspace:GetDescendants()) do
+						if d.Name:lower() == "mysterious scientist" and (d:IsA("Model") or d:IsA("BasePart")) then m = d break end
+					end
+					E.sciModel = m
+				end
+				if not m then return nil end
+				if m:IsA("BasePart") then return m end
+				return m:FindFirstChild("HumanoidRootPart") or m.PrimaryPart or m:FindFirstChildWhichIsA("BasePart", true)
+			end
 			-- ilhas da raid (só existem enquanto a raid está rodando)
 			local function raidIslands()
 				local origin = workspace:FindFirstChild("_WorldOrigin")
@@ -17506,6 +17526,34 @@ table.insert(o, {label = lab, value = b[1]})
 					say.raid("⏳ Aguardando você iniciar a raid", Color3.fromRGB(190, 190, 230))
 					stopFly()
 					return
+				end
+				-- 1) sem chip: vai até o Cientista Misterioso, fica em cima dele e compra; só depois segue ao botão
+				if not hasChip() and not (E.chipWait and tick() < E.chipWait) then
+					local sp = sciPart()
+					if sp then
+						noclipOn()
+						pcall(function() player:RequestStreamAroundAsync(sp.Position) end)
+						local dn = (sp.Position - hrp.Position).Magnitude
+						if dn > 10 then
+							local prev = E.sciBest
+							if not E.sciT or tick() - E.sciT > 3 then
+								E.sciT, E.sciBest = tick(), dn
+								if prev and prev - dn < 5 then
+									warn(string.format("[Aetheris Raid] parou a %dm do cientista (%s); teleportando", math.floor(dn), tostring(sp.Position)))
+									hrp.CFrame = CFrame.new(sp.Position + Vector3.new(0, 4, 0))
+									fly(hrp, Vector3.zero)
+									E.sciT, E.sciBest = nil, nil
+									return
+								end
+							end
+							say.raid("🧪 Indo ao Cientista Misterioso (" .. math.floor(dn) .. "m)", Color3.fromRGB(150, 200, 255))
+							flyTo(hrp, sp.Position + Vector3.new(0, 3, 0))
+							return
+						end
+						E.sciT, E.sciBest = nil, nil
+						fly(hrp, Vector3.zero)
+						if not ensureChip() then return end
+					end
 				end
 				local cd, main = raidButton()
 				if not cd then
