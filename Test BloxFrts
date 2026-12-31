@@ -1579,7 +1579,7 @@ do
 		{"Azul", "Blue"},
 		{"Config carregada: ", "Config loaded: "},
 		{"Comprando...", "Buying..."},
-		{"Favoritos", "Favorites"}, {"Método do grupo: ", "Group method: "}, {"Distância do aura", "Aura distance"}, {"Puxar inimigos para perto", "Pull enemies closer"}, {"Máx. de inimigos puxados", "Max pulled enemies"}, {"Distância à sua frente", "Distance in front of you"}, {"Malhas em Modo Performance", "Meshes in Performance Mode"}, {"Mar Leve (menos efeitos no mar)", "Light Sea (fewer sea effects)"}, {"VFX por distância", "Distance-based VFX"}, {"Distância dos VFX (studs)", "VFX distance (studs)"}, {"Remover Auras (Haki e Encantos)", "Remove Auras (Haki and Enchants)"}, {"Modo Tela Preta (3D desligado)", "Black Screen Mode (3D off)"}, {"Parar animações distantes", "Freeze distant animations"}, {"Distância das animações (studs)", "Animation distance (studs)"}, {"Esconder players distantes", "Hide distant players"}, {"Distância dos players (studs)", "Player distance (studs)"}, {"Remover Texturas PBR", "Remove PBR Textures"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
+		{"Favoritos", "Favorites"}, {"Método do grupo: ", "Group method: "}, {"Distância do aura", "Aura distance"}, {"Alcance do puxão", "Pull range"}, {"Puxar inimigos para perto", "Pull enemies closer"}, {"Máx. de inimigos puxados", "Max pulled enemies"}, {"Distância à sua frente", "Distance in front of you"}, {"Malhas em Modo Performance", "Meshes in Performance Mode"}, {"Mar Leve (menos efeitos no mar)", "Light Sea (fewer sea effects)"}, {"VFX por distância", "Distance-based VFX"}, {"Distância dos VFX (studs)", "VFX distance (studs)"}, {"Remover Auras (Haki e Encantos)", "Remove Auras (Haki and Enchants)"}, {"Modo Tela Preta (3D desligado)", "Black Screen Mode (3D off)"}, {"Parar animações distantes", "Freeze distant animations"}, {"Distância das animações (studs)", "Animation distance (studs)"}, {"Esconder players distantes", "Hide distant players"}, {"Distância dos players (studs)", "Player distance (studs)"}, {"Remover Texturas PBR", "Remove PBR Textures"}, {"Boost Painel", "Panel Boost"}, {"Remover animações do painel", "Remove panel animations"}, {"Pausar animações do painel minimizado", "Pause animations when panel is minimized"}, {"Atualizar Info só quando visível", "Update Info only when visible"}, {"Unificar contadores de FPS", "Unify FPS counters"}, {"Pausa as animações de fundo quando o painel está minimizado ou a aba escondida, só atualiza o gráfico e as estatísticas da aba Info enquanto ela aparece, e usa um único contador de FPS.", "Pauses background animations while the panel is minimized or the tab is hidden, only updates the Info graph and stats while it is shown, and uses a single FPS counter."}, {"Reduzir VFX", "Reduce VFX"}, {"VFX removido (%)", "VFX removed (%)"}, {"Esconder Acessórios de Outros", "Hide Others' Accessories"}, {"Preset FPS: Leve", "FPS Preset: Light"}, {"Preset FPS: Médio", "FPS Preset: Medium"}, {"Preset FPS: Máximo", "FPS Preset: Maximum"}, {"Preset FPS: desligar tudo", "FPS Preset: turn everything off"}, {"Radar na tela", "On-screen radar"}, {"Alcance do radar", "Radar range"}, {"Tamanho do radar", "Radar size"}, {"Radar: mostrar mobs", "Radar: show mobs"}, {"Radar: mostrar players", "Radar: show players"}, {"Radar: mostrar frutas", "Radar: show fruits"}, {"Radar: mostrar ilhas de evento", "Radar: show event islands"}, {"Vermelho = Elite · verde = fruta · azul = ilha · branco = player. Arraste o radar para mover.", "Red = Elite · green = fruit · blue = island · white = player. Drag the radar to move it."}, {"Confirmar?", "Confirm?"}, {"Nenhuma seção favorita ainda. Toque na ★ ao lado do nome de uma seção para favoritar. Elas ficam salvas e aparecem aqui, com a aba de origem indicada.", "No favorite sections yet. Tap the ★ next to a section name to favorite it. They are saved and show up here, tagged with their original tab."}, {"★ Favoritos", "★ Favorites"},
 		{"Marítimo", "Maritime"},
 		{"Jogo atual", "Current game"},
 		{"Celular", "Mobile"},
@@ -22116,13 +22116,39 @@ AetherisLoad.t(0.810)
 			end
 
 			-- junta os inimigos num grupinho à frente do jogador (pouco espalhados, sem velocidade, sem ancorar)
+			-- O servidor continua vendo o NPC no lugar de origem: puxar de muito longe move só a imagem no seu cliente e o
+			-- golpe não conta. Por isso: (1) só puxa dentro do "Alcance do puxão"; (2) se um NPC puxado não perde vida em
+			-- ~2,5 s, para de puxar ele por 15 s (ele volta e é atacado onde o servidor o enxerga).
+			K.pullRange = 60
+			K.track, K.bad = {}, {}
 			local function pullTargets(hrp, targets)
 				local base = hrp.CFrame * CFrame.new(0, 0, -K.pullDist)
 				local n = math.min(#targets, K.pullMax)
+				local now = tick()
 				for i = 1, n do
 					local t = targets[i]
 					local root = t.root
-					if root and root.Parent and not root.Anchored then
+					local m = t.char
+					local skip = (K.bad[m] and now < K.bad[m]) or t.dist > K.pullRange
+					if not skip and root and root.Parent and not root.Anchored then
+						local tr = K.track[m]
+						if not tr then
+							tr = {t = now, hp = t.hum.Health, ok = false}
+							K.track[m] = tr
+						end
+						if not tr.ok then
+							if t.hum.Health < tr.hp - 0.01 then
+								tr.ok = true -- está levando dano: o puxão funciona neste NPC
+							elseif now - tr.t > 2.5 then
+								K.bad[m] = now + 15
+								K.track[m] = nil
+								skip = true
+							end
+						end
+					elseif skip then
+						K.track[m] = nil
+					end
+					if not skip and root and root.Parent and not root.Anchored then
 						local ang = (i / n) * math.pi * 2
 						local ring = n > 1 and 2.5 or 0
 						local wx = base.Position.X + math.cos(ang) * ring
@@ -22208,6 +22234,7 @@ AetherisLoad.t(0.810)
 			-- puxar inimigos
 			addToggle(secMKA, "Puxar inimigos para perto", function(state) K.pull = state end, false)
 			addSlider(secMKA, "Máx. de inimigos puxados", 1, 15, 8, function(v) K.pullMax = math.floor(v) end, 0, "")
+			addSlider(secMKA, "Alcance do puxão", 10, 150, 60, function(v) K.pullRange = v end, 0, " studs")
 			addSlider(secMKA, "Distância à sua frente", 3, 20, 8, function(v) K.pullDist = v end, 0, " studs")
 
 			screenGui.Destroying:Connect(stopMKA)
