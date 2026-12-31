@@ -13914,15 +13914,24 @@ AetherisLoad.t(0.389)
 				end
 
 				local goal = aimPos + Vector3.new(0, Q.height, 0)
-				-- voo normal, igual ao Auto Farm Level: velocidade proporcional à distância, parado quando está em cima
+				-- voo que ACOMPANHA o boss: soma a velocidade do próprio boss à correção de posição. Antes só corrigia a posição,
+				-- então com o boss andando/dando dash o personagem ficava indo de um lado pro outro (sempre atrasado e passando do ponto).
 				local offset = goal - hrp.Position
-				if offset.Magnitude > 2 then
-					Q.fly(hrp, offset.Unit * math.min(Q.flySpeed, offset.Magnitude * 5))
+				local bvel = Vector3.zero
+				pcall(function()
+					if boss.part and boss.part.Parent then bvel = boss.part.AssemblyLinearVelocity end
+				end)
+				if bvel.Magnitude > 150 then bvel = bvel.Unit * 150 end
+				if offset.Magnitude > 4 then
+					Q.fly(hrp, bvel + offset.Unit * math.min(Q.flySpeed, offset.Magnitude * 4))
 				else
-					Q.fly(hrp, Vector3.zero)
+					-- já está em cima: só acompanha, com correção suave (sem zerar a velocidade a cada frame)
+					Q.fly(hrp, bvel + offset * 2)
 				end
-				if boss.hum and boss.hum.Parent and boss.hum.Health > 0 then
-					pcall(function() boss.hum:MoveTo(hrp.Position) end)
+				-- o boss só é chamado para perto quando está longe do ponto de baixo (evita ele ficar trocando de direção embaixo de você)
+				if boss.hum and boss.hum.Parent and boss.hum.Health > 0 and boss.part and boss.part.Parent then
+					local dx = Vector3.new(boss.part.Position.X - hrp.Position.X, 0, boss.part.Position.Z - hrp.Position.Z).Magnitude
+					if dx > 8 then pcall(function() boss.hum:MoveTo(hrp.Position) end) end
 				end
 				Q.aoeHit()
 
