@@ -21969,12 +21969,19 @@ AetherisLoad.t(0.810)
 				pcall(function() AD.attackEvent:FireServer(0.3, AD.combo) end)
 			end
 
+			while #targets > 15 do table.remove(targets) end -- até 15 alvos por golpe (já ordenados do mais perto)
 			local primary = targets[1]
 			local extras = {}
 			for i = 2, #targets do
 				table.insert(extras, {targets[i].char, targets[i].part})
 			end
 			pcall(function() AD.hitEvent:FireServer(primary.part, extras) end)
+			-- reforço: cada alvo do grupo também recebe o próprio registro de golpe
+			-- (caso o servidor ignore/limite a lista de extras e só acerte o primeiro)
+			for i = 2, #targets do
+				local t = targets[i]
+				pcall(function() AD.hitEvent:FireServer(t.part, {}) end)
+			end
 		end
 
 		local function stopAttackDirect()
