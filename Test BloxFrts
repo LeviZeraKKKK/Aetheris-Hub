@@ -1742,6 +1742,21 @@ do
 		{"Auto Pesca parou: sem isca.", "Auto Fishing stopped: no bait."},
 		{"Seu executor não permite desligar o 3D", "Your executor doesn't allow turning 3D off"},
 	}) do table.insert(raw, p) end
+	for _, p in ipairs({
+		{"COMUNIDADE", "COMMUNITY"},
+		{"JOGOS SUPORTADOS", "SUPPORTED GAMES"},
+		{"Copiado ✓", "Copied ✓"},
+		{"Copiar", "Copy"},
+		{"Você está aqui", "You are here"},
+		{"Modo universal", "Universal mode"},
+		{"Hub completo", "Full hub"},
+		{"Jogo atual", "Current game"},
+		{"Toque para copiar o link", "Tap to copy the link"},
+		{"Mais jogos em breve", "More games coming soon"},
+		{"Link do jogo copiado", "Game link copied"},
+		{"Discord copiado", "Discord copied"},
+		{"YouTube copiado", "YouTube copied"},
+	}) do table.insert(raw, p) end
 	table.sort(raw, function(a, b) return #a[1] > #b[1] end)
 	I.pairs = raw
 
@@ -5451,13 +5466,19 @@ AetherisLoad.t(0.085)
 				end)
 			end
 
-			-- ===== botão ★ do cabeçalho (quadradinho, cantos discretos) =====
+			-- ===== botão ★ do cabeçalho (na cor do tema, com brilho pulsando) =====
+			local function favPalette(lit)
+				local t = currentThemeColor
+				local dark = Color3.fromRGB(14, 17, 28)
+				if lit then return t:Lerp(dark, 0.5), t:Lerp(Color3.new(1, 1, 1), 0.2), Color3.new(1, 1, 1) end
+				return t:Lerp(dark, 0.76), t, t:Lerp(Color3.new(1, 1, 1), 0.55)
+			end
 			local favBtn = Instance.new("TextButton")
 			favBtn.Name = "FavoritesButton"
 			favBtn.AnchorPoint = Vector2.new(1, 0)
 			favBtn.Size = UDim2.new(0, 26, 0, 26)
 			favBtn.Position = UDim2.new(1, -240, 0, 9)
-			favBtn.BackgroundColor3 = Color3.fromRGB(52, 54, 62)
+			favBtn.BackgroundColor3 = (favPalette(false))
 			favBtn.BackgroundTransparency = 0
 			favBtn.BorderSizePixel = 0
 			favBtn.AutoButtonColor = false
@@ -5467,7 +5488,7 @@ AetherisLoad.t(0.085)
 			favCorner.CornerRadius = UDim.new(0, 8)
 			favCorner.Parent = favBtn
 			local favStroke = Instance.new("UIStroke")
-			favStroke.Color = Color3.fromRGB(105, 108, 120)
+			favStroke.Color = select(2, favPalette(false))
 			favStroke.Transparency = 0
 			favStroke.Thickness = 1
 			favStroke.Parent = favBtn
@@ -5477,11 +5498,51 @@ AetherisLoad.t(0.085)
 			favStar.Font = Enum.Font.GothamBold
 			favStar.Text = "★"
 			favStar.TextSize = 14
-			favStar.TextColor3 = Color3.fromRGB(200, 204, 216)
+			favStar.TextColor3 = select(3, favPalette(false))
 			favStar.Active = false
 			favStar.Parent = favBtn
 			local favScale = Instance.new("UIScale")
 			favScale.Parent = favStar
+			-- degradê de profundidade + halo que pulsa suavemente
+			do
+				local fg = Instance.new("UIGradient")
+				fg.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(185, 190, 210))
+				fg.Rotation = 90
+				fg.Parent = favBtn
+			end
+			local favGlow = Instance.new("Frame")
+			favGlow.Name = "FavGlow"
+			favGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+			favGlow.Position = UDim2.new(0.5, 0, 0.5, 0)
+			favGlow.Size = UDim2.new(1, 4, 1, 4)
+			favGlow.BackgroundColor3 = currentThemeColor
+			favGlow.BackgroundTransparency = 0.88
+			favGlow.BorderSizePixel = 0
+			favGlow.Active = false
+			favGlow.ZIndex = 0
+			favGlow.Parent = favBtn
+			do
+				local gc = Instance.new("UICorner")
+				gc.CornerRadius = UDim.new(0, 11)
+				gc.Parent = favGlow
+			end
+			task.spawn(function()
+				while favBtn.Parent do
+					local vis = true
+					if AetherisPerf and AetherisPerf.visible then
+						local okv, v = pcall(AetherisPerf.visible, favBtn)
+						vis = (not okv) or v
+					end
+					if vis then
+						TweenService:Create(favGlow, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Size = UDim2.new(1, 11, 1, 11), BackgroundTransparency = 0.94}):Play()
+						task.wait(1.1)
+						TweenService:Create(favGlow, TweenInfo.new(1.1, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), {Size = UDim2.new(1, 4, 1, 4), BackgroundTransparency = 0.85}):Play()
+						task.wait(1.1)
+					else
+						task.wait(1)
+					end
+				end
+			end)
 
 			-- bolinha minúscula com a quantidade de favoritos
 			local countBadge = Instance.new("TextLabel")
@@ -5489,7 +5550,7 @@ AetherisLoad.t(0.085)
 			countBadge.AnchorPoint = Vector2.new(0.5, 0.5)
 			countBadge.Position = UDim2.new(1, -1, 0, 1)
 			countBadge.Size = UDim2.new(0, 14, 0, 14)
-			countBadge.BackgroundColor3 = Color3.fromRGB(130, 150, 255)
+			countBadge.BackgroundColor3 = currentThemeColor
 			countBadge.BackgroundTransparency = 0
 			countBadge.BorderSizePixel = 0
 			countBadge.Font = Enum.Font.GothamBold
@@ -5549,9 +5610,10 @@ AetherisLoad.t(0.085)
 				hoverToken = hoverToken + 1
 				local my = hoverToken
 				local lit = on or F.viewOpen
-				TweenService:Create(favStar, TweenInfo.new(0.15), {TextColor3 = lit and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(200, 204, 216)}):Play()
-				TweenService:Create(favStroke, TweenInfo.new(0.15), {Color = lit and Color3.fromRGB(150, 154, 168) or Color3.fromRGB(105, 108, 120)}):Play()
-				TweenService:Create(favBtn, TweenInfo.new(0.15), {BackgroundColor3 = lit and Color3.fromRGB(66, 68, 78) or Color3.fromRGB(52, 54, 62)}):Play()
+				local pBg, pStroke, pStar = favPalette(lit)
+				TweenService:Create(favStar, TweenInfo.new(0.15), {TextColor3 = pStar}):Play()
+				TweenService:Create(favStroke, TweenInfo.new(0.15), {Color = pStroke, Thickness = lit and 1.6 or 1}):Play()
+				TweenService:Create(favBtn, TweenInfo.new(0.15), {BackgroundColor3 = pBg}):Play()
 				favTip.Visible = on and not F.viewOpen and true or false
 				TweenService:Create(favScale, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {Scale = on and 1.3 or 1}):Play()
 				if on then
@@ -5567,6 +5629,13 @@ AetherisLoad.t(0.085)
 					TweenService:Create(favStar, TweenInfo.new(0.12), {Rotation = 0}):Play()
 				end
 			end
+			table.insert(AetherisThemeHooks, function()
+				if not favBtn.Parent then return end
+				local pBg, pStroke, pStar = favPalette(F.viewOpen == true)
+				favBtn.BackgroundColor3, favStroke.Color, favStar.TextColor3 = pBg, pStroke, pStar
+				favGlow.BackgroundColor3 = currentThemeColor
+				countBadge.BackgroundColor3 = currentThemeColor
+			end)
 			favBtn.MouseEnter:Connect(function() starHover(true) end)
 			favBtn.MouseLeave:Connect(function() starHover(false) end)
 			favBtn.InputBegan:Connect(function(input)
@@ -5589,7 +5658,7 @@ AetherisLoad.t(0.085)
 				rc.CornerRadius = UDim.new(1, 0)
 				rc.Parent = ring
 				local rs = Instance.new("UIStroke")
-				rs.Color = YELLOW
+				rs.Color = currentThemeColor:Lerp(Color3.new(1, 1, 1), 0.3)
 				rs.Thickness = 1.5
 				rs.Parent = ring
 				TweenService:Create(ring, TweenInfo.new(0.4, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {Size = UDim2.new(0, 34, 0, 34)}):Play()
@@ -7761,10 +7830,17 @@ AetherisLoad.t(0.186)
 		scrollLayout.Parent = scroll
 
 		-- Layout compacto: UM card único que preenche a aba (sem rolagem), em linhas proporcionais
-		scroll.ScrollingEnabled = false
-		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-		scroll.ScrollBarThickness = 0
-		scrollLayout.Padding = UDim.new(0, 0)
+		-- o card de cima ocupa a tela inteira; Key, comunidade e jogos ficam logo abaixo (a Home rola)
+		scroll.ScrollingEnabled = true
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+		scroll.ScrollBarThickness = 2
+		scroll.ElasticBehavior = Enum.ElasticBehavior.Never
+		scrollLayout.Padding = UDim.new(0, 6)
+		do
+			local sp = Instance.new("UIPadding")
+			sp.PaddingBottom = UDim.new(0, 10)
+			sp.Parent = scroll
+		end
 
 		local function lbl(parent, text, size, pos, dim, color, font, align)
 			local l = Instance.new("TextLabel")
@@ -7811,6 +7887,7 @@ AetherisLoad.t(0.186)
 		homeCard.BackgroundColor3 = CARD_BG
 		homeCard.BorderSizePixel = 0
 		homeCard.ClipsDescendants = true
+		homeCard.LayoutOrder = 0
 		homeCard.Parent = scroll
 		round(homeCard, 10)
 		stroke(homeCard, CARD_STROKE, 1)
@@ -24415,9 +24492,447 @@ AetherisLoad.t(0.899)
 	end
 
 	-----------------------------------------------------------------
+	-- HOME (parte de baixo): comunidade e jogos suportados
+	-- Para adicionar um jogo, acrescente uma linha em SUPPORTED_GAMES (places = todos os PlaceIds do jogo).
+	-----------------------------------------------------------------
+	do
+		local homeScroll = pages["Info"] and pages["Info"]:FindFirstChild("HomeScroll")
+		if homeScroll then
+			local MarketplaceService = game:GetService("MarketplaceService")
+			local DISCORD_URL = "https://discord.gg/fdwvcY553m"
+			local YOUTUBE_URL = "https://www.youtube.com/@AetherisCommunity_Oficial"
+			local SUPPORTED_GAMES = {
+				{name = "Blox Fruits", places = {2753915549, 4442272183, 7449423635}, tag = "Hub completo"},
+				{name = "Rivals", places = {17625359962}, tag = "Hub completo"},
+			}
+			local C_CARD, C_ROW, C_STROKE = Color3.fromRGB(15, 21, 33), Color3.fromRGB(21, 28, 44), Color3.fromRGB(30, 38, 56)
+			local C_GRAY, C_TEXT, C_GOOD = Color3.fromRGB(120, 130, 155), Color3.fromRGB(230, 235, 250), Color3.fromRGB(80, 220, 130)
+			local themedList = {}
+			local function themedApply(fn)
+				fn(currentThemeColor)
+				table.insert(themedList, fn)
+			end
+			table.insert(AetherisThemeHooks, function(c)
+				for _, fn in ipairs(themedList) do pcall(fn, c) end
+			end)
+			local function corner(o, r)
+				local c = Instance.new("UICorner")
+				c.CornerRadius = UDim.new(0, r)
+				c.Parent = o
+				return c
+			end
+			local function outline(o, color, th, tr)
+				local st = Instance.new("UIStroke")
+				st.Color = color
+				st.Thickness = th or 1
+				st.Transparency = tr or 0
+				st.Parent = o
+				return st
+			end
+			local function text(parent, str, size, color, font, pos, sz, align)
+				local l = Instance.new("TextLabel")
+				l.BackgroundTransparency = 1
+				l.Active = false
+				l.Position = pos
+				l.Size = sz
+				l.Font = font or Enum.Font.GothamMedium
+				l.Text = str
+				l.TextSize = size
+				l.TextColor3 = color
+				l.TextXAlignment = align or Enum.TextXAlignment.Left
+				l.TextTruncate = Enum.TextTruncate.AtEnd
+				l.Parent = parent
+				return l
+			end
+			local function copyLink(url, label)
+				if setclipboard then
+					pcall(setclipboard, url)
+					pcall(function() if AetherisNotify then AetherisNotify(label .. " copiado", C_GOOD) end end)
+				else
+					pcall(function() if AetherisNotify then AetherisNotify(url, Color3.fromRGB(240, 190, 70)) end end)
+				end
+			end
+			-- painel com cabeçalho (barrinha na cor do tema) e corpo em lista
+			local function panel(order, title, counter)
+				local card = Instance.new("Frame")
+				card.Size = UDim2.new(1, -6, 0, 0)
+				card.AutomaticSize = Enum.AutomaticSize.Y
+				card.BackgroundColor3 = C_CARD
+				card.BorderSizePixel = 0
+				card.LayoutOrder = order
+				card.Parent = homeScroll
+				corner(card, 10)
+				outline(card, C_STROKE, 1)
+				local lay = Instance.new("UIListLayout")
+				lay.SortOrder = Enum.SortOrder.LayoutOrder
+				lay.Padding = UDim.new(0, 5)
+				lay.Parent = card
+				local pad = Instance.new("UIPadding")
+				pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 9)
+				pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
+				pad.Parent = card
+				local head = Instance.new("Frame")
+				head.Size = UDim2.new(1, 0, 0, 16)
+				head.BackgroundTransparency = 1
+				head.LayoutOrder = 0
+				head.Parent = card
+				local bar = Instance.new("Frame")
+				bar.Size = UDim2.new(0, 3, 0, 12)
+				bar.Position = UDim2.new(0, 0, 0.5, -6)
+				bar.BorderSizePixel = 0
+				bar.Parent = head
+				corner(bar, 2)
+				themedApply(function(c) bar.BackgroundColor3 = c end)
+				text(head, title, 9, C_GRAY, Enum.Font.GothamBold, UDim2.new(0, 10, 0, 0), UDim2.new(0.7, 0, 1, 0))
+				local count
+				if counter then
+					count = text(head, counter, 9, C_GRAY, Enum.Font.GothamBold, UDim2.new(0.7, 0, 0, 0), UDim2.new(0.3, 0, 1, 0), Enum.TextXAlignment.Right)
+				end
+				return card, count
+			end
+			-- linha clicável com efeito de hover na cor da marca/tema
+			local function clickRow(parent, order, height, brandFn, onClick)
+				local row = Instance.new("TextButton")
+				row.Size = UDim2.new(1, 0, 0, height)
+				row.BackgroundColor3 = C_ROW
+				row.BorderSizePixel = 0
+				row.AutoButtonColor = false
+				row.Text = ""
+				row.LayoutOrder = order
+				row.Parent = parent
+				corner(row, 8)
+				local st = outline(row, C_STROKE, 1)
+				local sc = Instance.new("UIScale")
+				sc.Parent = row
+				local function hi(on)
+					TweenService:Create(st, TweenInfo.new(0.16), {Color = on and brandFn() or C_STROKE}):Play()
+					TweenService:Create(row, TweenInfo.new(0.16), {BackgroundColor3 = on and Color3.fromRGB(27, 36, 56) or C_ROW}):Play()
+				end
+				row.MouseEnter:Connect(function() hi(true) end)
+				row.MouseLeave:Connect(function() hi(false) TweenService:Create(sc, TweenInfo.new(0.1), {Scale = 1}):Play() end)
+				row.InputBegan:Connect(function(i)
+					if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+						TweenService:Create(sc, TweenInfo.new(0.08), {Scale = 0.98}):Play()
+					end
+				end)
+				row.InputEnded:Connect(function(i)
+					if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+						TweenService:Create(sc, TweenInfo.new(0.12, Enum.EasingStyle.Back), {Scale = 1}):Play()
+					end
+				end)
+				row.MouseButton1Click:Connect(onClick)
+				return row, st
+			end
+
+			-- ===== COMUNIDADE =====
+			do
+				local card = panel(1000, "COMUNIDADE")
+				local links = {
+					{name = "Discord", url = DISCORD_URL, glyph = "D", color = Color3.fromRGB(88, 101, 242), sub = "discord.gg/fdwvcY553m"},
+					{name = "YouTube", url = YOUTUBE_URL, glyph = "▶", color = Color3.fromRGB(255, 62, 62), sub = "@AetherisCommunity_Oficial"},
+				}
+				for i, L in ipairs(links) do
+					local row = clickRow(card, i, 44, function() return L.color end, function() end)
+					local badge = Instance.new("Frame")
+					badge.Size = UDim2.new(0, 32, 0, 32)
+					badge.Position = UDim2.new(0, 6, 0.5, -16)
+					badge.BackgroundColor3 = L.color
+					badge.BorderSizePixel = 0
+					badge.Active = false
+					badge.Parent = row
+					corner(badge, 8)
+					do
+						local g = Instance.new("UIGradient")
+						g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 170, 190))
+						g.Rotation = 90
+						g.Parent = badge
+					end
+					text(badge, L.glyph, 14, Color3.new(1, 1, 1), Enum.Font.GothamBlack, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.TextXAlignment.Center)
+					text(row, L.name, 11, C_TEXT, Enum.Font.GothamBold, UDim2.new(0, 46, 0, 6), UDim2.new(1, -130, 0, 16))
+					text(row, L.sub, 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 46, 0, 23), UDim2.new(1, -130, 0, 14))
+					local pill = Instance.new("Frame")
+					pill.AnchorPoint = Vector2.new(1, 0.5)
+					pill.Position = UDim2.new(1, -8, 0.5, 0)
+					pill.Size = UDim2.new(0, 64, 0, 22)
+					pill.BorderSizePixel = 0
+					pill.Active = false
+					pill.Parent = row
+					corner(pill, 6)
+					local pst = outline(pill, L.color, 1, 0.3)
+					pill.BackgroundColor3 = L.color:Lerp(Color3.fromRGB(14, 17, 28), 0.75)
+					local pt = text(pill, "Copiar", 9, Color3.new(1, 1, 1), Enum.Font.GothamBold, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.TextXAlignment.Center)
+					local token = 0
+					row.MouseButton1Click:Connect(function()
+						copyLink(L.url, L.name)
+						token = token + 1
+						local my = token
+						pt.Text = "Copiado ✓"
+						TweenService:Create(pill, TweenInfo.new(0.15), {BackgroundColor3 = L.color:Lerp(Color3.fromRGB(14, 17, 28), 0.45)}):Play()
+						task.delay(1.6, function()
+							if token ~= my or not pt.Parent then return end
+							pt.Text = "Copiar"
+							TweenService:Create(pill, TweenInfo.new(0.2), {BackgroundColor3 = L.color:Lerp(Color3.fromRGB(14, 17, 28), 0.75)}):Play()
+						end)
+					end)
+				end
+			end
+
+			-- ===== JOGOS SUPORTADOS =====
+			do
+				local list = {}
+				local currentFound = false
+				for _, g in ipairs(SUPPORTED_GAMES) do
+					local isCur = table.find(g.places, game.PlaceId) ~= nil
+					if isCur then currentFound = true end
+					table.insert(list, {name = g.name, place = g.places[1], tag = g.tag, current = isCur})
+				end
+				if not currentFound then
+					table.insert(list, 1, {name = "Jogo atual", place = game.PlaceId, tag = "Modo universal", current = true, universe = game.GameId})
+				end
+				local card, count = panel(1001, "JOGOS SUPORTADOS", tostring(#SUPPORTED_GAMES))
+				for i, g in ipairs(list) do
+					local row = clickRow(card, i, 52, function() return currentThemeColor end, function()
+						copyLink("https://www.roblox.com/games/" .. tostring(g.place), "Link do jogo")
+					end)
+					local icon = Instance.new("ImageLabel")
+					icon.Size = UDim2.new(0, 38, 0, 38)
+					icon.Position = UDim2.new(0, 7, 0.5, -19)
+					icon.BackgroundColor3 = Color3.fromRGB(28, 36, 56)
+					icon.BorderSizePixel = 0
+					icon.Active = false
+					icon.ScaleType = Enum.ScaleType.Crop
+					icon.Image = g.universe and ("rbxthumb://type=GameIcon&id=" .. tostring(g.universe) .. "&w=150&h=150") or ""
+					icon.Parent = row
+					corner(icon, 9)
+					local ist = outline(icon, currentThemeColor, 1, 0.35)
+					themedApply(function(c) ist.Color = c end)
+					local nameL = text(row, g.name, 11, C_TEXT, Enum.Font.GothamBold, UDim2.new(0, 54, 0, 8), UDim2.new(1, -150, 0, 16))
+					local subL = text(row, "Toque para copiar o link", 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 54, 0, 26), UDim2.new(1, -150, 0, 14))
+					local chip = Instance.new("Frame")
+					chip.AnchorPoint = Vector2.new(1, 0.5)
+					chip.Position = UDim2.new(1, -8, 0.5, 0)
+					chip.Size = UDim2.new(0, 84, 0, 20)
+					chip.BorderSizePixel = 0
+					chip.Active = false
+					chip.Parent = row
+					corner(chip, 6)
+					local cst = outline(chip, currentThemeColor, 1, 0.4)
+					local ct = text(chip, g.current and ("● " .. "Você está aqui") or g.tag, 8, Color3.new(1, 1, 1), Enum.Font.GothamBold, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.TextXAlignment.Center)
+					themedApply(function(c)
+						cst.Color = c
+						chip.BackgroundColor3 = g.current and C_GOOD:Lerp(Color3.fromRGB(14, 17, 28), 0.8) or c:Lerp(Color3.fromRGB(14, 17, 28), 0.78)
+						ct.TextColor3 = g.current and C_GOOD or c:Lerp(Color3.new(1, 1, 1), 0.55)
+						if g.current then cst.Color = C_GOOD end
+					end)
+					-- nome, criador e ícone vêm do Roblox (sem travar a interface)
+					task.spawn(function()
+						local ok, info = pcall(function() return MarketplaceService:GetProductInfo(g.place) end)
+						if not ok or type(info) ~= "table" then return end
+						if not row.Parent then return end
+						if info.Name and info.Name ~= "" then nameL.Text = info.Name end
+						local creator = info.Creator and info.Creator.Name
+						if creator and creator ~= "" then subL.Text = "por " .. creator .. "  •  toque para copiar o link" end
+						if icon.Image == "" and tonumber(info.IconImageAssetId) and tonumber(info.IconImageAssetId) > 0 then
+							icon.Image = "rbxassetid://" .. tostring(info.IconImageAssetId)
+						end
+					end)
+				end
+				local soon = text(card, "Mais jogos em breve", 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 14), Enum.TextXAlignment.Center)
+				soon.LayoutOrder = 999
+			end
+		end
+	end
+
+	-----------------------------------------------------------------
 	-- ABA CONFIG
 	-----------------------------------------------------------------
 	local configPage = pages["Config"]
+	-----------------------------------------------------------------
+	-- KEY: informações da key e tempo restante
+	-- O loader (o script que baixa este hub) deve preencher, ANTES de executar o hub:
+	--   getgenv().AetherisKey = {key = "XXXX-XXXX-XXXX", tier = "Premium", user = "nome",
+	--                            issued = os.time(), expires = os.time() + 7*86400}   -- expires = nil/0: vitalícia
+	-- Os dados são só exibidos aqui; a validação de verdade tem de ser feita no servidor da sua key.
+	-----------------------------------------------------------------
+	do
+		local homeScrollForKey = pages["Info"] and pages["Info"]:FindFirstChild("HomeScroll")
+		local secKey = createSection(homeScrollForKey or configPage, "Key", sectionIcons.Theme)
+		if homeScrollForKey then
+			local top = secKey
+			while top and top.Parent and top.Parent ~= homeScrollForKey do top = top.Parent end
+			if top and top:IsA("GuiObject") then top.LayoutOrder = 500 end
+		end
+		local function getInfo()
+			local ok, info = pcall(function()
+				local g = (getgenv and getgenv()) or _G
+				return g.AetherisKey or _G.AetherisKey or shared.AetherisKey
+			end)
+			if ok and type(info) == "table" then return info end
+			return nil
+		end
+		local function fmtSpan(sec)
+			sec = math.max(0, math.floor(sec))
+			local d = math.floor(sec / 86400)
+			local h = math.floor((sec % 86400) / 3600)
+			local m = math.floor((sec % 3600) / 60)
+			local sc = sec % 60
+			if d > 0 then return string.format("%dd %02dh %02dm %02ds", d, h, m, sc) end
+			return string.format("%02dh %02dm %02ds", h, m, sc)
+		end
+		local function mask(k)
+			k = tostring(k or "")
+			if #k == 0 then return "—" end
+			if #k <= 6 then return string.rep("•", #k) end
+			return k:sub(1, 2) .. string.rep("•", 10) .. k:sub(-2)
+		end
+		local function makeRow(title)
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, 22)
+			row.BackgroundColor3 = Color3.fromRGB(21, 23, 35)
+			row.BorderSizePixel = 0
+			row.Parent = secKey
+			local c = Instance.new("UICorner")
+			c.CornerRadius = UDim.new(0, 5)
+			c.Parent = row
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency = 1
+			t.Position = UDim2.new(0, 8, 0, 0)
+			t.Size = UDim2.new(0.38, -8, 1, 0)
+			t.Font = currentGlobalFont
+			t.Text = title
+			t.TextSize = 10
+			t.TextColor3 = Color3.fromRGB(150, 155, 180)
+			t.TextXAlignment = Enum.TextXAlignment.Left
+			t.Parent = row
+			table.insert(allTextLabels, t)
+			local v = Instance.new("TextLabel")
+			v.BackgroundTransparency = 1
+			v.Position = UDim2.new(0.38, 0, 0, 0)
+			v.Size = UDim2.new(0.62, -8, 1, 0)
+			v.Font = Enum.Font.GothamMedium
+			v.Text = "—"
+			v.TextSize = 10
+			v.TextColor3 = Color3.fromRGB(225, 228, 245)
+			v.TextXAlignment = Enum.TextXAlignment.Right
+			v.TextTruncate = Enum.TextTruncate.AtEnd
+			v.Parent = row
+			return v
+		end
+		local vStatus = makeRow("Status")
+		local vKey = makeRow("Key")
+		local vTier = makeRow("Plano")
+		local vUser = makeRow("Usuário")
+		local vLeft = makeRow("Tempo restante")
+		local vTotal = makeRow("Duração total")
+		local vExp = makeRow("Expira em")
+
+		-- barra de progresso do tempo restante
+		local barBack = Instance.new("Frame")
+		barBack.Size = UDim2.new(1, 0, 0, 8)
+		barBack.BackgroundColor3 = Color3.fromRGB(30, 34, 52)
+		barBack.BorderSizePixel = 0
+		barBack.Parent = secKey
+		local bbc = Instance.new("UICorner")
+		bbc.CornerRadius = UDim.new(0, 4)
+		bbc.Parent = barBack
+		local barFill = Instance.new("Frame")
+		barFill.Size = UDim2.new(0, 0, 1, 0)
+		barFill.BackgroundColor3 = currentThemeColor
+		barFill.BorderSizePixel = 0
+		barFill.Parent = barBack
+		local bfc = Instance.new("UICorner")
+		bfc.CornerRadius = UDim.new(0, 4)
+		bfc.Parent = barFill
+		table.insert(AetherisThemeHooks, function(c) barFill.BackgroundColor3 = c end)
+
+		local GOODC, WARNC, BADC, GRAYC = Color3.fromRGB(80, 220, 130), Color3.fromRGB(240, 190, 70), Color3.fromRGB(240, 85, 85), Color3.fromRGB(150, 155, 180)
+		local warnedExpired, warnedSoon = false, false
+		local LOADER_URL = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/Aetheris-Main"
+		-- key acabou: avisa, fecha o hub e executa o loader de novo (para pegar/validar outra key)
+		local function handleExpired(info)
+			if warnedExpired then return end
+			warnedExpired = true
+			pcall(function() if AetherisNotify then AetherisNotify("Sua key expirou. Abrindo o loader...", BADC) end end)
+			pcall(function() if type(info.onExpire) == "function" then info.onExpire() end end)
+			task.delay(2.5, function()
+				pcall(function() screenGui:Destroy() end)
+				local ok, err = pcall(function() loadstring(game:HttpGet(LOADER_URL))() end)
+				if not ok then warn("[Aetheris] falha ao abrir o loader: " .. tostring(err)) end
+			end)
+		end
+		local function refresh()
+			local info = getInfo()
+			if not info then
+				vStatus.Text, vStatus.TextColor3 = "Sem key (modo livre)", GRAYC
+				vKey.Text, vTier.Text, vUser.Text = "—", "—", "—"
+				vLeft.Text, vTotal.Text, vExp.Text = "—", "—", "—"
+				barFill.Size = UDim2.new(0, 0, 1, 0)
+				return
+			end
+			vKey.Text = mask(info.key)
+			vTier.Text = tostring(info.tier or info.plan or "—")
+			vUser.Text = tostring(info.user or info.owner or player.Name)
+			local exp = tonumber(info.expires)
+			if info.lifetime == true or not exp or exp <= 0 then
+				vStatus.Text, vStatus.TextColor3 = "Ativa · vitalícia", GOODC
+				vLeft.Text, vTotal.Text, vExp.Text = "Ilimitado", "Vitalícia", "Nunca"
+				barFill.Size = UDim2.new(1, 0, 1, 0)
+				barFill.BackgroundColor3 = GOODC
+				return
+			end
+			local left = exp - os.time()
+			local issued = tonumber(info.issued)
+			local total = tonumber(info.duration) or (issued and (exp - issued)) or nil
+			vTotal.Text = total and fmtSpan(total) or "—"
+			local okD, dateText = pcall(function() return os.date("%d/%m/%Y %H:%M", exp) end)
+			vExp.Text = okD and dateText or tostring(exp)
+			if left <= 0 then
+				vStatus.Text, vStatus.TextColor3 = "Expirada", BADC
+				vLeft.Text = "00h 00m 00s"
+				barFill.Size = UDim2.new(0, 0, 1, 0)
+				handleExpired(info)
+				return
+			end
+			vLeft.Text = fmtSpan(left)
+			local frac = total and total > 0 and math.clamp(left / total, 0, 1) or 1
+			barFill.Size = UDim2.new(frac, 0, 1, 0)
+			if left < 3600 then
+				vStatus.Text, vStatus.TextColor3 = "Ativa · expira em breve", WARNC
+				barFill.BackgroundColor3 = WARNC
+				if not warnedSoon then
+					warnedSoon = true
+					pcall(function() if AetherisNotify then AetherisNotify("Sua key expira em menos de 1 hora", WARNC) end end)
+				end
+			else
+				vStatus.Text, vStatus.TextColor3 = "Ativa", GOODC
+				barFill.BackgroundColor3 = GOODC
+			end
+		end
+
+		refresh()
+		-- atualiza 1x por segundo, só enquanto a seção está visível (não gasta nada com a aba fechada)
+		task.spawn(function()
+			while screenGui.Parent do
+				task.wait(1)
+				local vis = true
+				local o = secKey
+				while o and o ~= screenGui do
+					if o:IsA("GuiObject") and not o.Visible then vis = false break end
+					o = o.Parent
+				end
+				if vis then
+					pcall(refresh)
+				else
+					pcall(function()
+						local info = getInfo()
+						local exp = info and tonumber(info.expires)
+						if info and info.lifetime ~= true and exp and exp > 0 and exp - os.time() <= 0 then handleExpired(info) end
+					end)
+				end
+			end
+		end)
+	end
+
 	local secConfig = createSection(configPage, "Design", sectionIcons.Theme)
 
 	-- HUD de funções ativas
