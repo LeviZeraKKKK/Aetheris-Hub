@@ -705,7 +705,7 @@ local GAMES = {
 		universeId = 994732206,
 		placeIds = {[2753915549] = true, [4442272183] = true, [7449423635] = true},
 		homePlaceId = 2753915549,
-		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/BloxFrts",
+		url = "https://raw.githubusercontent.com/LeviZeraKKKK/Aetheris-Hub/refs/heads/main/Test%20BloxFrts",
 	},
 	{
 		name = "Rivals",
