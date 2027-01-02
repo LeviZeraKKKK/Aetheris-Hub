@@ -1744,6 +1744,8 @@ do
 	}) do table.insert(raw, p) end
 	for _, p in ipairs({
 		{"COMUNIDADE", "COMMUNITY"},
+		{"CRÉDITOS", "CREDITS"},
+		{"Criado por", "Created by"},
 		{"JOGOS SUPORTADOS", "SUPPORTED GAMES"},
 		{"Copiado ✓", "Copied ✓"},
 		{"Copiar", "Copy"},
@@ -7881,22 +7883,45 @@ AetherisLoad.t(0.186)
 			return d
 		end
 
+		-- um único card grande: a parte de cima (boas-vindas/estatísticas) e, logo abaixo, Key/Comunidade/Jogos
+		local homeOuter = Instance.new("Frame")
+		homeOuter.Name = "HomeOuter"
+		homeOuter.Size = UDim2.new(1, -6, 0, 0)
+		homeOuter.AutomaticSize = Enum.AutomaticSize.Y
+		homeOuter.BackgroundColor3 = CARD_BG
+		homeOuter.BorderSizePixel = 0
+		homeOuter.ClipsDescendants = true
+		homeOuter.LayoutOrder = 0
+		homeOuter.Parent = scroll
+		round(homeOuter, 10)
+		stroke(homeOuter, CARD_STROKE, 1)
+		do
+			local ol = Instance.new("UIListLayout")
+			ol.SortOrder = Enum.SortOrder.LayoutOrder
+			ol.Padding = UDim.new(0, 0)
+			ol.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			ol.Parent = homeOuter
+		end
 		local homeCard = Instance.new("Frame")
 		homeCard.Name = "HomeCard"
-		homeCard.Size = UDim2.new(1, -6, 1, -8)
-		homeCard.BackgroundColor3 = CARD_BG
+		homeCard.Size = UDim2.new(1, 0, 0, 400)
+		homeCard.BackgroundTransparency = 1
 		homeCard.BorderSizePixel = 0
 		homeCard.ClipsDescendants = true
 		homeCard.LayoutOrder = 0
-		homeCard.Parent = scroll
-		round(homeCard, 10)
-		stroke(homeCard, CARD_STROKE, 1)
+		homeCard.Parent = homeOuter
+		local function fitHomeCard()
+			local h = scroll.AbsoluteSize.Y - 8
+			if h > 140 then homeCard.Size = UDim2.new(1, 0, 0, h) end
+		end
+		scroll:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHomeCard)
+		fitHomeCard()
 AetherisLoad.t(0.192)
 		do
 			local g = Instance.new("UIGradient")
 			g.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(190, 196, 212))
 			g.Rotation = 90
-			g.Parent = homeCard
+			g.Parent = homeOuter
 		end
 		local function rowF(y0, y1)
 			local f = Instance.new("Frame")
@@ -24497,7 +24522,8 @@ AetherisLoad.t(0.899)
 	-----------------------------------------------------------------
 	do
 		local homeScroll = pages["Info"] and pages["Info"]:FindFirstChild("HomeScroll")
-		if homeScroll then
+		local homeHost = homeScroll and homeScroll:FindFirstChild("HomeOuter")
+		if homeHost then
 			local MarketplaceService = game:GetService("MarketplaceService")
 			local DISCORD_URL = "https://discord.gg/fdwvcY553m"
 			local YOUTUBE_URL = "https://www.youtube.com/@AetherisCommunity_Oficial"
@@ -24557,12 +24583,10 @@ AetherisLoad.t(0.899)
 				local card = Instance.new("Frame")
 				card.Size = UDim2.new(1, -6, 0, 0)
 				card.AutomaticSize = Enum.AutomaticSize.Y
-				card.BackgroundColor3 = C_CARD
+				card.BackgroundTransparency = 1
 				card.BorderSizePixel = 0
 				card.LayoutOrder = order
-				card.Parent = homeScroll
-				corner(card, 10)
-				outline(card, C_STROKE, 1)
+				card.Parent = homeHost
 				local lay = Instance.new("UIListLayout")
 				lay.SortOrder = Enum.SortOrder.LayoutOrder
 				lay.Padding = UDim.new(0, 5)
@@ -24571,6 +24595,13 @@ AetherisLoad.t(0.899)
 				pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 9)
 				pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 9), UDim.new(0, 9)
 				pad.Parent = card
+				-- divisória fina que liga este bloco ao card de cima
+				local divider = Instance.new("Frame")
+				divider.Size = UDim2.new(1, 0, 0, 1)
+				divider.BackgroundColor3 = C_STROKE
+				divider.BorderSizePixel = 0
+				divider.LayoutOrder = -1
+				divider.Parent = card
 				local head = Instance.new("Frame")
 				head.Size = UDim2.new(1, 0, 0, 16)
 				head.BackgroundTransparency = 1
@@ -24625,11 +24656,51 @@ AetherisLoad.t(0.899)
 			end
 
 			-- ===== COMUNIDADE =====
+			-- ícones (PNG embutido: gravado na pasta do executor e carregado com getcustomasset)
+			local ICON_DISCORD = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFhElEQVR4nO2cW8hUVRTH/1szLbyQdDW8QaalmSFakPZgUg+WiijR9UFTwjC6PJSB9KgUIabRhZ6ql6I7QZFWmr0YZYmahqWkaeYlFMH8NP310LbGz5lvzt5n78+Zb9YPhmHgrP9aZ61z9uyzL0cyDMMwDMMwDMMwDMMwDMMwOhlgOPA44DJoO699dWrtpgboCcwCVgKn+Jc7M/iZyv98C8wDLkztp2kABgDPAQc4mzUZ/K2p4ucA8CxwRWp/DQswCFgGHK2SkEpuSuhzXB1fbcDrwFWpfBYleVtbC2CYpIWS7pPUo4DJR5JeljRI0mD/PVBSH0n9/KePP/aIpMP+c0TSLkk7Jf3qvx+SNLWAz+OS3pC0xDn3c8lTbgyAi4Al/iprFk4ArwAXn+v8ReN7HfNqtPHNwn5gbo5e2WmyCAODJb0maXIO/XPAWkmzczRLOfrbt0j6uKJ97iockXSHc+6rlKJJCwD0lPSDpBEpdRuIbZJGO+eOpRLslkrIs7ALJ1+Shkl6MqVgsjvA96E3SuqVSrNBaZM0xjm3NYVYyjvgpRZIviT1lLQ8lViSAgBTulCPpwiTU41XJWmCgHWSxqfQaiI2+qboVBmR0ncAMK0Fky9J10m6q6xIqTvAPyGulzSmbCBNyjZJI51zJ2IFyt4B01o4+fLd0vvLCJQtwPyS9l2BJ8qMFUUbAkMk/ZLhYa4ZmeSc+zLGsEzyZlvy/2NBrGHUHQB0k7TDT5IY0klJw5xzO0INY6/gWy35Z9Bd0pwYw9gCFJneazXujjGKbYK2SxoaY1uDPyV9KGmT/z3Kd3H7N4n+acY659Yn1jwTYEjiab/lwFmTN0AfYEUT6FeyOGvyfeD3Jgx4UQF/zzSwfnvyr6QAXkgU7KoiDzB+cv+LBtSvxehkya4RcKpgbw7wObEB9WvxSHRyCwa7L0GQuwN9OmBPA+l3xDshvoO6oUBvSZeE2NTgu5CDnXME2uTW74iJIWNDoc8BqRaxHoywOdBA+h1xacjChNACXB4eT1X6Rtj0ayD9ekwoemBoAXqHx1KVkRE2oxpIP5lWaAEuCI+lKsNDdqoAI/zkR6Po1+OaogeGFuC88Fhq8nSmYztLvyMKFyCIdtt8ynIKmFHA58wG1a/nO/3aWOC2xIG2AXOqddt83/zBkvsKcut3xLgiOQ0aDfWi34TYFGSdpDclbfa/R/mdNKmWu+TWr8ZM59y79Q4KbdP3xsfTITf6Ty5y61ej0O6a0D/hPySVWgnWQhQaMQgqgHPuuN/0ZtQnfQE8WyJsWpEsTZAk/Rhh04pkK0COXlBXpMhe6KgCfB1h04p0L3JQcAGcc3vsj7gQeQrg+SzSrpUolNvYAnwSaddKZL0DVkr6LdK2GpslzfLDBcn24BbkoKSlkh6QtD+h7u8Jtc4G6A+8l2DQqg24vZ3uo8D3CbRrcQL4HLgH6OX9dvNv1CrLSf9ykkK9oBSFmAscShD4p8D4dtoDgNnAWwlWY2wHXgVmAP0qfDhgGrAhwTlsByaF5C/VLskrJa2QND2B3FpJL0p63w99VPq5zE83XitpuJ/7rfwcqnhv0CH/1L5J0hbn3OF2Wn19szM/wQTKSUnLJC1yzh0tqRUPMAXYkuBKAng+c6yrE8W5Crg+Z6xBAD2Ah4HdJU5qH5B65XL7OMcCf5eIcUOOlwsmA+gFLAB2RpxcqZ2HATEujYhtvf8f6bTXvZXC9y4mA28XvOJWd9bJ+SXquwrEdMzH39yvYwCGAouBvTVO9C//cr/OjGl6B4nfCjyWuznsdPxdMcH3l3+qOOG66/kzxfNBRQybfVwTmqaZKQtwA/AUcP458j/QX+kpt10ZhmEYhmEYhmEYhmEYhmEYhmEYhmEYhmG0MP8AvlntAVTiqpEAAAAASUVORK5CYII="
+			local ICON_YOUTUBE = "iVBORw0KGgoAAAANSUhEUgAAAGAAAABgCAYAAADimHc4AAAABmJLR0QA/wD/AP+gvaeTAAAFDklEQVR4nO2dS2xVVRSGv//0CpSC8mgKSCKJqAV8MgANMdGBGhVxYJz7mGCMCQydOFCDwYEPTDTqSMcYJxg1xolxBgPUKEJIEyOogOXR2kItrcsB6+LheltauO2+55z1Jc09j31P/qzVvfc9e6+9NgRBEARBEARBEARBEARBEFQBtfqBZjYPuBa4zv8W+WcnMB/oAuZ4mZrfr7PQr+FlunL3Fk1DrwFncufDwKgfnweGcvfOAGPAoJcZBs4C54AB4LTfGwAGJY1coWmaMi0HmFkNuBm4HVgDLAeuB3qAlf45r5UC25AR4DjwO3DCP48BB4EfgMOSxqf6sMs6wMx6gKeBJ4A7K2Dgq2UE+A74FPhI0p+TFZ7QAWY2F3gJ2N7QFARTZxh4E9gh6e9mBZo6wMxWAXu8qQmunu+BLZKONN74nwPM7EbgW2/bg9bxG3CvpF/yFy9xgJktAPZ5Bxu0ngPARknD9QtZQ4GdYfwZZR3wWv7CxRpgZqv9p1St6VeDVjEOrJV0mIYasD2MPyt0AC/UT8SF/355J7EiqbTq8AewUpLVa0BvGH9WWeEjCheboI1p9VSSjeQcsCGtlkqygZwDbk2rpZKsI+eA1Wm1VJLVADKzOT7+3ZFaUcUYBzozYFUYPwkdwA0ZsCy1kgrTkwFLUquYgNOpBcwC3ZlPI7YjD/nwyGBqITNIdwYsTa1iAkYl7fJfC+94p1U22toBAEjql7TNX1y+Sa2nxSzNgO7UKqaCpP2S7gceB/pS62kR3YVxQB1Je4C13j8MpNZzlXRnDYFRhUDSee8fbgE+KHD/sDjzaLVCIumEpOeA24DPU+u5AjozDxksNJIOStoMPAj8lFrPNCiHA+pI+hpYD2wF+lPrmQLlcgD/9Q8f+izf67mg3HakfA6oI+mUpBeBO4DPUuuZgM4MmJtaxUwi6ZCkLcAjwM+p9TQwL6tKKIqkL702bPWw8nagllVpLkDSmPcPa7x/aBqxPIt0NIYmBrNMzd8iK9EM+QqfZ4FX22QYfqzm66NK7wAze9gXS6xNrSXHeNYG7eCMYma9ZrYH+KLNjA8wkvlqwNJhZkvMbKcvnHsstZ4JOFcrmwPM7BrgGWBHAYbay+UAM3sAeLtAkX7lcICZrQHeAB5NrWWanMs8Kq6QmFmPmb0P/FhA41OvAYWLv/F2/nngZU+DUFRO1Qoybn4RM9sCvFWSgOL+wjjAzNa74e9LraWF9GfAydQqJsPMus1sl69fLpPxAU62cw2YY2bbgFc8tU0Zaesm6CtgcWoRM8zJdm6Cym586n3A8dQqKsyJWKKUjnFgfiZpFDiaWk0F+VXSaH1KsizRxkWij9wy1SKF85WFA+QcsC+tlkqyl5wD9qbVUkn2EelqknFpuhpJBuxOrapC7HabR8qyBDRPWSapD3gvqbRq8G7d+DRJW9nlHfK6JNLKz+RpK/3G5ngznhGOApvzxqdJ3lA8s+smT0AdtIb9wKbGrLk0cwAXnHAEuNsnvYealQmmxJDb8J5meaOZYvr6buAp4Engrkhff1nq6es/AT6WNOmE13Q3cOgAbvKs6r25DRyW+fHyCqS6H/YNG47lNnI4BhzyONS+lm7gcCWY2eLcdiULfU63y68tAhb4eVfD1iSduRrW0TAXvHAa7yhjwF+58wHgHz8eyUUD1rc6GfI5kSE/P+uGHvTnDANnJRUuhioIgiAIgiAIgiAIgiAIgqA9+Bf6C0GohHUftQAAAABJRU5ErkJggg=="
+			local B64CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+			local B64IDX = {}
+			for i = 1, #B64CHARS do B64IDX[string.byte(B64CHARS, i)] = i - 1 end
+			local function b64decode(str)
+				local out, n, acc, bits = {}, 0, 0, 0
+				for i = 1, #str do
+					local v = B64IDX[string.byte(str, i)]
+					if v then
+						acc = acc * 64 + v
+						bits = bits + 6
+						if bits >= 8 then
+							bits = bits - 8
+							local byte = math.floor(acc / 2 ^ bits)
+							acc = acc - byte * 2 ^ bits
+							n = n + 1
+							out[n] = string.char(byte)
+						end
+					end
+				end
+				return table.concat(out)
+			end
+			local function loadIconInto(img, fname, data, onOk)
+				task.spawn(function()
+					local path = "AetherisHub/home_" .. fname .. ".png"
+					pcall(function() if makefolder and isfolder and not isfolder("AetherisHub") then makefolder("AetherisHub") end end)
+					pcall(function() if writefile and not (isfile and isfile(path)) then writefile(path, b64decode(data)) end end)
+					local getAsset = getcustomasset or getsynasset
+					if not getAsset then return end
+					local okA, asset = pcall(function() return getAsset(path) end)
+					if okA and asset and img.Parent then
+						img.Image = asset
+						img.ImageTransparency = 0
+						if onOk then onOk() end
+					end
+				end)
+			end
+
 			do
 				local card = panel(1000, "COMUNIDADE")
 				local links = {
-					{name = "Discord", url = DISCORD_URL, glyph = "D", color = Color3.fromRGB(88, 101, 242), sub = "discord.gg/fdwvcY553m"},
-					{name = "YouTube", url = YOUTUBE_URL, glyph = "▶", color = Color3.fromRGB(255, 62, 62), sub = "@AetherisCommunity_Oficial"},
+					{name = "Discord", url = DISCORD_URL, glyph = "D", color = Color3.fromRGB(88, 101, 242), sub = "discord.gg/fdwvcY553m", icon = ICON_DISCORD, iname = "discord"},
+					{name = "YouTube", url = YOUTUBE_URL, glyph = "▶", color = Color3.fromRGB(255, 62, 62), sub = "@AetherisCommunity_Oficial", icon = ICON_YOUTUBE, iname = "youtube"},
 				}
 				for i, L in ipairs(links) do
 					local row = clickRow(card, i, 44, function() return L.color end, function() end)
@@ -24647,7 +24718,18 @@ AetherisLoad.t(0.899)
 						g.Rotation = 90
 						g.Parent = badge
 					end
-					text(badge, L.glyph, 14, Color3.new(1, 1, 1), Enum.Font.GothamBlack, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.TextXAlignment.Center)
+					local glyphLbl = text(badge, L.glyph, 14, Color3.new(1, 1, 1), Enum.Font.GothamBlack, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 1, 0), Enum.TextXAlignment.Center)
+					local iconImg = Instance.new("ImageLabel")
+					iconImg.AnchorPoint = Vector2.new(0.5, 0.5)
+					iconImg.Position = UDim2.new(0.5, 0, 0.5, 0)
+					iconImg.Size = UDim2.new(0, 20, 0, 20)
+					iconImg.BackgroundTransparency = 1
+					iconImg.ImageTransparency = 1
+					iconImg.ImageColor3 = Color3.new(1, 1, 1)
+					iconImg.ScaleType = Enum.ScaleType.Fit
+					iconImg.Active = false
+					iconImg.Parent = badge
+					loadIconInto(iconImg, L.iname, L.icon, function() glyphLbl.Visible = false end)
 					text(row, L.name, 11, C_TEXT, Enum.Font.GothamBold, UDim2.new(0, 46, 0, 6), UDim2.new(1, -130, 0, 16))
 					text(row, L.sub, 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 46, 0, 23), UDim2.new(1, -130, 0, 14))
 					local pill = Instance.new("Frame")
@@ -24737,8 +24819,22 @@ AetherisLoad.t(0.899)
 						end
 					end)
 				end
+				local soonPlaceholder = nil
 				local soon = text(card, "Mais jogos em breve", 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 14), Enum.TextXAlignment.Center)
 				soon.LayoutOrder = 999
+			end
+
+			-- ===== CRÉDITOS =====
+			do
+				local card = panel(1002, "CRÉDITOS")
+				local row = Instance.new("Frame")
+				row.Size = UDim2.new(1, 0, 0, 34)
+				row.BackgroundTransparency = 1
+				row.LayoutOrder = 1
+				row.Parent = card
+				local by = text(row, "Criado por", 9, C_GRAY, Enum.Font.GothamMedium, UDim2.new(0, 0, 0, 2), UDim2.new(1, 0, 0, 12), Enum.TextXAlignment.Center)
+				local nm = text(row, "Noahzin", 15, Color3.new(1, 1, 1), Enum.Font.GothamBlack, UDim2.new(0, 0, 0, 14), UDim2.new(1, 0, 0, 20), Enum.TextXAlignment.Center)
+				themedApply(function(c) nm.TextColor3 = c:Lerp(Color3.new(1, 1, 1), 0.35) end)
 			end
 		end
 	end
@@ -24755,12 +24851,25 @@ AetherisLoad.t(0.899)
 	-- Os dados são só exibidos aqui; a validação de verdade tem de ser feita no servidor da sua key.
 	-----------------------------------------------------------------
 	do
-		local homeScrollForKey = pages["Info"] and pages["Info"]:FindFirstChild("HomeScroll")
+		local homeScrollForKey = pages["Info"] and pages["Info"]:FindFirstChild("HomeScroll") and pages["Info"].HomeScroll:FindFirstChild("HomeOuter")
 		local secKey = createSection(homeScrollForKey or configPage, "Key", sectionIcons.Theme)
 		if homeScrollForKey then
 			local top = secKey
 			while top and top.Parent and top.Parent ~= homeScrollForKey do top = top.Parent end
-			if top and top:IsA("GuiObject") then top.LayoutOrder = 500 end
+			if top and top:IsA("GuiObject") then
+				top.LayoutOrder = 500
+				-- a seção Key vira parte do card da Home: sem fundo nem borda próprios, só uma divisória em cima
+				top.BackgroundTransparency = 1
+				for _, c in ipairs(top:GetChildren()) do
+					if c:IsA("UIStroke") or c:IsA("UIGradient") then c.Enabled = false end
+				end
+				local dv = Instance.new("Frame")
+				dv.Size = UDim2.new(1, 0, 0, 1)
+				dv.BackgroundColor3 = Color3.fromRGB(30, 38, 56)
+				dv.BorderSizePixel = 0
+				dv.ZIndex = 5
+				dv.Parent = top
+			end
 		end
 		local function getInfo()
 			local ok, info = pcall(function()
@@ -24873,6 +24982,13 @@ AetherisLoad.t(0.899)
 			vTier.Text = tostring(info.tier or info.plan or "—")
 			vUser.Text = tostring(info.user or info.owner or player.Name)
 			local exp = tonumber(info.expires)
+			if info.expiryUnknown == true and not exp then
+				vStatus.Text, vStatus.TextColor3 = "Ativa", GOODC
+				vLeft.Text, vTotal.Text, vExp.Text = "Não informado", "—", "—"
+				barFill.Size = UDim2.new(1, 0, 1, 0)
+				barFill.BackgroundColor3 = GOODC
+				return
+			end
 			if info.lifetime == true or not exp or exp <= 0 then
 				vStatus.Text, vStatus.TextColor3 = "Ativa · vitalícia", GOODC
 				vLeft.Text, vTotal.Text, vExp.Text = "Ilimitado", "Vitalícia", "Nunca"
@@ -24908,6 +25024,55 @@ AetherisLoad.t(0.899)
 				barFill.BackgroundColor3 = GOODC
 			end
 		end
+
+		-- plano B: se o loader não preencheu getgenv().AetherisKey, lê a key salva por ele e consulta a Panda aqui mesmo
+		task.spawn(function()
+			if getInfo() then return end
+			local saved
+			pcall(function() if readfile and isfile and isfile("AetherisHub_Key.txt") then saved = readfile("AetherisHub_Key.txt") end end)
+			saved = saved and tostring(saved):gsub("%s+", "") or nil
+			if not saved or #saved < 6 then return end
+			local okLib, PUSL = pcall(function() return loadstring(game:HttpGet("https://secure.pandauth.com/pv4/lib"))() end)
+			if not okLib or type(PUSL) ~= "table" or type(PUSL.configure) ~= "function" then return end
+			PUSL.configure({serviceId = "aetherishub"})
+			local ok, res = pcall(function() return PUSL.validate(saved) end)
+			if not ok or type(res) ~= "table" or not res.success then return end
+			local function toUnix(v)
+				if type(v) == "number" then return v > 1e12 and math.floor(v / 1000) or v end
+				if type(v) ~= "string" then return nil end
+				local n = tonumber(v)
+				if n then return n > 1e12 and math.floor(n / 1000) or n end
+				local y, mo, d, h, mi, sc = v:match("(%d+)-(%d+)-(%d+)[ T]?(%d*):?(%d*):?(%d*)")
+				y, mo, d = tonumber(y), tonumber(mo), tonumber(d)
+				if not (y and mo and d) then return nil end
+				h, mi, sc = tonumber(h) or 0, tonumber(mi) or 0, tonumber(sc) or 0
+				local yy = mo <= 2 and y - 1 or y
+				local era = math.floor(yy / 400)
+				local yoe = yy - era * 400
+				local doy = math.floor((153 * (mo + (mo > 2 and -3 or 9)) + 2) / 5) + d - 1
+				local doe = yoe * 365 + math.floor(yoe / 4) - math.floor(yoe / 100) + doy
+				return (era * 146097 + doe - 719468) * 86400 + h * 3600 + mi * 60 + sc
+			end
+			local exp
+			local function scan(t, depth)
+				for k, v in pairs(t) do
+					if type(v) == "table" and depth < 2 then scan(v, depth + 1) end
+					local name = string.lower(tostring(k))
+					if not exp and (name:find("expir") or name:find("expire")) then exp = toUnix(v) end
+					if type(v) ~= "table" and not name:find("key") then print("[Aetheris Key]", k, v) end
+				end
+			end
+			scan(res, 0)
+			local g = (getgenv and getgenv()) or _G
+			g.AetherisKey = {
+				key = saved,
+				tier = res.isPremium and "Premium" or "Free",
+				user = player.Name,
+				expires = exp,
+				expiryUnknown = (exp == nil),
+			}
+			pcall(refresh)
+		end)
 
 		refresh()
 		-- atualiza 1x por segundo, só enquanto a seção está visível (não gasta nada com a aba fechada)
